@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { shortAddress } from "@/lib/format"
 import { useSession, useSignOut } from "@/modules/auth/hooks/useSession"
 import { setFlag, useFlag } from "@/modules/onboarding/data/progress"
 
@@ -34,9 +35,9 @@ export function AccountMenu({ variant }: { variant: "row" | "avatar" | "icon" })
   const signOut = useSignOut()
   const { theme = "system", setTheme } = useTheme()
   const router = useRouter()
-  const signedAccountId = user?.nearAccountId
+  const signedIn = Boolean(user)
   const hiddenGuide = useFlag("done")
-  const account = signedAccountId ?? "Not signed in"
+  const account = !user ? "Not signed in" : user.demo || !user.address ? "Guest" : shortAddress(user.address)
 
   function handleSignOut() {
     // replace, not push: the signed-out page shouldn't stay in Back's history.
@@ -64,7 +65,7 @@ export function AccountMenu({ variant }: { variant: "row" | "avatar" | "icon" })
           <>
             <span className="min-w-0 flex-1">
               <span className="block text-xs text-tertiary-foreground">
-                {signedAccountId ? "Signed in" : "Wallet"}
+                {signedIn ? "Signed in" : "Wallet"}
               </span>
               <span className="block truncate font-mono text-xs">{account}</span>
             </span>
@@ -104,7 +105,7 @@ export function AccountMenu({ variant }: { variant: "row" | "avatar" | "icon" })
             </DropdownMenuItem>
           </>
         )}
-        {signedAccountId && (
+        {signedIn && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" className="p-2" onClick={handleSignOut}>

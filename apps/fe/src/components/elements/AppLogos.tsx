@@ -95,11 +95,6 @@ export function GoogleCalendarLogo({ className }: { className?: string }) {
   )
 }
 
-/**
- * Meteor Wallet's logo, the icon NEAR Connect's official manifest lists for `meteor-wallet`
- * (Meteor-Wallet/meteor_wallet_sdk `assets/meteor-logo-svg.svg`, read 9 Nov: paths, rects, a
- * circle and gradients; its one href points at its own gradient). Copied as is.
- */
 export function GoogleMeetLogo({ className }: { className?: string }) {
   const id = useSvgId()
   const body = "M8 71c0-24.3 19.7-44 44-44h64c11.046 0 20 8.954 20 20v98c0 11.046-8.954 20-20 20H28c-11.046 0-20-8.954-20-20z"
@@ -251,48 +246,6 @@ export function TelegramLogo({ className }: { className?: string }) {
         fill="#FFF"
         d="M57.94 126.648c37.32-16.256 62.2-26.974 74.64-32.152 35.56-14.786 42.94-17.354 47.76-17.441 1.06-.017 3.42.245 4.96 1.49 1.28 1.05 1.64 2.47 1.82 3.467.16.996.38 3.266.2 5.038-1.92 20.24-10.26 69.356-14.5 92.026-1.78 9.592-5.32 12.808-8.74 13.122-7.44.684-13.08-4.912-20.28-9.63-11.26-7.386-17.62-11.982-28.56-19.188-12.64-8.328-4.44-12.906 2.76-20.386 1.88-1.958 34.64-31.748 35.26-34.45.08-.338.16-1.598-.6-2.262-.74-.666-1.84-.438-2.64-.258-1.14.256-19.12 12.152-54 35.686-5.1 3.508-9.72 5.218-13.88 5.128-4.56-.098-13.36-2.584-19.9-4.708-8-2.606-14.38-3.984-13.82-8.41.28-2.304 3.46-4.662 9.52-7.072Z"
       />
-    </svg>
-  )
-}
-
-export function MeteorLogo({ className }: { className?: string }) {
-  const id = useSvgId()
-  return (
-    <svg viewBox="0 0 400.04 400.04" role="img" aria-label="Meteor Wallet" className={cn("size-5", className)}>
-      <defs>
-        <linearGradient id={`${id}a`} x1="215.39" y1="239.47" x2="382.38" y2="239.47" gradientTransform="translate(-122.96 -148.16)" gradientUnits="userSpaceOnUse">
-          <stop offset=".07" stopColor="#0f0f36" />
-          <stop offset=".76" stopColor="#232371" />
-        </linearGradient>
-        <linearGradient id={`${id}b`} x1="285.49" y1="335.04" x2="469.44" y2="335.04" gradientTransform="translate(-78.4 -231.71)" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#0f0f36" />
-          <stop offset=".8" stopColor="#232371" />
-        </linearGradient>
-        <linearGradient id={`${id}c`} x1="298.99" y1="428.49" x2="366.74" y2="428.49" gradientTransform="translate(.74 -227.54)" gradientUnits="userSpaceOnUse">
-          <stop offset=".07" stopColor="#0f0f36" />
-          <stop offset=".76" stopColor="#232371" />
-        </linearGradient>
-        <linearGradient id={`${id}d`} x1="36.6" y1="332.92" x2="431.62" y2="332.92" gradientTransform="rotate(-45 58.56 313.83)" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#479ff5" />
-          <stop offset=".22" stopColor="#405ee5" />
-          <stop offset=".35" stopColor="#523bda" />
-          <stop offset=".43" stopColor="#5a55ce" />
-          <stop offset=".56" stopColor="#5a55ce" />
-          <stop offset=".76" stopColor="#3b3cbb" />
-          <stop offset=".87" stopColor="#171e9b" />
-          <stop offset="1" stopColor="#171e9b" />
-        </linearGradient>
-      </defs>
-      <path d="M105 65.29h128.39a26 26 0 0 1 26 26 26 26 0 0 1-26 26H105a12.54 12.54 0 0 1-12.57-12.49v-27A12.54 12.54 0 0 1 105 65.29Z" transform="rotate(-45 175.92 91.31)" fill={`url(#${id}a)`} />
-      <path d="M220.2 76.74h144.24A26.59 26.59 0 0 1 391 103.33a26.59 26.59 0 0 1-26.59 26.59H220.2a13.11 13.11 0 0 1-13.11-13.11v-27a13.11 13.11 0 0 1 13.11-13.07Z" transform="rotate(-45 299.06 103.33)" fill={`url(#${id}b)`} />
-      <rect x="299.73" y="176.9" width="67.75" height="48.08" rx="24.04" transform="rotate(-45 333.6 200.95)" fill={`url(#${id}c)`} />
-      <path
-        d="m339.09 99.35-64.8 64.8a25.5 25.5 0 0 1-36.05 0 25.49 25.49 0 0 1 0-36L252 114.37c8.68-8.69 9.33-22.93.81-31.77a22.3 22.3 0 0 0-31.81-.29l-60.82 60.83a25.49 25.49 0 0 1-36 0 25.5 25.5 0 0 1 0-36.06l20.26-20.27a22.31 22.31 0 0 0-.3-31.83c-8.84-8.52-23.08-7.86-31.76.82l-55 55c-.26.25-.48.53-.72.79A163.53 163.53 0 0 0 287.8 342.86l-.2-.2c.26-.24.53-.46.79-.72l97.09-97.09c8.68-8.68 9.34-22.92.81-31.76a22.31 22.31 0 0 0-31.83-.3s18.18-18.15-9.8 9.86a23.25 23.25 0 0 1-32.9 0 23.25 23.25 0 0 1 0-32.9l59.39-59.39a22.31 22.31 0 0 0-.3-31.83c-8.85-8.53-23.08-7.86-31.76.82Z"
-        fill={`url(#${id}d)`}
-      />
-      <rect x="62.59" y="94.34" width="50.97" height="25.49" rx="12.74" transform="rotate(-45 88.07 107.1)" fill="#a4a1ef" />
-      <circle cx="124.11" cy="71.04" r="12.74" fill="#c2bffc" />
-      <rect x="208.62" y="89.84" width="38.23" height="25.49" rx="12.74" transform="rotate(-45 227.74 102.58)" fill="#786bee" />
     </svg>
   )
 }

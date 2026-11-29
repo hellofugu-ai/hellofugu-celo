@@ -8,9 +8,9 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe("try-out sign-in (T1.1)", () => {
   it("posts to /auth/demo and returns the try-out user", async () => {
-    const fetchMock = vi.fn(async () => Response.json({ user: { id: "u1", nearAccountId: "demo:abc", demo: true } }, { status: 201 }))
+    const fetchMock = vi.fn(async () => Response.json({ user: { id: "u1", address: "", demo: true } }, { status: 201 }))
     vi.stubGlobal("fetch", fetchMock)
-    await expect(authApi.demo()).resolves.toEqual({ user: { id: "u1", nearAccountId: "demo:abc", demo: true } })
+    await expect(authApi.demo()).resolves.toEqual({ user: { id: "u1", address: "", demo: true } })
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe("/api/v1/auth/demo")
     expect(init.method).toBe("POST")
@@ -25,11 +25,12 @@ describe("wallet sign-in errors (L1.3)", () => {
   it("says the sign-in was canceled when the wallet didn't sign", () => {
     expect(walletError(new Error("User rejected"))).toBe("Sign-in was canceled in the wallet. No changes were made.")
     expect(walletError(new ApiError(401, "invalid_nonce"))).toContain("expired")
+    expect(walletError(new Error("no_wallet_account"))).toContain("No browser wallet found")
   })
 })
 
 describe("try-out owner actions (T1.4)", () => {
-  const actions: LockedAction[] = ["add-funds", "freeze", "limits", "wallet", "keys", "autopilot"]
+  const actions: LockedAction[] = ["wallet", "credits", "keys", "autopilot"]
 
   it("says why each action needs a wallet, in plain words", () => {
     for (const a of actions) {
@@ -37,9 +38,8 @@ describe("try-out owner actions (T1.4)", () => {
       expect(text.length).toBeGreaterThan(20)
       expect(text).not.toMatch(/[—·]/) // no em dash, no "·" (UI rules)
     }
-    expect(lockedReason("freeze", "Penny")).toBe(
-      "Freezing needs the owner's signature. As a guest, Penny uses a shared test wallet that only HelloFugu can change."
-    )
+    expect(lockedReason("wallet", "Penny")).toContain("held with a passkey")
+    expect(lockedReason("wallet", "Penny")).not.toMatch(/NEAR|Meteor|freeze/i)
     expect(lockedReason("keys", "Penny")).toContain("can't keep them")
   })
 })

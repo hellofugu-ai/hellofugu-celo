@@ -34,7 +34,7 @@ export function MindAvatar({
 
 // Avatar/Owner (32): the owner's initials.
 export function OwnerAvatar({ accountId, className }: { accountId: string; className?: string }) {
-  const initials = accountId.replace(/\.(testnet|near)$/, "").slice(0, 2).toUpperCase()
+  const initials = accountId.replace(/^0x/i, "").slice(0, 2).toUpperCase()
   return (
     <span
       className={cn(

@@ -7,21 +7,20 @@ import { useEffect, useState, type ReactNode } from "react"
 import { cn } from "cn"
 import { ErrorRetry } from "@/components/elements/ErrorRetry"
 import { Spinner } from "@/components/elements/Spinner"
-import { MeteorLogo } from "@/components/elements/AppLogos"
 import { Logo } from "@/components/elements/Logo"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { mindHref } from "@/components/layout/nav"
+import { shortAddress } from "@/lib/format"
+import { useChainInfo } from "@/providers/WalletProvider"
 import { demoError, walletError } from "@/modules/auth/data/errors"
 import { lastAccount, useDemoSignIn, useSession, useSignIn } from "@/modules/auth/hooks/useSession"
 import { useMinds } from "@/modules/minds/hooks/useMinds"
 
-const METEOR = "meteor-wallet"
-
 /**
- * Sign in (design "3 · Start", L1 and T1.1). Meteor is the main choice and opens straight away;
- * "Other NEAR wallets" opens the NEAR Connect list; "Try without a wallet" sits under them after a
- * divider. Once signed in, it opens the newest Mind, or Choose a Mind when there is none.
+ * Sign in (design "3 · Start", L1 and T1.1). "Connect wallet" is the main choice: it opens the
+ * browser wallet (MetaMask, Rabby, MiniPay) and signs a Sign-In with Ethereum message; "Continue as
+ * guest" sits under it after a divider. Once signed in, it opens the newest Mind, or Choose a Mind when there is none.
  * A try-out with no Mind yet stays here (Ancung, 9 Nov): Back from Choose a Mind returns to this
  * page, nothing is lost, and "Try without a wallet" continues the same try-out instead of
  * making a new one (the backend allows 10 new try-outs per network per hour).
@@ -34,7 +33,7 @@ export function SignInScreen() {
   const demo = useDemoSignIn()
   const [returning, setReturning] = useState<string | null>(null)
   const [aboutOpen, setAboutOpen] = useState(false)
-  const [picked, setPicked] = useState<"meteor" | "other" | null>(null)
+  const info = useChainInfo()
 
   // The last account is read after mount, so the server and first client render match.
   useEffect(() => {
@@ -62,10 +61,9 @@ export function SignInScreen() {
   const busy = signIn.isPending || demo.isPending
   const error = signIn.error ? walletError(signIn.error) : demo.error ? demoError(demo.error) : null
 
-  function withWallet(which: "meteor" | "other") {
-    setPicked(which)
+  function withWallet() {
     demo.reset()
-    signIn.mutate(which === "meteor" ? { walletId: METEOR } : {})
+    signIn.mutate()
   }
 
   if (user && minds.isError) {
@@ -118,24 +116,19 @@ export function SignInScreen() {
 
           <div className="flex flex-col gap-2.5">
             <Option
-              onClick={() => withWallet("meteor")}
+              onClick={withWallet}
               disabled={busy}
               strong
-              icon={signIn.isPending && picked === "meteor" ? <Spinner /> : <MeteorLogo className="size-6" />}
-              logoTile
-              title={signIn.isPending && picked === "meteor" ? "Waiting for Meteor" : returning ? "Continue with Meteor" : "Meteor Wallet"}
+              icon={signIn.isPending ? <Spinner /> : <WalletMinimalIcon />}
+              title={signIn.isPending ? "Waiting for your wallet" : returning ? "Continue with your wallet" : "Connect wallet"}
               note={
-                signIn.isPending && picked === "meteor"
-                  ? "Approve the sign-in in the Meteor window."
-                  : returning ?? "Recommended. We test every feature with it."
+                signIn.isPending
+                  ? "Approve the sign-in in your wallet."
+                  : returning
+                    ? shortAddress(returning)
+                    : "MetaMask, Rabby, MiniPay or any browser wallet."
               }
-              noteMono={Boolean(returning) && !(signIn.isPending && picked === "meteor")}
-            />
-            <Option
-              onClick={() => withWallet("other")}
-              disabled={busy}
-              icon={signIn.isPending && picked === "other" ? <Spinner /> : <WalletMinimalIcon />}
-              title={signIn.isPending && picked === "other" ? "Waiting for your wallet" : "Other NEAR wallets"}
+              noteMono={Boolean(returning) && !signIn.isPending}
             />
 
             <div className="flex items-center gap-3 py-1 text-xs text-tertiary-foreground" aria-hidden>
@@ -149,18 +142,18 @@ export function SignInScreen() {
               disabled={busy}
               icon={demo.isPending ? <Spinner /> : <UserRoundIcon />}
               title="Continue as guest"
-              note={emptyTryOut ? "Pick up where you left off." : "No sign-up. 20 messages with a shared test wallet."}
+              note={emptyTryOut ? "Pick up where you left off." : "No sign-up. 20 messages, no wallet needed."}
             />
           </div>
 
           <ul className="flex flex-col gap-2 text-[13px] text-muted-foreground">
             <li className="flex items-center gap-2">
               <KeyRoundIcon className="size-3.5 shrink-0" />
-              We never see your keys. Signing in is free.
+              We never see your keys. Signing in is free and sends nothing.
             </li>
             <li className="flex items-center gap-2">
               <GlobeIcon className="size-3.5 shrink-0" />
-              Running on NEAR testnet. No real money.
+              {info ? (info.testnet ? `Running on ${info.name}. No real money.` : `Running on ${info.name}.`) : "Running on Celo."}
             </li>
           </ul>
         </div>
@@ -181,7 +174,6 @@ function Option({
   note,
   noteMono,
   strong,
-  logoTile,
 }: {
   onClick: () => void
   disabled: boolean
@@ -190,10 +182,8 @@ function Option({
   note?: string
   /** The remembered account is an address, the one place mono is allowed. */
   noteMono?: boolean
-  /** The main choice gets the darker edge (Meteor). */
+  /** The main choice gets the darker edge (Connect wallet). */
   strong?: boolean
-  /** A brand logo sits on a light tile, the way it's drawn, instead of the dark icon tile. */
-  logoTile?: boolean
 }) {
   return (
     <button
@@ -207,8 +197,7 @@ function Option({
     >
       <span
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-md",
-          logoTile ? "bg-white text-[#161614] ring-1 ring-border" : "bg-primary text-primary-foreground [&>svg]:size-[18px]"
+          "flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground [&>svg]:size-[18px]"
         )}
       >
         {icon}
@@ -224,12 +213,13 @@ function Option({
 
 /** L1.5: three plain points, no sign-in needed to read them. */
 function AboutMind({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const info = useChainInfo()
   const points = [
     { title: "It talks with you", text: "Ask in plain words. It remembers what matters to you and shows every step it takes." },
-    { title: "It has its own wallet", text: "A small NEAR wallet, separate from yours. You decide how much goes in." },
+    { title: "It pays from your wallet, within limits", text: "Connect a smart wallet you hold with a passkey and grant the Mind a session: what it may spend each day, and until when." },
     {
       title: "It can't go past your limits",
-      text: "You set what it may spend and who it may pay. Those rules are saved where the Mind can't change them, so even a tricked Mind can't overspend.",
+      text: "The session's limits are enforced on chain, where the Mind can't change them, so even a tricked Mind can't overspend. You can revoke it at any time.",
     },
   ]
   return (
@@ -247,7 +237,7 @@ function AboutMind({ open, onOpenChange }: { open: boolean; onOpenChange: (open:
             </li>
           ))}
         </ul>
-        <p className="text-xs text-muted-foreground">HelloFugu runs on NEAR testnet, so nothing here is real money.</p>
+        {info?.testnet ? <p className="text-xs text-muted-foreground">HelloFugu runs on {info.name}, a test network, so nothing here is real money.</p> : null}
         <DialogFooter>
           <Button onClick={() => onOpenChange(false)}>Got it</Button>
         </DialogFooter>

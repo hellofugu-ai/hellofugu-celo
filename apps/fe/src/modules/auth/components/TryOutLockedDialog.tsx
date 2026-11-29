@@ -9,19 +9,15 @@ import { walletError } from "@/modules/auth/data/errors"
 import { useSwitchToWallet } from "@/modules/auth/hooks/useSession"
 
 /** Owner actions a try-out can't do (the backend answers them with 403 `demo_not_allowed`). */
-export type LockedAction = "add-funds" | "freeze" | "limits" | "wallet" | "keys" | "autopilot"
+export type LockedAction = "wallet" | "credits" | "keys" | "autopilot"
 
 /** Why this action needs a wallet, in one or two sentences (T1.4). */
 export function lockedReason(action: LockedAction, name: string): string {
   switch (action) {
-    case "freeze":
-      return `Freezing needs the owner's signature. As a guest, ${name} uses a shared test wallet that only HelloFugu can change.`
-    case "add-funds":
-      return `Funds come from your own wallet. As a guest, ${name} uses a shared test wallet that HelloFugu fills.`
-    case "limits":
-      return `Changing limits needs the owner's signature. As a guest, ${name} uses a shared test wallet with limits HelloFugu sets.`
     case "wallet":
-      return `A wallet of ${name}'s own needs your signature for its limits. As a guest, ${name} pays from a shared test wallet.`
+      return `A wallet for ${name} is your own, held with a passkey, and you grant ${name} a session with limits. As a guest, ${name} has no wallet and can't pay.`
+    case "credits":
+      return `Credits belong to your account and pay for each reply. As a guest, ${name}'s replies are on HelloFugu, up to the guest message limit.`
     case "keys":
       return "Keys are kept for your account, and a guest session can't keep them. Connect a wallet to save keys for your own services."
     case "autopilot":
@@ -30,7 +26,7 @@ export function lockedReason(action: LockedAction, name: string): string {
 }
 
 /**
- * T1.4: an owner action in a try-out. Says why it needs a wallet and offers Meteor straight away;
+ * T1.4: an owner action in a try-out. Says why it needs a wallet and opens the browser wallet straight away;
  * signing in replaces the try-out session, and nothing from the try-out carries over.
  * A centered dialog from `sm`, a sheet from the bottom on phones (as in the design).
  */
@@ -83,7 +79,7 @@ export function TryOutLockedDialog({ action, name, onClose }: { action: LockedAc
           </Button>
           <Button disabled={connect.isPending} onClick={() => connect.start()}>
             {connect.isPending ? <Spinner /> : <WalletMinimalIcon />}
-            {connect.isPending ? "Waiting for Meteor" : "Connect Meteor"}
+            {connect.isPending ? "Waiting for your wallet" : "Connect wallet"}
           </Button>
         </div>
       </DialogContent>
@@ -91,7 +87,7 @@ export function TryOutLockedDialog({ action, name, onClose }: { action: LockedAc
   )
 }
 
-/** One dialog per screen: `lock("freeze")` opens it for that action. */
+/** One dialog per screen: `lock("wallet")` opens it for that action. */
 export function useTryOutLock() {
   const [action, setAction] = useState<LockedAction | null>(null)
   return { action, lock: setAction, close: () => setAction(null) }
