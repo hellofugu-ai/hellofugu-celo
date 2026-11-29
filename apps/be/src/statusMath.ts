@@ -4,7 +4,7 @@
 export type CheckStatus = 'operational' | 'degraded' | 'down'
 export type ServiceStatus = CheckStatus | 'unknown'
 export type BucketStatus = CheckStatus | 'none'
-export type Group = 'HelloFugu' | 'NEAR AI' | 'NEAR' | 'Partners'
+export type Group = 'HelloFugu' | 'AI' | 'Celo' | 'Partners'
 
 export type ServiceMeta = { id: string; name: string; group: Group; impact: string }
 export type Check = { service: string; checkedAt: Date; status: CheckStatus; latencyMs: number | null; detail: string | null }

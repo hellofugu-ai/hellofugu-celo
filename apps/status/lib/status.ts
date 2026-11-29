@@ -7,7 +7,7 @@ export type BucketState = "operational" | "degraded" | "down" | "none"
 export type Service = {
   id: string
   name: string
-  group: "HelloFugu" | "NEAR AI" | "NEAR" | "Partners"
+  group: "HelloFugu" | "AI" | "Celo" | "Partners"
   status: State
   latencyMs: number | null
   checkedAt: string | null
@@ -24,11 +24,11 @@ export type Incident = { service: string; name: string; status: "down" | "degrad
 
 export type Status = { updatedAt: string; overall: "operational" | "degraded" | "down"; services: Service[]; incidents?: Incident[] }
 
-export const GROUPS: Service["group"][] = ["HelloFugu", "NEAR AI", "NEAR", "Partners"]
+export const GROUPS: Service["group"][] = ["HelloFugu", "AI", "Celo", "Partners"]
 
 // The heading each group shows. The backend's "Partners" group reads "Other services": HelloFugu uses these
 // services but has no partnership with them, and the page is public (Axel on the landing's "Our partners", #275).
-export const GROUP_LABEL: Record<Service["group"], string> = { HelloFugu: "HelloFugu", "NEAR AI": "NEAR AI", NEAR: "NEAR", Partners: "Other services" }
+export const GROUP_LABEL: Record<Service["group"], string> = { HelloFugu: "HelloFugu", AI: "AI (NEAR AI Cloud, private TEE)", Celo: "Celo", Partners: "Other services" }
 
 // Read when the page is rendered, so a deploy can point it elsewhere (STATUS_API_URL) without a rebuild of the code.
 export const statusUrl = () => process.env.STATUS_API_URL ?? "https://api.hellofugu.xyz/v1/status"

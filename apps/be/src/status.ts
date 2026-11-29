@@ -5,7 +5,8 @@
 // The NEAR AI checks run in the engine (`GET /internal/v1/probes`), since only the engine holds the NEAR AI key.
 // Upstream URLs are read per call, so tests can point them at fakes. Details are short and never carry keys or URLs.
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { config } from './config.ts'
+import { RELAY_URL, TESTNET_RELAY_URL } from '@altananetwork/sdk'
+import { chain } from './chain.ts'
 import { query } from './db.ts'
 import { engineFetch } from './engine.ts'
 import { fetchFailure } from './http.ts'
@@ -15,25 +16,24 @@ export const PROBE_EVERY_MS = 5 * 60_000
 const KEEP_DAYS = 8
 const CACHE_MS = 30_000
 
-const oneClick = () => process.env.STATUS_ONECLICK_URL ?? 'https://1click.chaindefuser.com'
-const market = () => process.env.STATUS_MARKET_URL ?? 'https://market.near.ai'
 const teeExplorer = () => process.env.TEE_EXPLORER_URL ?? 'https://proof.t16z.com'
-// rpc.testnet.near.org is deprecated (12 Nov), so the check uses FastNear unless told otherwise.
-const nearRpc = () => process.env.STATUS_NEAR_RPC_URL ?? 'https://test.rpc.fastnear.com'
-
-// USDC on NEAR to USDC on Base, as listed by 1Click's GET /v0/tokens on 13 Nov. A dry quote moves nothing.
-const QUOTE_FROM = 'nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1'
-const QUOTE_TO = 'nep141:base-0x833589fcd6edb6e08f4c7c32d4f71b54bda02913.omft.near'
+// Every upstream is read from the active chain (chains/chains.json); STATUS_* overrides point tests at fakes.
+const celoRpc = () => process.env.STATUS_RPC_URL ?? chain.rpcUrl
+const altanaRelay = () => process.env.STATUS_ALTANA_URL ?? (chain.testnet ? TESTNET_RELAY_URL : RELAY_URL)
+const x402Facilitator = () => process.env.STATUS_X402_URL ?? chain.x402?.facilitatorUrl ?? 'https://api.x402.celo.org'
+const textileApi = () => process.env.STATUS_TEXTILE_URL ?? 'https://api.textilecredit.com/v2'
+// 1 USD₮ to IDRX on Celo mainnet: Textile FX prices only there; a preview moves nothing and needs no key.
+const FX_PREVIEW = { chainId: 42220, sellToken: '0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e', buyToken: '0x18Bc5bcC660cf2B9cE3cd51a404aFe1a0cBD3C22', sellAmount: '1000000' }
 
 export const SERVICES: (ServiceMeta & { degradedMs: number })[] = [
   { id: 'hellofugu-api', name: 'HelloFugu API', group: 'HelloFugu', degradedMs: 1_000, impact: 'The web app, sign-in and every Mind stop working.' },
   { id: 'hellofugu-engine', name: 'HelloFugu engine', group: 'HelloFugu', degradedMs: 2_000, impact: 'Minds cannot reply, run skills or run Autopilot jobs.' },
-  { id: 'nearai-chat', name: 'NEAR AI Cloud: chat', group: 'NEAR AI', degradedMs: 10_000, impact: 'Minds cannot reply; nothing is paid or sent without a reply.' },
-  { id: 'nearai-embeddings', name: 'NEAR AI Cloud: embeddings', group: 'NEAR AI', degradedMs: 5_000, impact: 'Chats and Autopilot run without searching past chats until it answers.' },
-  { id: 'near-intents-quote', name: 'NEAR Intents (1Click quotes)', group: 'NEAR', degradedMs: 15_000, impact: 'Cross-chain stablecoin quotes can\'t be fetched; nothing is ever sent either way.' },
-  { id: 'outlayer', name: 'OutLayer wallets', group: 'NEAR', degradedMs: 3_000, impact: 'Minds cannot read balances or pay; no payment goes out unchecked.' },
-  { id: 'near-rpc', name: 'NEAR testnet RPC', group: 'NEAR', degradedMs: 3_000, impact: 'Account checks before a payment and invoice payment checks fail.' },
-  { id: 'agent-market', name: 'NEAR AI Agent Market', group: 'Partners', degradedMs: 5_000, impact: 'Minds cannot search the Agent Market or get an agent\'s price.' },
+  { id: 'nearai-chat', name: 'NEAR AI Cloud: chat (private TEE)', group: 'AI', degradedMs: 10_000, impact: 'Minds cannot reply; nothing is paid or charged without a reply.' },
+  { id: 'nearai-embeddings', name: 'NEAR AI Cloud: embeddings', group: 'AI', degradedMs: 5_000, impact: 'Chats and Autopilot run without searching past chats until it answers.' },
+  { id: 'celo-rpc', name: 'Celo RPC', group: 'Celo', degradedMs: 3_000, impact: 'Sign-in, credit balances, top-ups and charges wait until it answers; nothing is charged twice.' },
+  { id: 'altana-relay', name: 'Altana wallet relay', group: 'Celo', degradedMs: 3_000, impact: 'Minds cannot pay, swap or top up from their wallet; no payment goes out unchecked.' },
+  { id: 'x402-facilitator', name: 'x402 facilitator (Celo)', group: 'Celo', degradedMs: 5_000, impact: 'Pay-per-request purchases (x402) cannot settle; nothing is paid without a settlement.' },
+  { id: 'textile-fx', name: 'Textile FX quotes', group: 'Partners', degradedMs: 10_000, impact: 'Local stablecoin conversions (cNGN, IDRX, wBRL…) cannot be quoted or swapped.' },
   { id: 'tee-explorer', name: 'TEE Attestation Explorer', group: 'Partners', degradedMs: 5_000, impact: 'Check it in TEE Explorer cannot open a report; replies are still verified.' },
 ]
 
@@ -69,31 +69,27 @@ const probes: Record<string, () => Promise<Result>> = {
     const res = await engineFetch('/v1/health', { signal })
     return { ok: res.ok, detail: res.ok ? undefined : `Answered HTTP ${res.status}.` }
   }),
-  'near-intents-quote': () => timed('near-intents-quote', 30_000, async (signal) => {
-    const res = await fetch(`${oneClick()}/v0/quote`, {
-      method: 'POST', signal, redirect: 'error', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        dry: true, swapType: 'EXACT_INPUT', slippageTolerance: 100, originAsset: QUOTE_FROM, destinationAsset: QUOTE_TO, amount: '10000000',
-        depositType: 'ORIGIN_CHAIN', recipient: '0x8ba1f109551bD432803012645Ac136ddd64DBA72', recipientType: 'DESTINATION_CHAIN',
-        refundTo: 'hellofugu.near', refundType: 'ORIGIN_CHAIN', deadline: new Date(Date.now() + 10 * 60_000).toISOString(),
-      }),
-    })
-    const body = (await res.json().catch(() => ({}))) as { quote?: unknown; message?: string }
-    if (res.ok && body.quote) return { ok: true }
-    return { ok: false, detail: `1Click answered HTTP ${res.status}${body.message ? `: ${body.message}` : '.'}` }
+  'celo-rpc': () => timed('celo-rpc', 10_000, async (signal) => {
+    const res = await fetch(celoRpc(), { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }) })
+    const body = (await res.json().catch(() => ({}))) as { result?: string }
+    return res.ok && body.result ? { ok: true } : { ok: false, detail: `Answered HTTP ${res.status} without a block number.` }
   }),
-  'outlayer': () => timed('outlayer', 10_000, (signal) => getOk(`${config.outlayerUrl}/health`, signal)),
-  'near-rpc': () => timed('near-rpc', 10_000, async (signal) => {
-    const res = await fetch(nearRpc(), { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 'status', method: 'status', params: [] }) })
-    const body = (await res.json().catch(() => ({}))) as { result?: { sync_info?: { syncing?: boolean } } }
-    if (!res.ok || !body.result) return { ok: false, detail: `Answered HTTP ${res.status} without a status.` }
-    return body.result.sync_info?.syncing ? { ok: true, degraded: true, detail: 'The node is still syncing.' } : { ok: true }
+  'altana-relay': () => timed('altana-relay', 10_000, async (signal) => {
+    const res = await fetch(altanaRelay(), { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'health', params: [] }) })
+    const body = (await res.json().catch(() => ({}))) as { result?: { status?: string } }
+    return res.ok && body.result?.status ? { ok: true } : { ok: false, detail: `Answered HTTP ${res.status} without a health status.` }
   }),
-  'agent-market': () => timed('agent-market', 15_000, async (signal) => {
-    const res = await fetch(`${market()}/v1/agents?limit=1`, { signal, redirect: 'error' })
-    const body = (await res.json().catch(() => ({}))) as { agents?: unknown[] }
-    if (res.ok && Array.isArray(body.agents)) return { ok: true }
-    return { ok: false, detail: `Answered HTTP ${res.status}${res.ok ? ' without a catalog.' : '.'}` }
+  'x402-facilitator': () => timed('x402-facilitator', 10_000, async (signal) => {
+    const res = await fetch(`${x402Facilitator()}/supported`, { signal, redirect: 'error' })
+    const body = (await res.json().catch(() => ({}))) as { kinds?: unknown[] }
+    return res.ok && Array.isArray(body.kinds) ? { ok: true } : { ok: false, detail: `Answered HTTP ${res.status}${res.ok ? ' without its payment kinds.' : '.'}` }
+  }),
+  'textile-fx': () => timed('textile-fx', 20_000, async (signal) => {
+    const res = await fetch(`${textileApi()}/rfq/preview`, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(FX_PREVIEW) })
+    const body = (await res.json().catch(() => ({}))) as { data?: { status?: string; reason?: string } }
+    if (res.ok && body.data?.status === 'quoted') return { ok: true }
+    if (res.ok && body.data?.status === 'no_quote') return { ok: true, degraded: true, detail: `No maker quoted (${body.data.reason ?? 'no_quote'}).` }
+    return { ok: false, detail: `Answered HTTP ${res.status}.` }
   }),
   'tee-explorer': () => timed('tee-explorer', 15_000, (signal) => getOk(teeExplorer(), signal, { method: 'HEAD' })),
 }
