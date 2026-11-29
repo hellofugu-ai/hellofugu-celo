@@ -1,0 +1,22 @@
+[Unit]
+Description=HelloFugu backend API
+After=network-online.target postgresql.service hellofugu-engine.service
+Wants=network-online.target hellofugu-engine.service
+Requires=postgresql.service
+
+[Service]
+User=hellofugu
+WorkingDirectory=/opt/hellofugu/app/apps/be
+EnvironmentFile=/etc/hellofugu/be.env
+ExecStart=/usr/local/bin/node --import tsx src/server.ts
+Restart=on-failure
+RestartSec=5
+MemoryMax=512M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/hellofugu
+
+[Install]
+WantedBy=multi-user.target
