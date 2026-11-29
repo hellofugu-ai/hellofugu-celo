@@ -61,7 +61,10 @@ export async function sessionUser(req: IncomingMessage): Promise<User | null> {
     'select u.id, u.wallet_address, u.is_demo from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()',
     [sha256(token)],
   )
-  return row ? { id: row.id, address: row.wallet_address, ...(row.is_demo ? { demo: true } : {}) } : null
+  if (!row) return null
+  // Guest sessions only count while guest mode is on; turning it off signs every guest out.
+  if (row.is_demo && !config.demoMode) return null
+  return { id: row.id, address: row.wallet_address, ...(row.is_demo ? { demo: true } : {}) }
 }
 
 export async function requireUser(req: IncomingMessage): Promise<User> {
