@@ -45,7 +45,7 @@ describe("foldRun", () => {
 
   it("waits on an approval, then shows the sent payment after approve", () => {
     seq = 0
-    const args = { to: "shop.testnet", amountNear: "1.5" }
+    const args = { to: "0x1111111111111111111111111111111111111111", amount: "1.5", token: "USDT" }
     const paused = [ev("tool.called", { toolCallId: "c1", tool: "send_payment", args }), ev("tool.approval_required", { toolCallId: "c1", tool: "send_payment", args })]
     expect(foldRun(paused)).toMatchObject({ status: "awaiting_approval", tools: [{ status: "awaiting_approval" }] })
 
@@ -56,16 +56,18 @@ describe("foldRun", () => {
     ])
     expect(done.status).toBe("finished")
     expect(done.tools[0].status).toBe("ok")
-    expect(paymentOf(done.tools[0])).toMatchObject({ to: "shop.testnet", amountNear: "1.5", txHash: "tx1" })
+    expect(paymentOf(done.tools[0])).toMatchObject({ to: "0x1111111111111111111111111111111111111111", amount: "1.5", token: "USDT", txHash: "tx1" })
   })
 
   it("reads a refused payment from the result's own status (#42)", () => {
     seq = 0
     const v = foldRun([
       ev("tool.called", { toolCallId: "c1", tool: "send_payment" }),
-      ev("tool.result", { toolCallId: "c1", tool: "send_payment", status: "ok", result: { to: "x.testnet", amountNear: "25", status: "policy_denied" } }),
+      ev("tool.result", { toolCallId: "c1", tool: "send_payment", status: "ok", result: { to: "0x2222222222222222222222222222222222222222", amount: "25", token: "USDT", status: "limit_exceeded" } }),
+      ev("tool.called", { toolCallId: "c2", tool: "send_payment" }),
+      ev("tool.error", { toolCallId: "c2", tool: "send_payment", status: "not_allowed", error: "not_allowed", result: { to: "0x2222222222222222222222222222222222222222", amount: "1", token: "USDC", status: "not_allowed" } }),
     ])
-    expect(v.tools[0].status).toBe("policy_denied")
+    expect(v.tools.map((t) => t.status)).toEqual(["limit_exceeded", "not_allowed"])
   })
 
   it("still waits when the paused stream ends with run.finished and run.verified", () => {
@@ -213,8 +215,8 @@ describe("a payment the backend reports as failed", () => {
   it("is not shown as sent: the step is an error with the backend's reason", () => {
     seq = 0
     const v = foldRun([
-      ev("tool.called", { toolCallId: "c1", tool: "send_payment", args: { to: "bob.testnet", amountNear: "0.01" } }),
-      ev("tool.result", { toolCallId: "c1", tool: "send_payment", status: "ok", result: { paymentId: "p1", status: "failed", to: "bob.testnet", amountNear: "0.01", message: "demo limit: 2 payments per visitor" } }),
+      ev("tool.called", { toolCallId: "c1", tool: "send_payment", args: { to: "0x1111111111111111111111111111111111111111", amount: "0.01", token: "USDT" } }),
+      ev("tool.result", { toolCallId: "c1", tool: "send_payment", status: "ok", result: { paymentId: "p1", status: "failed", to: "0x1111111111111111111111111111111111111111", amount: "0.01", token: "USDT", message: "demo limit: 2 payments per visitor" } }),
       ev("run.finished"),
     ])
     expect(v.tools[0].status).toBe("error")

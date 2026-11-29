@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { api, ApiError } from "@/lib/api"
-import { authApi, nonceBytes } from "@/modules/auth/api"
+import { authApi } from "@/modules/auth/api"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -12,31 +12,23 @@ function stubFetch(status: number, body?: unknown) {
   return fetchMock
 }
 
-describe("nonceBytes", () => {
-  it("decodes the 32-byte base64 challenge nonce", () => {
-    const raw = Uint8Array.from({ length: 32 }, (_, i) => i * 7)
-    const b64 = Buffer.from(raw).toString("base64")
-    expect(nonceBytes(b64)).toEqual(raw)
-  })
-})
-
 describe("api", () => {
   it("calls our own origin with the session cookie and a JSON body", async () => {
-    const fetchMock = stubFetch(200, { user: { id: "u1", nearAccountId: "a.testnet" } })
-    await authApi.login({ accountId: "a.testnet", publicKey: "ed25519:x", signature: "s", nonce: "n" })
+    const fetchMock = stubFetch(200, { user: { id: "u1", address: "0x1111111111111111111111111111111111111111" } })
+    await authApi.login({ message: "siwe message", signature: "0xsig" })
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/login", {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ accountId: "a.testnet", publicKey: "ed25519:x", signature: "s", nonce: "n" }),
+      body: JSON.stringify({ message: "siwe message", signature: "0xsig" }),
     })
   })
 
   it("turns { error, ...details } into an ApiError", async () => {
-    stubFetch(403, { error: "demo_not_allowed", action: "freeze" })
-    const err = await api("/minds/m1/wallet/freeze", { method: "POST" }).catch((e: unknown) => e)
+    stubFetch(403, { error: "demo_not_allowed", action: "connect_wallet" })
+    const err = await api("/minds/m1/wallet", { method: "POST" }).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
-    expect(err).toMatchObject({ status: 403, code: "demo_not_allowed", details: { action: "freeze" } })
+    expect(err).toMatchObject({ status: 403, code: "demo_not_allowed", details: { action: "connect_wallet" } })
   })
 
   it("returns undefined for 204 (logout)", async () => {

@@ -9,9 +9,9 @@ describe("walletApi.wallet", () => {
     await expect(walletApi.wallet("m1")).resolves.toBeNull()
   })
 
-  it("still throws other errors (e.g. 502 outlayer_error)", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "outlayer_error" }, { status: 502 })))
-    await expect(walletApi.wallet("m1")).rejects.toMatchObject({ status: 502, code: "outlayer_error" })
+  it("still throws other errors (e.g. 502 rpc_unreachable)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "rpc_unreachable" }, { status: 502 })))
+    await expect(walletApi.wallet("m1")).rejects.toMatchObject({ status: 502, code: "rpc_unreachable" })
   })
 })
 
