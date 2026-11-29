@@ -7,6 +7,7 @@ import { Demo } from "@/components/Demo";
 import { ApprovalsScroll } from "@/components/ApprovalsScroll";
 import { MeetMinds } from "@/components/MindCards";
 import { PoweredBy } from "@/components/PoweredBy";
+import { PayAsYouGo } from "@/components/PayAsYouGo";
 
 export default function Home() {
   return (
@@ -22,6 +23,7 @@ export default function Home() {
         </div>
         <SeeInside />
         <Demo />
+        <PayAsYouGo />
         <Cta />
       </main>
       <Footer />

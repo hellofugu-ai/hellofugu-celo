@@ -8,6 +8,7 @@ const LINKS = [
   { label: "How it works", href: "#how-it-works" },
   { label: "Safety", href: "#safety" },
   { label: "Skills", href: "#skills" },
+  { label: "Pricing", href: "#pricing" },
 ];
 
 // The web app (decided 9 Nov, #125). NEXT_PUBLIC_APP_URL overrides it, e.g. for a local app.
