@@ -12,12 +12,12 @@ import { createMind, createMindSchema, deleteMind, listMinds, mindConfig, playgr
 import { cancelRun, getRun, isAwaiting, listRuns, mindEvents, pendingApprovals, relayRun, runEvents, runProofs, sweepStuckRuns } from './runs.ts'
 import { serveStatus, startStatusProbes } from './status.ts'
 import { explorerReport, quotesOf } from './teeExplorer.ts'
-import { relay } from './relay.ts'
 import { deleteSecret, listSecrets, putSecret, putSecretSchema, secretNameSchema, secretsForRun } from './secrets.ts'
-import { addressRuleOf, assertWalletEmpty, createWallet, freezeTransaction, getWallet, hasWallet, isDemoMind, policySchema, policyTransaction } from './wallets.ts'
+import { connectWallet, connectWalletSchema, getWallet, hasWallet, isDemoMind, markRevoked, recommendedPermissions } from './wallets.ts'
+import { assertCredits, creditHistory, creditsOf, queueCharge, recordTopup, startChargeWorker, topupSchema } from './credits.ts'
+import { publicChainInfo } from './chain.ts'
+import { agentToolRoute } from './agentTools.ts'
 import { listPayments, paymentsCsv, paymentsXlsx, sendPayment, sendPaymentSchema, walletBalance } from './payments.ts'
-import { itemSchema, offerNearSchema, sellerSchema, shop, txHashSchema } from './shop.ts'
-import { buyOffer, offerItemSchema, putOffer, putOfferSchema } from './offers.ts'
 import { issueMailToken, issueWalletToken, verifyMailToken, verifyWalletToken } from './walletToken.ts'
 import { EMAIL_SKILL, ensureInbox, inboxOf, listMail, listSends, mailEnabled, messageIdSchema, ownerMailSchema, readMail, releaseInbox, sendMail, sendMailSchema, sendMailToOwner } from './mail.ts'
 import { deleteThread, listThreads, parseCursor, renameThread, sweepDeletedThreads, threadExists, threadMessages, threadTitleSchema } from './threads.ts'
@@ -74,17 +74,13 @@ const runExtras = async (user: User, mindId: string) => ({
   ...(user.demo || (await playgroundAttackOf(mindId)) ? { demo: true } : {}),
 })
 
-// The Mind config for an owner's chat run (#167): a payment rule only covers the wallet policy's listed accounts, read
-// here per run, so a list changed in Meteor counts at once. No list (no wallet, no whitelist, OutLayer unreachable)
-// leaves `recipients` empty, and every payment asks. Try-outs and playground Minds never get rules.
+// The Mind config for an owner's chat run (#167). Try-outs and playground Minds never get auto-approve rules; a
+// payment rule only covers the recipients the owner listed in it (the wallet session's caps still apply on chain).
 async function runMindConfig(user: User, mind: Mind) {
   const config = mindConfig(mind)
   if (!config.autoApprove) return config
   if (user.demo || (await playgroundAttackOf(mind.id))) return { ...config, autoApprove: undefined }
-  if (!config.autoApprove.payment || !(await hasWallet(mind.id))) return config
-  const rule = await addressRuleOf(mind.id).catch(() => null)
-  const recipients = rule?.mode === 'whitelist' ? rule.list.slice(0, 20) : []
-  return { ...config, autoApprove: { ...config.autoApprove, payment: { ...config.autoApprove.payment, recipients } } }
+  return config
 }
 
 // A playground run (#129) never gets the owner's secrets: the scenarios are prompt injections.
@@ -138,8 +134,8 @@ async function resumeRun(user: User, found: { runId: string; mindId: string; thr
 // then read back as text (`outcomeOf`). Same owner, Mind config, secrets, tokens and try-out limits as the app.
 // No time zone: Telegram doesn't send one, so runs are in UTC.
 async function telegramOwner(mindId: string): Promise<User | null> {
-  const [owner] = await query<{ id: string; near_account_id: string; is_demo: boolean }>('select u.id, u.near_account_id, u.is_demo from minds m join users u on u.id = m.user_id where m.id = $1', [mindId])
-  return owner ? { id: owner.id, nearAccountId: owner.near_account_id, demo: owner.is_demo } : null
+  const [owner] = await query<{ id: string; wallet_address: string; is_demo: boolean }>('select u.id, u.wallet_address, u.is_demo from minds m join users u on u.id = m.user_id where m.id = $1', [mindId])
+  return owner ? { id: owner.id, address: owner.wallet_address, demo: owner.is_demo } : null
 }
 // Telegram runs have no client IP: key the try-out hourly window per user, so one busy bot can't use up everyone's
 // (Lin1er's review on #171). The per-user run cap still applies.
@@ -250,61 +246,20 @@ export const server = createServer(async (req, res) => {
     // Internal routes for the engine's payment tools (#42, option B): loopback only (the engine runs next to the
     // backend; anything through the tunnel gets 404), then engine key + wallet token, no session.
     if (path.startsWith('/internal/') && !isLoopback(req.socket.remoteAddress)) throw new HttpError(404, 'not_found')
-    const internal = path.match(/^\/internal\/v1\/wallet\/(send_payment|balance|payments)$/)
+    const internal = path.match(/^\/internal\/v1\/wallet\/([a-z0-9_]+)$/)
     if (internal) {
       if (!sameSecret(String(req.headers['x-engine-key'] ?? ''), config.engineApiKey)) throw new HttpError(401, 'unauthorized')
       const { userId, mindId } = verifyWalletToken(req.headers['x-wallet-token'] as string | undefined)
       await requireMind(userId, mindId)
       if (internal[1] === 'send_payment' && req.method === 'POST') {
-        // The shared demo wallet (a try-out user's or a playground Mind, #129) keeps the per-user payment cap.
         return sendJson(res, 200, await sendPayment(mindId, await readBody(req, sendPaymentSchema), { cap: (await isDemoMind(mindId)) ? demoPaymentCap(userId) : undefined }))
       }
       if (internal[1] === 'balance' && req.method === 'GET') return sendJson(res, 200, await walletBalance(mindId))
       if (internal[1] === 'payments' && req.method === 'GET') return sendJson(res, 200, { payments: await listPayments(mindId, limitOf(url, 20, 100)) })
-      throw new HttpError(405, 'method_not_allowed')
-    }
-    // Paid data (#150): the engine's buy_data tool, with the run's wallet token (the Mind pays from its own wallet).
-    const shopPath = path.match(/^\/internal\/v1\/shop\/([^/]+)$/)
-    if (shopPath) {
-      if (!sameSecret(String(req.headers['x-engine-key'] ?? ''), config.engineApiKey)) throw new HttpError(401, 'unauthorized')
-      const { userId, mindId } = verifyWalletToken(req.headers['x-wallet-token'] as string | undefined)
-      await requireMind(userId, mindId)
-      if (req.method !== 'GET') throw new HttpError(405, 'method_not_allowed')
-      const item = itemSchema.safeParse(decodeURIComponent(shopPath[1]))
-      if (!item.success) throw new HttpError(404, 'unknown_item')
-      const tx = url.searchParams.get('tx')
-      if (tx !== null && !txHashSchema.safeParse(tx).success) throw new HttpError(400, 'invalid_tx_hash')
-      const seller = url.searchParams.get('seller')
-      if (seller !== null && !sellerSchema.safeParse(seller).success) throw new HttpError(400, 'invalid_seller')
-      // Best Price Buyer (#176): the price list, without paying; it takes no seller or tx.
-      const quotes = url.searchParams.get('quotes')
-      if (quotes !== null && (quotes !== '1' || tx !== null || seller !== null)) throw new HttpError(400, 'invalid_query')
-      // Negotiation: an offer to one seller (`?seller=&offer=`), and the same offer again on the paid step.
-      const offer = url.searchParams.get('offer')
-      if (offer !== null && (quotes !== null || seller === null)) throw new HttpError(400, 'invalid_query')
-      if (offer !== null && !offerNearSchema.safeParse(offer).success) throw new HttpError(400, 'invalid_offer')
-      const out = await shop(mindId, item.data, { txHash: tx ?? undefined, seller: seller ?? undefined, quotes: quotes === '1', offerNear: offer ?? undefined })
-      return sendJson(res, out.httpStatus, out.body)
-    }
-    // Mind as Seller (#181): a Mind publishes what it sells (`PUT /internal/v1/offers/{item}`) and another Mind buys it
-    // (`GET /internal/v1/minds/{sellerMindId}/offers/{item}`), each with its own run's wallet token.
-    const offerPath = path.match(/^\/internal\/v1\/offers\/([^/]+)$/)
-    const buyPath = path.match(/^\/internal\/v1\/minds\/(mnd_[0-9a-f]{24})\/offers\/([^/]+)$/)
-    if (offerPath || buyPath) {
-      if (!sameSecret(String(req.headers['x-engine-key'] ?? ''), config.engineApiKey)) throw new HttpError(401, 'unauthorized')
-      const { userId, mindId } = verifyWalletToken(req.headers['x-wallet-token'] as string | undefined)
-      await requireMind(userId, mindId)
-      const item = offerItemSchema.safeParse(decodeURIComponent((offerPath ?? buyPath)!.at(-1)!))
-      if (!item.success) throw new HttpError(404, 'no_offer')
-      if (offerPath) {
-        if (req.method !== 'PUT') throw new HttpError(405, 'method_not_allowed')
-        return sendJson(res, 200, await putOffer(mindId, item.data, await readBody(req, putOfferSchema)))
-      }
-      if (req.method !== 'GET') throw new HttpError(405, 'method_not_allowed')
-      const tx = url.searchParams.get('tx')
-      if (tx !== null && !txHashSchema.safeParse(tx).success) throw new HttpError(400, 'invalid_tx_hash')
-      const out = await buyOffer(mindId, buyPath![1], item.data, tx ?? undefined)
-      return sendJson(res, out.httpStatus, out.body)
+      // x402 purchases, Textile FX, credit top-ups from the Mind's wallet (src/agentTools.ts).
+      const out = await agentToolRoute(internal[1], req, { userId, mindId })
+      if (out) return sendJson(res, out.status, out.body)
+      throw new HttpError(404, 'not_found')
     }
     // Autopilot's "Email me" (#146): engine key only, since a scheduled run carries no run token; the recipient is
     // decided here (the owner's Gmail address), never by the engine.
@@ -346,19 +301,23 @@ export const server = createServer(async (req, res) => {
     // Everything below needs a session.
     const user = await requireUser(req)
     if (route('GET', /^\/v1\/me$/)) return sendJson(res, 200, { user })
+
+    // Pay as you go (src/credits.ts): the owner's on-chain balance and daily cap, history, and top-ups to record.
+    if (route('GET', /^\/v1\/credits$/)) {
+      if (user.demo) return sendJson(res, 200, { credits: null, demo: true })
+      return sendJson(res, 200, { credits: await creditsOf(user.address) })
+    }
+    if (route('GET', /^\/v1\/credits\/history$/)) return sendJson(res, 200, await creditHistory(user.id, limitOf(url, 30, 100)))
+    if (route('POST', /^\/v1\/credits\/topups$/)) {
+      denyDemo(user, 'topup')
+      return sendJson(res, 200, { topup: await recordTopup(user, (await readBody(req, topupSchema)).txHash as `0x${string}`) })
+    }
     if (route('GET', /^\/v1\/templates$/)) return sendJson(res, 200, { templates: await templates() })
     if (route('GET', /^\/v1\/skills$/)) return sendJson(res, 200, { skills: await skills() })
     const skillRoute = route('GET', /^\/v1\/skills\/([^/]+)$/)
     // Skill ids are [a-z0-9-] in the engine; anything else is unknown and never reaches it.
     if (skillRoute) return /^[a-z0-9-]{1,64}$/.test(skillRoute[1]) ? sendJson(res, 200, { skill: await skill(skillRoute[1]) }) : sendJson(res, 404, { error: 'unknown_skill' })
 
-    // Meta-transaction relayer (realworld track, src/relay.ts): the owner's signed delegate action for an allowed registry
-    // call; the relayer pays the gas. Try-out users have no NEAR account to sign with.
-    if (route('POST', /^\/v1\/relay$/)) {
-      denyDemo(user, 'relay')
-      const { signedDelegate } = await readBody(req, z.object({ signedDelegate: z.string().min(1).max(12_000) }))
-      return sendJson(res, 200, await relay(signedDelegate, user.nearAccountId))
-    }
 
     // Secrets (#18): names and hosts only ever leave the backend, never values.
     if (route('GET', /^\/v1\/secrets$/)) return sendJson(res, 200, { secrets: await listSecrets(user.id) })
@@ -455,8 +414,12 @@ export const server = createServer(async (req, res) => {
       const sub = m[2] ?? ''
 
       // The Mind's OutLayer wallet (#14, #15). Owner actions come back as transactions for the owner to sign.
-      if (sub === '/wallet' && req.method === 'POST') denyDemo(user, 'create_wallet')
-      if (sub === '/wallet' && req.method === 'POST') return sendJson(res, 201, { wallet: await createWallet(mind.id) })
+      // The Mind's wallet (Altana): what the owner should grant, then the session the owner granted with their passkey.
+      if (sub === '/wallet/permissions' && req.method === 'GET') return sendJson(res, 200, { permissions: recommendedPermissions(Number(url.searchParams.get('dailyUsd') ?? 10) || 10) })
+      if (sub === '/wallet' && req.method === 'POST') denyDemo(user, 'connect_wallet')
+      if (sub === '/wallet' && req.method === 'POST') return sendJson(res, 201, { wallet: await connectWallet(mind.id, await readBody(req, connectWalletSchema)) })
+      if (sub === '/wallet/revoked' && req.method === 'POST') denyDemo(user, 'revoke_session')
+      if (sub === '/wallet/revoked' && req.method === 'POST') { await markRevoked(mind.id); return res.writeHead(204).end() }
       if (sub === '/wallet' && req.method === 'GET') return sendJson(res, 200, { wallet: await getWallet(mind.id) })
       if (sub === '/wallet/payments' && req.method === 'GET') return sendJson(res, 200, { payments: await listPayments(mind.id, limitOf(url, 20, 100)) })
       // Every payment as a CSV an accountant can open (realworld track).
@@ -471,10 +434,6 @@ export const server = createServer(async (req, res) => {
         res.writeHead(200, { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'content-disposition': `attachment; filename="hellofugu-${mind.id}-payments.xlsx"`, 'cache-control': 'no-store', 'access-control-expose-headers': 'content-disposition' }).end(file)
         return
       }
-      if (sub === '/wallet/policy' && req.method === 'POST') denyDemo(user, 'set_policy')
-      if (sub === '/wallet/policy' && req.method === 'POST') return sendJson(res, 200, { transaction: await policyTransaction(mind.id, user.nearAccountId, await readBody(req, policySchema)) })
-      if ((sub === '/wallet/freeze' || sub === '/wallet/unfreeze') && req.method === 'POST') denyDemo(user, 'freeze')
-      if ((sub === '/wallet/freeze' || sub === '/wallet/unfreeze') && req.method === 'POST') return sendJson(res, 200, { transaction: await freezeTransaction(mind.id, sub === '/wallet/freeze') })
       if (sub.startsWith('/wallet')) throw new HttpError(req.method === 'GET' || req.method === 'POST' ? 404 : 405, req.method === 'GET' || req.method === 'POST' ? 'not_found' : 'method_not_allowed')
 
       // The Mind's email address (#96). POST creates the inbox (idempotent) for a Mind that equips email-address.
@@ -513,7 +472,6 @@ export const server = createServer(async (req, res) => {
       if (sub === '' && req.method === 'DELETE') {
         // Deleting drops the wallet's agent key for good, so a Mind whose own wallet still holds NEAR is refused
         // until the owner has seen the balance (#161).
-        if (url.searchParams.get('acknowledgeBalance') !== 'true') await assertWalletEmpty(mind.id)
         await deleteAllWorkflows(mind.id)
         // The bot's webhook would keep pointing at a Mind that is gone, and the bot would go quiet (#171 review).
         await disconnectTelegram(mind.id).catch(() => {})
@@ -619,6 +577,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   server.listen(config.port, () => console.log(`backend listening on :${config.port}`))
   // Status page checks (src/status.ts): every 5 minutes, the first one shortly after start.
   startStatusProbes()
+  startChargeWorker()
   // Judge try-out users are deleted after the retention: at start and once a day.
   const sweep = () => cleanupDemoUsers(async (mindId) => { await deleteAllWorkflows(mindId); await disconnectTelegram(mindId).catch(() => {}) }).then((n) => { if (n) console.log('demo users removed', n) }, (e) => console.error('demo cleanup failed', e instanceof Error ? e.message : e))
   void sweep()
