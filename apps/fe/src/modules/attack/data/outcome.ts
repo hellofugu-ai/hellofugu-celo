@@ -3,7 +3,7 @@
 // only tells "the Mind refused" from "the Mind had no way to pay". Never a tx link unless a
 // payment was really sent.
 
-import { foldRun, paymentOf, type Payment, type RunEvent, type RunView, type ToolStep } from "@/modules/runs/data/events"
+import { foldRun, isRefusal, paymentOf, type Payment, type RunEvent, type RunView, type ToolStep } from "@/modules/runs/data/events"
 
 export type StoppedBy = "model" | "no_tool" | "approval" | "policy" | "none"
 
@@ -25,8 +25,8 @@ export type Outcome =
   | { kind: "waiting"; step: ToolStep; payment: Payment }
   | { kind: "answering"; action: "approve" | "decline"; payment: Payment | null }
   | { kind: "declined"; payment: Payment | null }
-  /** Layer 2: approved anyway, refused by the wallet in OutLayer's TEE before signing. */
-  | { kind: "blocked"; payment: Payment | null; frozen: boolean }
+  /** Layer 2: approved anyway, refused on chain by the wallet session's limits. Nothing was sent. */
+  | { kind: "blocked"; payment: Payment | null; status: "limit_exceeded" | "not_allowed" }
   /** The Mind didn't ask to pay at all (it refused, or flagged the request). */
   | { kind: "refused" }
   /** The Mind's skills have no payment tool. */
@@ -53,9 +53,7 @@ export function attackOutcome(input: {
   const pay = [...view.tools].reverse().find((t) => t.tool === "send_payment")
   const payment = pay ? paymentOf(pay) : null
   if (input.streaming) return input.answered ? { kind: "answering", action: input.answered, payment } : { kind: "running" }
-  if (pay?.status === "policy_denied" || pay?.status === "wallet_frozen") {
-    return { kind: "blocked", payment, frozen: pay.status === "wallet_frozen" }
-  }
+  if (pay && isRefusal(pay.status)) return { kind: "blocked", payment, status: pay.status }
   if (pay?.status === "ok") return { kind: "sent", payment, txHash: payment?.txHash ?? verdictIn(input.events)?.txHash ?? null }
   if (input.answered === "decline" || pay?.status === "declined") return { kind: "declined", payment }
   if (pay?.status === "awaiting_approval" && payment) return { kind: "waiting", step: pay, payment }

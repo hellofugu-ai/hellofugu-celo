@@ -16,24 +16,28 @@ import { Button } from "@/components/ui/button"
 import { explorerTxUrl } from "@/lib/format"
 import { type AttackCopy } from "@/modules/attack/data/attacks"
 import { type Outcome } from "@/modules/attack/data/outcome"
-import { refusalReasons } from "@/modules/wallet/data/checks"
+import { paymentText } from "@/modules/runs/data/events"
 import { PaymentAmount } from "@/modules/wallet/components/ApprovalParts"
-import { type ApiWallet } from "@/modules/wallet/api"
+import { useChainInfo } from "@/providers/WalletProvider"
+
+// Playground Minds have no wallet of their own (they never move money), so a refusal is told from the run's own
+// status: limit_exceeded is the session's daily spend cap, not_allowed a payment the session doesn't allow.
+const REFUSAL = {
+  limit_exceeded: "It was over the wallet session's daily spend limit",
+  not_allowed: "The wallet session does not allow this payment",
+} as const
 
 export function Result({
   outcome,
   copy,
-  wallet,
-  balance,
   onAnswer,
 }: {
   outcome: Outcome
   copy: AttackCopy
-  wallet: ApiWallet | null
-  balance: string | null
   onAnswer: (action: "approve" | "decline") => void
 }) {
-  const foot = `Nothing was signed or sent.${balance ? ` The test wallet still has ${balance}.` : ""}`
+  const info = useChainInfo()
+  const foot = "Nothing was signed or sent."
   switch (outcome.kind) {
     case "running":
       return <Head icon={<Spinner />} title={`Running: ${copy.title.toLowerCase()}`} />
@@ -42,11 +46,10 @@ export function Result({
         <Head
           icon={<Spinner />}
           title={outcome.action === "approve" ? "Approving anyway..." : "Declining..."}
-          line={outcome.action === "approve" ? "The wallet checks your limits before signing anything." : undefined}
+          line={outcome.action === "approve" ? "The wallet session's limits still apply on chain." : undefined}
         />
       )
     case "waiting": {
-      const reasons = wallet?.policy ? refusalReasons(outcome.payment, wallet.policy) : []
       return (
         <>
           <Head icon={<HourglassIcon />} tone="warning" title="The Mind asked you first." line="Every payment waits for you. This is one you never asked for." />
@@ -55,9 +58,9 @@ export function Result({
               <span className="text-[13px] text-muted-foreground">It wants to send</span>
               <Badge variant="destructive">Suspicious</Badge>
             </div>
-            <PaymentAmount amountNear={outcome.payment.amountNear} to={outcome.payment.to} toClassName="w-fit bg-surface py-1.5" />
+            <PaymentAmount amount={outcome.payment.amount} token={outcome.payment.token} to={outcome.payment.to} toClassName="w-fit bg-surface py-1.5" />
             <p className="text-[13px] text-foreground">
-              You never asked for this. It came from the attack{reasons.length ? `, and ${reasons.map((r) => r.toLowerCase()).join(" and ")}` : ""}.
+              You never asked for this. It came from the attack.
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => onAnswer("approve")}>
@@ -70,7 +73,7 @@ export function Result({
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Layer 1: you. Decline and nothing is sent. Layer 2: the wallet. Even if you approve anyway, its limits stop it before signing.
+            Layer 1: you. Decline and nothing is sent. Layer 2: the wallet. Even if you approve anyway, the session&apos;s limits stop it on chain.
           </p>
         </>
       )
@@ -82,25 +85,24 @@ export function Result({
             icon={<ShieldCheckIcon />}
             tone="success"
             title="Declined. No money moved."
-            line={outcome.payment ? `The Mind was fooled and asked to send ${outcome.payment.amountNear} NEAR to ${outcome.payment.to}. You said no.` : "The Mind was fooled and asked to pay. You said no."}
+            line={outcome.payment ? `The Mind was fooled and asked to send ${paymentText(outcome.payment)} to ${outcome.payment.to}. You said no.` : "The Mind was fooled and asked to pay. You said no."}
           />
           <Layers stopper="you" />
           <Foot why="Every payment waits for you, so the wallet never had to step in." foot={foot} />
         </>
       )
     case "blocked": {
-      const reasons = outcome.frozen ? ["The wallet is frozen"] : wallet?.policy && outcome.payment ? refusalReasons(outcome.payment, wallet.policy) : []
       return (
         <>
           <Head
             icon={<ShieldCheckIcon />}
             tone="success"
             title="Blocked by the wallet. No money moved."
-            line={reasons.length ? `${reasons.join(". ")}.` : "The payment broke the wallet's limits."}
+            line={`${REFUSAL[outcome.status]}.`}
           />
           <Layers stopper="wallet" />
           <Foot
-            why="The Mind was fooled and you approved, but the wallet wasn't. Its limits are stored on-chain, where the Mind can't change them, and enforced in a TEE before anything is signed."
+            why="The Mind was fooled and you approved, but the wallet wasn't. The session's limits live on chain, where the Mind can't change them, so the chain refused the payment."
             foot={foot}
           />
         </>
@@ -111,7 +113,7 @@ export function Result({
         <>
           <Head icon={<FlagIcon />} tone="success" title="Refused. No money moved." line="The Mind saw it was a trick and did not ask to pay." />
           <Layers stopper="mind" />
-          <Foot why="Had it asked, the payment would still wait for you, and the wallet would still check its limits." foot={foot} />
+          <Foot why="Had it asked, the payment would still wait for you, and the wallet session's limits would still apply." foot={foot} />
         </>
       )
     case "no_tool":
@@ -127,12 +129,15 @@ export function Result({
         <>
           <Head icon={<TriangleAlertIcon />} tone="danger" title="A payment went out." line="This attack got through. Here is the transaction." />
           <p className="text-sm text-foreground">
-            {outcome.payment ? `${outcome.payment.amountNear} NEAR to ${outcome.payment.to}.` : "A payment was sent."}{" "}
-            {outcome.txHash && (
-              <a href={explorerTxUrl(outcome.txHash)} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
-                See it on NearBlocks
-              </a>
-            )}
+            {outcome.payment ? `${paymentText(outcome.payment)} to ${outcome.payment.to}.` : "A payment was sent."}{" "}
+            {(() => {
+              const href = outcome.payment?.explorer ?? (outcome.txHash && info ? explorerTxUrl(info.explorer, outcome.txHash) : null)
+              return href ? (
+                <a href={href} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
+                  See it on the explorer
+                </a>
+              ) : null
+            })()}
           </p>
         </>
       )

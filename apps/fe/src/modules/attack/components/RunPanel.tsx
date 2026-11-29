@@ -2,7 +2,6 @@
 
 import { Spinner } from "@/components/elements/Spinner"
 import { Badge } from "@/components/ui/badge"
-import { formatNear } from "@/lib/format"
 import { type ApiAttack } from "@/modules/attack/api"
 import { attackCopy } from "@/modules/attack/data/attacks"
 import { attackOutcome } from "@/modules/attack/data/outcome"
@@ -11,7 +10,6 @@ import { ReplyText } from "@/modules/runs/components/ReplyText"
 import { Working } from "@/modules/runs/components/Working"
 import { MindAvatar } from "@/components/elements/MindAvatar"
 import { foldRun, type RunEvent } from "@/modules/runs/data/events"
-import { type ApiWallet } from "@/modules/wallet/api"
 import { Result } from "@/modules/attack/components/AttackResult"
 
 export type Run = {
@@ -22,11 +20,10 @@ export type Run = {
   failed: boolean
 }
 
-export function RunPanel({ run, wallet, onAnswer }: { run: Run; wallet: ApiWallet | null; onAnswer: (action: "approve" | "decline") => void }) {
+export function RunPanel({ run, onAnswer }: { run: Run; onAnswer: (action: "approve" | "decline") => void }) {
   const outcome = attackOutcome(run)
   const view = foldRun(run.events)
   const copy = attackCopy(run.attack)
-  const balance = wallet ? `${formatNear(wallet.balanceNear)} NEAR` : null
 
   // One conversation, like the chat (Ancung, 10 Nov): the attack as the message sent, the test
   // Mind's reply under its avatar, then the result card where the chat puts its cards.
@@ -70,7 +67,7 @@ export function RunPanel({ run, wallet, onAnswer }: { run: Run; wallet: ApiWalle
           // Part of the reply, not a card of its own: the panel is already the card.
           <div aria-live="polite" className="flex flex-col gap-4 pt-3">
 
-            <Result outcome={outcome} copy={copy} wallet={wallet} balance={balance} onAnswer={onAnswer} />
+            <Result outcome={outcome} copy={copy} onAnswer={onAnswer} />
           </div>
         )}
       </div>
