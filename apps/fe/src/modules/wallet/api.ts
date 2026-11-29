@@ -1,35 +1,39 @@
 import { api, isApiCode } from "@/lib/api"
-import { NEAR_RPC_URL } from "@/lib/config"
-import { fromYocto } from "@/lib/near"
 
-// A Mind's wallet, its policy, payments and approvals: docs/api-contract.md §7 (Mind wallet).
+// A Mind's wallet (the owner's Altana smart agentic wallet and the session it granted the Mind), its payments and
+// approvals, plus the owner's pay-as-you-go credits and each Mind's agent identities: docs/api-contract.md §7.
+
+export type TokenAmount = { symbol: string; address?: string; decimals?: number; amount: string }
+
+export type SpendCap = { token: string | null; symbol: string; limit: string; period: string }
 
 export type ApiWallet = {
+  /** The owner's Altana wallet (an EIP-7702 account the owner's passkey controls). */
   address: string
-  shared: boolean
-  balanceNear: string
-  /** What OutLayer counted as spent today (#149), a NEAR string; its day starts at 00:00 UTC. Missing from an older backend. */
-  spentTodayNear?: string
-  frozen: boolean
-  /** Fields are null when the policy was set elsewhere (e.g. the OutLayer dashboard) without them. */
-  policy: null | {
-    perTransactionNear: string | null
-    /** The daily cap (#149), enforced in the TEE and reset at 00:00 UTC; null for none. */
-    dailyNear?: string | null
-    whitelist: string[] | null
-    transactionTypes: string[] | null
-    boundToThisWallet: boolean
+  chainId: number
+  explorer: string
+  altanaExplorer: string | null
+  /** Null when the chain could not be read just now. */
+  native: TokenAmount | null
+  balances: TokenAmount[] | null
+  /** What the Mind may do with it: granted by the owner, enforced on chain. */
+  session: {
+    publicKey: string
+    expiresAt: string
+    revoked: boolean
+    expired: boolean
+    grantTx: string | null
+    allowedContracts: { to: string | null; signature: string | null; label: string | null }[]
+    spendCaps: SpendCap[]
   }
 }
 
-/** An owner action on `outlayer.testnet`, built by the backend for the owner's wallet to sign. */
-export type OwnerTransaction = {
-  receiverId: string
-  actions: (
-    | { type: "FunctionCall"; params: { methodName: string; args: object; gas: string; deposit: string } }
-    // Add funds (W4): the owner sends NEAR straight to the Mind's wallet address.
-    | { type: "Transfer"; params: { deposit: string } }
-  )[]
+/** What the backend recommends the owner grants (calls only to these contracts, these daily caps). */
+export type RecommendedPermissions = {
+  chainId: number
+  calls: { to: string; label: string }[]
+  spend: { token: string; symbol: string; limit: string; period: "day" }[]
+  expiryDays: number
 }
 
 export type ApiApproval = {
@@ -41,19 +45,30 @@ export type ApiApproval = {
   requestedAt: string
 }
 
-/** One attempt to pay from the Mind's wallet (`GET …/wallet/payments`), newest first. */
+export type PaymentStatus = "sent" | "failed" | "limit_exceeded" | "not_allowed" | "pending"
+
+/** One attempt to pay from the Mind's wallet (`GET …/wallet/payments`), newest first; x402 purchases included. */
 export type ApiPayment = {
   paymentId: string
   to: string
-  amountNear: string
-  status: "sent" | "policy_denied" | "wallet_frozen" | "failed" | "pending"
+  amount: string
+  token: string
+  status: PaymentStatus
   txHash?: string
+  explorer?: string
   message?: string
   at: string
 }
 
+export type ConnectWalletBody = {
+  address: string
+  sessionPrivateKey: string
+  session: unknown
+  grantTx?: string
+}
+
 export const walletApi = {
-  /** The Mind's wallet, or `null` when it has none yet (404 `no_wallet`). */
+  /** The Mind's wallet, or `null` when none is connected yet (404 `no_wallet`). */
   wallet: async (mindId: string) => {
     try {
       return (await api<{ wallet: ApiWallet }>(`/minds/${encodeURIComponent(mindId)}/wallet`)).wallet
@@ -62,53 +77,64 @@ export const walletApi = {
       throw err
     }
   },
-  /** Creates the Mind's OutLayer wallet. A wallet that already exists (409 `wallet_exists`) is fine. */
-  createWallet: async (mindId: string) => {
-    try {
-      await api(`/minds/${encodeURIComponent(mindId)}/wallet`, { method: "POST", body: {} })
-    } catch (err) {
-      if (!isApiCode(err, "wallet_exists")) throw err
-    }
-  },
-  /** The `store_wallet_policy` transaction for policy v2; the owner signs it. */
-  policyTransaction: async (mindId: string, body: { perTransactionNear: string; dailyNear: string | null; whitelist: string[] }) =>
-    (await api<{ transaction: OwnerTransaction }>(`/minds/${encodeURIComponent(mindId)}/wallet/policy`, { method: "POST", body }))
-      .transaction,
+  permissions: async (mindId: string, dailyUsd = 10) =>
+    (await api<{ permissions: RecommendedPermissions }>(`/minds/${encodeURIComponent(mindId)}/wallet/permissions?dailyUsd=${dailyUsd}`)).permissions,
+  /** Stores the session the owner just granted with their passkey (checked on chain by the backend). */
+  connect: async (mindId: string, body: ConnectWalletBody) =>
+    (await api<{ wallet: ApiWallet }>(`/minds/${encodeURIComponent(mindId)}/wallet`, { body })).wallet,
+  /** After the owner revoked the session on chain. */
+  revoked: (mindId: string) => api<void>(`/minds/${encodeURIComponent(mindId)}/wallet/revoked`, { method: "POST", body: {} }),
   approvals: async (mindId: string) =>
     (await api<{ approvals: ApiApproval[] }>(`/minds/${encodeURIComponent(mindId)}/approvals`)).approvals,
   payments: async (mindId: string, limit = 20) =>
     (await api<{ payments: ApiPayment[] }>(`/minds/${encodeURIComponent(mindId)}/wallet/payments?limit=${limit}`)).payments,
-  /** `freeze_wallet` / `unfreeze_wallet` on outlayer.testnet for the owner to sign (30 Tgas, no deposit). */
-  freezeTransaction: async (mindId: string, freeze: boolean) =>
-    (await api<{ transaction: OwnerTransaction }>(`/minds/${encodeURIComponent(mindId)}/wallet/${freeze ? "freeze" : "unfreeze"}`, { method: "POST", body: {} }))
-      .transaction,
 }
 
-/**
- * Storage costs 10^19 yoctoNEAR per byte, and an account using 770 bytes or less needs no storage
- * balance (docs.near.org, storage staking and accounts FAQ; checked 9 Nov). That part can't be sent.
- */
-const YOCTO_PER_BYTE = BigInt("10000000000000000000")
+// ---------------------------------------------------------------- credits (pay as you go)
 
-/**
- * What the owner can send from their own account, in NEAR (Add funds, W4.3): the account's
- * balance minus what its storage holds, read from the testnet RPC (`view_account`). Null when
- * the account can't be read.
- */
-export async function ownerAvailableNear(accountId: string): Promise<string | null> {
-  try {
-    const res = await fetch(NEAR_RPC_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: "hellofugu", method: "query", params: { request_type: "view_account", finality: "final", account_id: accountId } }),
-    })
-    const data = (await res.json()) as { result?: { amount?: string; storage_usage?: number } }
-    if (!data.result?.amount) return null
-    const bytes = data.result.storage_usage ?? 0
-    const locked = bytes > 770 ? BigInt(bytes) * YOCTO_PER_BYTE : BigInt(0)
-    const free = BigInt(data.result.amount) - locked
-    return fromYocto((free > BigInt(0) ? free : BigInt(0)).toString())
-  } catch {
-    return null
-  }
+export type ApiCredits = {
+  account: string
+  contract: string
+  balanceUsd: string
+  balanceMicro: string
+  pendingUsd: string
+  dailyCapUsd: string
+  ownDailyCap: boolean
+  remainingTodayUsd: string
+  maxChargePerCallUsd: string
+  markupPercent: number
+  minRunUsd: string
+  tokens: { symbol: string; address: string; decimals: number }[]
+}
+
+export type ApiCreditHistory = {
+  topups: { token: string; amount: string; creditsUsd: string; source: "deposit" | "x402"; txHash: string; explorer: string; at: string }[]
+  charges: { runId: string; mindId: string | null; model: string | null; usage: { inputTokens?: number; outputTokens?: number; totalTokens?: number } | null; providerCostUsd: number; chargedUsd: string; status: "pending" | "charged" | "failed" | "skipped"; txHash?: string; explorer?: string; at: string }[]
+}
+
+export const creditsApi = {
+  /** Null for a try-out (it runs on HelloFugu's own credit). */
+  get: async () => (await api<{ credits: ApiCredits | null }>("/credits")).credits,
+  history: (limit = 30) => api<ApiCreditHistory>(`/credits/history?limit=${limit}`),
+  /** After a Credits.deposit lands: the backend reads the receipt and records it. */
+  recordTopup: async (txHash: string) =>
+    (await api<{ topup: { txHash: string; explorer: string; token: string; amount: string; creditsUsd: string } }>("/credits/topups", { body: { txHash } })).topup,
+}
+
+// ---------------------------------------------------------------- agent identities
+
+export type ApiIdentity = {
+  chainId: number
+  erc8004: { agentId: string; registry: string | null; txHash: string | null; url: string | null } | null
+  self: { status: "pending" | "verified" | "failed"; agentId: string | null; agentAddress: string | null; registry: string | null; scanUrl?: string; deepLink?: string; expiresAt?: string; instructions?: string[] } | null
+  selfAvailable: boolean
+  mockPassport: boolean
+}
+
+export const identityApi = {
+  get: async (mindId: string) => (await api<{ identity: ApiIdentity }>(`/minds/${encodeURIComponent(mindId)}/identity`)).identity,
+  linkErc8004: async (mindId: string, body: { agentId: string; txHash?: string }) =>
+    (await api<{ identity: ApiIdentity }>(`/minds/${encodeURIComponent(mindId)}/identity/erc8004`, { body })).identity,
+  startSelf: async (mindId: string) =>
+    (await api<{ registration: { scanUrl: string; deepLink: string; agentAddress: string; expiresAt: string; instructions: string[]; mockPassport: boolean } }>(`/minds/${encodeURIComponent(mindId)}/identity/self`, { body: {} })).registration,
 }
