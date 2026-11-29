@@ -1,10 +1,10 @@
 "use client"
 
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { BadgeCheckIcon, CheckIcon, CircleSlashIcon, ExternalLinkIcon, FileDownIcon, FileSpreadsheetIcon, FingerprintIcon, HourglassIcon, ShieldCheckIcon, WalletIcon, XIcon } from "lucide-react"
+import { BadgeCheckIcon, CheckIcon, CircleSlashIcon, ExternalLinkIcon, FileDownIcon, FileSpreadsheetIcon, FingerprintIcon, HourglassIcon, PlusIcon, ShieldCheckIcon, WalletIcon, XIcon } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { toast } from "sonner"
-import type { Hex } from "viem"
+import type { Address, Hex } from "viem"
 import { cn } from "cn"
 import { CopyButton } from "@/components/elements/CopyButton"
 import { EmptyState } from "@/components/elements/EmptyState"
@@ -24,6 +24,7 @@ import { useMind, useMindWallet, usePayments } from "@/modules/minds/hooks/useMi
 import { recoverPasskeyWallet, revokeMindSession } from "@/modules/wallet/altana"
 import { identityApi, walletApi, type ApiWallet } from "@/modules/wallet/api"
 import { ConnectWalletDialog } from "@/modules/wallet/components/ConnectWalletDialog"
+import { FundFromWallet } from "@/modules/wallet/components/FundFromWallet"
 import { activityLine, filterActivity, spentToday, type ActivityFilter } from "@/modules/wallet/data/activity"
 
 /**
@@ -84,6 +85,7 @@ function Card({ children, className }: { children: ReactNode; className?: string
 }
 
 function Balance({ wallet }: { wallet: ApiWallet }) {
+  const [adding, setAdding] = useState(false)
   return (
     <Card>
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -110,7 +112,12 @@ function Balance({ wallet }: { wallet: ApiWallet }) {
           ) : null}
         </div>
       )}
-      <p className="text-xs text-muted-foreground">To add funds, send stablecoins to this address from any wallet. The wallet is yours: deleting the Mind never locks it.</p>
+      {adding ? (
+        <FundFromWallet to={wallet.address as Address} defaultSymbol="USDC" onSent={() => setAdding(false)} />
+      ) : (
+        <Button variant="outline" className="w-fit" onClick={() => setAdding(true)}><PlusIcon /> Add funds from your wallet</Button>
+      )}
+      <p className="text-xs text-muted-foreground">Or send stablecoins to this address from any wallet. The wallet is yours: deleting the Mind never locks it.</p>
     </Card>
   )
 }

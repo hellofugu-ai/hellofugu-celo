@@ -6,7 +6,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { erc20Abi, type Address, type Hex } from "viem"
 import { useAccount, useConfig, useReadContract } from "wagmi"
-import { connect, getAccount, waitForTransactionReceipt, writeContract } from "wagmi/actions"
+import { connect, getAccount, switchChain, waitForTransactionReceipt, writeContract } from "wagmi/actions"
 import { injected } from "wagmi/connectors"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
@@ -39,15 +39,20 @@ const chainLogo = (name: string) => (/celo/i.test(name) ? "/logos/chains/celo.sv
 const tokenLogo = (symbol: string) => `/logos/tokens/${symbol.toLowerCase().replace("₮", "t")}.svg`
 const PICKS = ["1", "5", "10", "25"]
 
-/** Sends a tx from the owner's own wallet, connected to the account they signed in with. */
+/**
+ * Sends a tx from the owner's own wallet: connected, on the account they signed in with, and on the app's chain (asks
+ * the wallet to switch, and to add the network if it doesn't know it).
+ */
 export function useOwnerWrite() {
   const config = useConfig()
   const { address } = useAccount()
   const session = useSession().data
+  const info = useChainInfo()
   return async () => {
     if (!address) await connect(config, { connector: injected() })
     const acct = getAccount(config).address
     if (!acct || acct.toLowerCase() !== session?.address.toLowerCase()) throw new Error(`Switch your wallet to ${session ? shortAddress(session.address) : "the account you signed in with"} first.`)
+    if (info && getAccount(config).chainId !== info.chainId) await switchChain(config, { chainId: info.chainId })
     return { config, account: acct }
   }
 }
