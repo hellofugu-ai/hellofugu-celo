@@ -10,7 +10,7 @@ const ENGINE_KEY = 'status-test-engine-key'
 let engineUp = true
 const seenEngineKeys: string[] = []
 
-// One fake per upstream, each a tiny server; `slow` answers after 3.2 s (OutLayer's degraded threshold is 3 s).
+// One fake per upstream, each a tiny server; `delayMs` makes one slow.
 function fake(handle: (req: IncomingMessage, body: string) => { status: number; body?: unknown; delayMs?: number }): Server {
   return createServer((req, res) => {
     let raw = ''
@@ -35,27 +35,34 @@ const engine = fake((req) => {
   }
   return { status: 404 }
 })
-let quoteBody: any
-const oneClick = fake((req, body) => {
-  quoteBody = JSON.parse(body || '{}')
-  return req.url === '/v0/quote' ? { status: 200, body: { quote: { amountOut: '9990000' } } } : { status: 404 }
+let rpcBody: any
+const rpc = fake((_req, body) => {
+  rpcBody = JSON.parse(body || '{}')
+  return { status: 200, body: { jsonrpc: '2.0', id: 1, result: '0x1a2b3c' } }
 })
-const outlayer = fake((req) => (req.url === '/health' ? { status: 200, body: { ok: true }, delayMs: 3200 } : { status: 404 }))
-const rpc = fake(() => ({ status: 200, body: { jsonrpc: '2.0', id: 'status', result: { sync_info: { syncing: false } } } }))
-const market = fake(() => ({ status: 500, body: { error: 'boom' } }))
+// The Altana relay answers its `health` JSON-RPC after 3.2 s (its degraded threshold is 3 s).
+const altana = fake((_req, body) => (JSON.parse(body || '{}').method === 'health' ? { status: 200, body: { jsonrpc: '2.0', id: 1, result: { status: 'rpc ok' } }, delayMs: 3200 } : { status: 404 }))
+let x402Up = false
+const x402 = fake((req) => (req.method === 'GET' && req.url === '/supported' ? (x402Up ? { status: 200, body: { kinds: [] } } : { status: 500, body: { error: 'boom' } }) : { status: 404 }))
+let previewBody: any
+const textile = fake((req, body) => {
+  previewBody = JSON.parse(body || '{}')
+  return req.method === 'POST' && req.url === '/rfq/preview' ? { status: 200, body: { data: { status: 'quoted' } } } : { status: 404 }
+})
 const tee = fake((req) => ({ status: req.method === 'HEAD' ? 200 : 405 }))
 
-const servers = [engine, oneClick, outlayer, rpc, market, tee]
+const servers = [engine, rpc, altana, x402, textile, tee]
 for (const s of servers) await new Promise<void>((r) => s.listen(0, '127.0.0.1', r))
 const url = (s: Server) => `http://127.0.0.1:${(s.address() as AddressInfo).port}`
 
 process.env.ENGINE_URL = url(engine)
 process.env.ENGINE_API_KEY = ENGINE_KEY
-process.env.OUTLAYER_URL = url(outlayer)
-process.env.STATUS_ONECLICK_URL = url(oneClick)
-process.env.STATUS_NEAR_RPC_URL = url(rpc)
-process.env.STATUS_MARKET_URL = url(market)
+process.env.STATUS_RPC_URL = url(rpc)
+process.env.STATUS_ALTANA_URL = url(altana)
+process.env.STATUS_X402_URL = url(x402)
+process.env.STATUS_TEXTILE_URL = url(textile)
 process.env.TEE_EXPLORER_URL = url(tee)
+delete process.env.BILLER_PRIVATE_KEY
 process.env.DATABASE_URL ??= 'postgresql://hellofugu:hellofugu-dev-only@localhost:55432/hellofugu'
 process.env.SECRETS_MASTER_KEY = randomBytes(32).toString('base64')
 
@@ -77,7 +84,7 @@ after(async () => {
   await pool.end()
 })
 
-const ORDER = ['hellofugu-api', 'hellofugu-engine', 'nearai-chat', 'nearai-embeddings', 'near-intents-quote', 'outlayer', 'near-rpc', 'agent-market', 'tee-explorer']
+const ORDER = ['hellofugu-api', 'hellofugu-engine', 'nearai-chat', 'nearai-embeddings', 'celo-rpc', 'altana-relay', 'x402-facilitator', 'textile-fx', 'tee-explorer']
 
 test('one round: every service checked at once, one failing never stops the others, statuses as expected', async () => {
   const results = await runProbes()
@@ -87,14 +94,16 @@ test('one round: every service checked at once, one failing never stops the othe
   assert.equal(by['hellofugu-engine'].status, 'operational')
   assert.equal(by['nearai-chat'].status, 'operational')
   assert.deepEqual([by['nearai-embeddings'].status, by['nearai-embeddings'].detail], ['down', 'No answer in 15 s.'])
-  assert.equal(by['near-intents-quote'].status, 'operational')
-  assert.equal(by['outlayer'].status, 'degraded', 'answered after 3.2 s, over its 3 s threshold')
-  assert.match(String(by['outlayer'].detail), /^Slow: answered in 3\.\d s\.$/)
-  assert.equal(by['near-rpc'].status, 'operational')
-  assert.deepEqual([by['agent-market'].status, by['agent-market'].detail], ['down', 'Answered HTTP 500.'])
+  assert.equal(by['celo-rpc'].status, 'operational')
+  assert.equal(rpcBody.method, 'eth_blockNumber')
+  assert.equal(by['altana-relay'].status, 'degraded', 'answered after 3.2 s, over its 3 s threshold')
+  assert.match(String(by['altana-relay'].detail), /^Slow: answered in 3\.\d s\.$/)
+  assert.deepEqual([by['x402-facilitator'].status, by['x402-facilitator'].detail], ['down', 'Answered HTTP 500.'])
+  assert.equal(by['textile-fx'].status, 'operational')
   assert.equal(by['tee-explorer'].status, 'operational')
   assert.ok(seenEngineKeys.every((k) => k === ENGINE_KEY), 'the engine is called with its key')
-  assert.equal(quoteBody.dry, true, 'the 1Click check is a dry quote: nothing can move')
+  // The Textile check is a preview of 1 USD₮ on Celo mainnet: a price, nothing can move.
+  assert.deepEqual([previewBody.chainId, previewBody.sellAmount], [42220, '1000000'])
   const rows = await query<{ n: string }>('select count(*) as n from service_checks')
   assert.equal(Number(rows[0].n), ORDER.length)
 })
@@ -110,11 +119,11 @@ test('GET /v1/status: the exact shape, public CORS, cache header, order and the 
   const body = await res.json()
   assert.deepEqual(Object.keys(body).sort(), ['incidents', 'overall', 'services', 'updatedAt'])
   assert.ok(!Number.isNaN(Date.parse(body.updatedAt)))
-  assert.equal(body.overall, 'degraded', 'partners and NEAR AI trouble, but HelloFugu itself is up')
+  assert.equal(body.overall, 'degraded', 'Celo and AI trouble, but HelloFugu itself is up')
   assert.deepEqual(body.services.map((s: { id: string }) => s.id), ORDER)
   for (const s of body.services) {
     assert.deepEqual(Object.keys(s).sort(), ['checkedAt', 'detail', 'group', 'history', 'id', 'impact', 'latencyMs', 'name', 'status', 'uptime24h', 'uptime7d'])
-    assert.ok(['HelloFugu', 'NEAR AI', 'NEAR', 'Partners'].includes(s.group))
+    assert.ok(['HelloFugu', 'AI', 'Celo', 'Partners'].includes(s.group))
     assert.ok(s.impact.length > 10 && s.name.length > 2)
     assert.equal(s.history.length, 48)
     for (const h of s.history) {
@@ -125,16 +134,17 @@ test('GET /v1/status: the exact shape, public CORS, cache header, order and the 
     assert.notEqual(s.history.at(-1).status, 'none', 'the current half hour holds the check just made')
   }
   const by = Object.fromEntries(body.services.map((s: { id: string }) => [s.id, s]))
-  assert.deepEqual([by['agent-market'].status, by['agent-market'].uptime24h, by['agent-market'].history.at(-1).status], ['down', 0, 'down'])
-  assert.deepEqual(by['agent-market'].history.at(-1), { start: by['agent-market'].history.at(-1).start, status: 'down', checks: 1, bad: 1, detail: 'Answered HTTP 500.' })
+  assert.deepEqual([by['x402-facilitator'].status, by['x402-facilitator'].uptime24h, by['x402-facilitator'].history.at(-1).status], ['down', 0, 'down'])
+  assert.deepEqual(by['x402-facilitator'].history.at(-1), { start: by['x402-facilitator'].history.at(-1).start, status: 'down', checks: 1, bad: 1, detail: 'Answered HTTP 500.' })
+  assert.deepEqual([by['celo-rpc'].group, by['altana-relay'].group, by['x402-facilitator'].group, by['textile-fx'].group, by['nearai-chat'].group], ['Celo', 'Celo', 'Celo', 'Partners', 'AI'])
   assert.deepEqual(by['tee-explorer'].history.at(-1), { start: by['tee-explorer'].history.at(-1).start, status: 'operational', checks: 1, bad: 0, detail: null })
   // Every non-operational service is one ongoing incident; operational ones have none.
-  assert.deepEqual(body.incidents.map((i: { service: string }) => i.service).sort(), ['agent-market', 'nearai-embeddings', 'outlayer'])
-  const market = body.incidents.find((i: { service: string }) => i.service === 'agent-market')
-  assert.deepEqual(Object.keys(market).sort(), ['detail', 'end', 'minutes', 'name', 'service', 'start', 'status'])
-  assert.deepEqual([market.name, market.status, market.end, market.minutes, market.detail], ['NEAR AI Agent Market', 'down', null, 0, 'Answered HTTP 500.'])
-  assert.equal(body.incidents.find((i: { service: string }) => i.service === 'outlayer').status, 'degraded')
-  assert.deepEqual([by['outlayer'].status, by['outlayer'].uptime24h], ['degraded', 100])
+  assert.deepEqual(body.incidents.map((i: { service: string }) => i.service).sort(), ['altana-relay', 'nearai-embeddings', 'x402-facilitator'])
+  const x = body.incidents.find((i: { service: string }) => i.service === 'x402-facilitator')
+  assert.deepEqual(Object.keys(x).sort(), ['detail', 'end', 'minutes', 'name', 'service', 'start', 'status'])
+  assert.deepEqual([x.name, x.status, x.end, x.minutes, x.detail], ['x402 facilitator (Celo)', 'down', null, 0, 'Answered HTTP 500.'])
+  assert.equal(body.incidents.find((i: { service: string }) => i.service === 'altana-relay').status, 'degraded')
+  assert.deepEqual([by['altana-relay'].status, by['altana-relay'].uptime24h], ['degraded', 100])
   assert.deepEqual([by['nearai-chat'].status, by['nearai-chat'].latencyMs], ['operational', 812])
   assert.equal(by['hellofugu-api'].group, 'HelloFugu')
   assert.deepEqual(SERVICES.map((s) => s.id), ORDER)
@@ -154,6 +164,7 @@ test('OPTIONS is answered for any origin; other methods are refused; the app rou
 
 test('engine down: the engine check is down, NEAR AI is not guessed (nothing stored for it this round)', async () => {
   engineUp = false
+  x402Up = true
   try {
     await query('delete from service_checks')
     const results = await runProbes()
@@ -161,7 +172,8 @@ test('engine down: the engine check is down, NEAR AI is not guessed (nothing sto
     assert.equal(by['hellofugu-engine'].status, 'down')
     assert.equal(by['nearai-chat'], undefined)
     assert.equal(by['nearai-embeddings'], undefined)
-    assert.equal(by['near-intents-quote'].status, 'operational', 'the rest still ran')
+    assert.equal(by['celo-rpc'].status, 'operational', 'the rest still ran')
+    assert.equal(by['x402-facilitator'].status, 'operational', 'a facilitator listing its payment kinds is up')
     resetStatusCache()
     const body = await (await fetch(`${base}/v1/status`)).json()
     const s = Object.fromEntries(body.services.map((x: { id: string }) => [x.id, x]))
@@ -169,6 +181,7 @@ test('engine down: the engine check is down, NEAR AI is not guessed (nothing sto
     assert.deepEqual([s['nearai-chat'].status, s['nearai-chat'].checkedAt], ['unknown', null])
   } finally {
     engineUp = true
+    x402Up = false
   }
 })
 
@@ -184,7 +197,7 @@ test('the answer is cached about 30 s, and a new round clears the cache', async 
 })
 
 test('rows older than 8 days are deleted by a round', async () => {
-  await query(`insert into service_checks (service, checked_at, status) values ('outlayer', now() - interval '9 days', 'down')`)
+  await query(`insert into service_checks (service, checked_at, status) values ('altana-relay', now() - interval '9 days', 'down')`)
   await runProbes()
   const old = await query<{ n: string }>(`select count(*) as n from service_checks where checked_at < now() - interval '8 days'`)
   assert.equal(Number(old[0].n), 0)

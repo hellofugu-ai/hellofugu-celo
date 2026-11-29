@@ -1,79 +1,85 @@
 // Offline unit tests for the approval checks Telegram shows (#208), ported from the app's card.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addNear, approvalChecks, approvalDetails, clip, fixFirstLabel, refusalReasons, subNear, type WalletView } from '../src/approvals.ts'
+import { approvalChecks, approvalDetails, clip, compareAmount, fixFirstLabel, formatAmount, paymentOf, refusalReasons, type WalletView } from '../src/approvals.ts'
 
-const wallet = (over: Partial<WalletView> = {}): WalletView => ({ balanceNear: '1', frozen: false, policy: { perTransactionNear: '0.05', whitelist: ['shop.testnet'] }, ...over })
-const pay = (amountNear: string, to = 'shop.testnet') => ({ to, amountNear })
+// The parts of GET /v1/minds/{id}/wallet the checks read: 1 USDT a day, 1 USDT and no USDC in the wallet.
+const wallet = (over: { balances?: WalletView['balances']; expired?: boolean; revoked?: boolean; spendCaps?: WalletView['session']['spendCaps'] } = {}): WalletView => ({
+  balances: over.balances === undefined ? [{ symbol: 'USDT', amount: '1' }, { symbol: 'USDC', amount: '0' }] : over.balances,
+  session: { expired: over.expired ?? false, revoked: over.revoked ?? false, spendCaps: over.spendCaps ?? [{ symbol: 'USDT', limit: '1', period: 'day' }] },
+})
+const SHOP = '0x1111111111111111111111111111111111111111'
+const pay = (amount: string, token = 'USDT') => ({ to: SHOP, amount, token })
+const WITHIN = { ok: true, text: 'Within your 1 USDT a day limit (checked on chain)' }
 
-test('enough balance and within the policy: Approve', () => {
-  assert.deepEqual(approvalChecks(pay('0.01'), wallet()), {
-    next: 'approve',
-    checks: [{ ok: true, text: 'Within your 0.05 NEAR limit' }, { ok: true, text: 'On your list of addresses' }, { ok: true, text: 'Enough balance: 1.00 NEAR' }],
-  })
-  // Exactly the balance is enough.
-  assert.equal(approvalChecks(pay('0.01'), wallet({ balanceNear: '0.01' })).next, 'approve')
+test('enough balance and within the session cap: Approve', () => {
+  assert.deepEqual(approvalChecks(pay('0.01'), wallet()), { next: 'approve', checks: [WITHIN, { ok: true, text: 'Enough balance: 1.00 USDT' }] })
+  // Exactly the balance, and exactly the cap, are enough.
+  assert.equal(approvalChecks(pay('1'), wallet()).next, 'approve')
+  // Token symbols match in any case.
+  assert.equal(approvalChecks(pay('0.5', 'usdt'), wallet()).next, 'approve')
 })
 
-test('a balance below the payment, or an unfunded wallet read as 0, asks to fund it first (#228)', () => {
-  const short = approvalChecks(pay('0.01'), wallet({ balanceNear: '0.009999999999999999999999' }))
+test('a balance below the payment, or an empty wallet, asks to fund it first (#228)', () => {
+  const short = approvalChecks(pay('0.01'), wallet({ balances: [{ symbol: 'USDT', amount: '0.009999' }] }))
   assert.equal(short.next, 'fund')
-  assert.deepEqual(short.checks.at(-1), { ok: false, text: 'Not enough balance: 0.00 NEAR' })
-  assert.equal(approvalChecks(pay('0.01'), wallet({ balanceNear: '0' })).next, 'fund')
-  assert.equal(approvalChecks(pay('0.01'), wallet({ balanceNear: '0', policy: null })).next, 'fund')
-  assert.equal(fixFirstLabel('fund'), "Add NEAR to this Mind's wallet first")
+  assert.deepEqual(short.checks.at(-1), { ok: false, text: 'Not enough balance: 0.00 USDT' })
+  assert.equal(approvalChecks(pay('0.01'), wallet({ balances: [{ symbol: 'USDT', amount: '0' }] })).next, 'fund')
+  assert.equal(fixFirstLabel('fund'), "Add funds to this Mind's wallet first")
 })
 
-test('order of reasons: frozen, then the limit, then the list, then the balance', () => {
-  const empty = { balanceNear: '0' }
-  assert.equal(approvalChecks(pay('0.5', 'stranger.testnet'), wallet({ ...empty, frozen: true })).next, 'unfreeze')
-  assert.equal(approvalChecks(pay('0.5', 'stranger.testnet'), wallet(empty)).next, 'change_limits')
-  assert.equal(approvalChecks(pay('0.01', 'stranger.testnet'), wallet(empty)).next, 'add_address')
-  assert.equal(approvalChecks(pay('0.01'), wallet(empty)).next, 'fund')
-})
-
-test('no wallet read, or a balance that is not a plain decimal: no checks to block on, the TEE still decides', () => {
-  assert.deepEqual(approvalChecks(pay('0.01'), null), { checks: [], next: 'approve' })
-  assert.equal(approvalChecks(pay('0.01'), wallet({ balanceNear: 'n/a' })).next, 'approve')
-})
-
-test('the daily cap (#149): spent today + this payment over the cap blocks it, exactly on the cap is fine', () => {
-  const capped = (spentTodayNear: string) => wallet({ spentTodayNear, policy: { perTransactionNear: '0.5', dailyNear: '0.6', whitelist: ['shop.testnet'] } })
-  assert.deepEqual(approvalChecks(pay('0.2'), capped('0.4')), {
-    next: 'approve',
-    checks: [{ ok: true, text: 'Within your 0.5 NEAR limit' }, { ok: true, text: "Within today's 0.6 NEAR limit" }, { ok: true, text: 'On your list of addresses' }, { ok: true, text: 'Enough balance: 1.00 NEAR' }],
-  })
-  const over = approvalChecks(pay('0.3'), capped('0.4'))
+test('over the cap, or a token the session has no allowance for, asks to change limits first', () => {
+  const over = approvalChecks(pay('1.000001'), wallet())
   assert.equal(over.next, 'change_limits')
-  assert.deepEqual(over.checks[1], { ok: false, text: "Over today's 0.6 NEAR limit (0.20 left): blocked even if you approve" })
-  // Over by one yoctoNEAR still counts; nothing left reads 0.00.
-  assert.equal(approvalChecks(pay('0.200000000000000000000001'), capped('0.4')).next, 'change_limits')
-  assert.deepEqual(approvalChecks(pay('0.01'), capped('0.6')).checks[1], { ok: false, text: "Over today's 0.6 NEAR limit (0.00 left): blocked even if you approve" })
-  // Frozen still comes first; the cap comes before the list and the balance.
-  assert.equal(approvalChecks(pay('0.3', 'stranger.testnet'), { ...capped('0.4'), frozen: true }).next, 'unfreeze')
-  assert.equal(approvalChecks(pay('0.3', 'stranger.testnet'), { ...capped('0.4'), balanceNear: '0' }).next, 'change_limits')
+  assert.deepEqual(over.checks[0], { ok: false, text: 'Over your 1 USDT a day limit: blocked even if you approve' })
+  const usdc = approvalChecks(pay('0.01', 'USDC'), wallet())
+  assert.equal(usdc.next, 'change_limits')
+  assert.deepEqual(usdc.checks, [{ ok: false, text: 'The session has no USDC allowance: blocked even if you approve' }, { ok: false, text: 'Not enough balance: 0.00 USDC' }])
+  assert.equal(fixFirstLabel('change_limits'), 'Change limits first')
+  // Other periods read in words; an unknown one as "per …".
+  assert.equal(approvalChecks(pay('0.01'), wallet({ spendCaps: [{ symbol: 'USDT', limit: '5', period: 'week' }] })).checks[0].text, 'Within your 5 USDT a week limit (checked on chain)')
+  assert.equal(approvalChecks(pay('0.01'), wallet({ spendCaps: [{ symbol: 'USDT', limit: '5', period: 'fortnight' }] })).checks[0].text, 'Within your 5 USDT per fortnight limit (checked on chain)')
 })
 
-test('no daily cap, no counter, or a value that is not a plain decimal: no daily check', () => {
-  assert.equal(approvalChecks(pay('0.01'), wallet({ spentTodayNear: '0.04' })).checks.length, 3)
-  assert.equal(approvalChecks(pay('0.01'), wallet({ policy: { perTransactionNear: '0.05', dailyNear: '0.1', whitelist: ['shop.testnet'] } })).checks.length, 3)
-  assert.equal(approvalChecks(pay('0.01'), wallet({ spentTodayNear: 'n/a', policy: { perTransactionNear: '0.05', dailyNear: '0.1', whitelist: ['shop.testnet'] } })).next, 'approve')
+test('order of reasons: an expired or revoked session, then the cap, then the balance', () => {
+  const empty = { balances: [{ symbol: 'USDT', amount: '0' }] }
+  assert.equal(approvalChecks(pay('5'), wallet({ ...empty, expired: true })).next, 'renew_session')
+  assert.deepEqual(approvalChecks(pay('0.01'), wallet({ revoked: true })).checks[0], { ok: false, text: 'Wallet session revoked: grant a new one first' })
+  assert.deepEqual(approvalChecks(pay('0.01'), wallet({ expired: true })).checks[0], { ok: false, text: 'Wallet session expired: grant a new one first' })
+  assert.equal(approvalChecks(pay('5'), wallet(empty)).next, 'change_limits')
+  assert.equal(approvalChecks(pay('0.01'), wallet(empty)).next, 'fund')
+  assert.equal(fixFirstLabel('renew_session'), 'Grant a new session first')
 })
 
-test('a refused payment names the daily cap when it broke it', () => {
-  const w = wallet({ spentTodayNear: '0.4', policy: { perTransactionNear: '0.5', dailyNear: '0.6', whitelist: ['shop.testnet'] } })
-  assert.deepEqual(refusalReasons(pay('0.3'), w), ["Over today's 0.6 NEAR limit"])
-  assert.deepEqual(refusalReasons(pay('0.7', 'stranger.testnet'), w), ['Not on your list of addresses', 'Over 0.5 NEAR per payment', "Over today's 0.6 NEAR limit"])
-  assert.deepEqual(refusalReasons(pay('0.2'), w), [])
+test('no wallet read, unread balances, or a balance that is not a plain decimal: nothing to block on there, the chain still decides', () => {
+  assert.deepEqual(approvalChecks(pay('0.01'), null), { checks: [], next: 'approve' })
+  assert.deepEqual(approvalChecks(pay('0.01'), wallet({ balances: null })), { next: 'approve', checks: [WITHIN] })
+  assert.equal(approvalChecks(pay('0.01'), wallet({ balances: [{ symbol: 'USDT', amount: 'n/a' }] })).next, 'approve')
+})
+
+test('a refused payment names what it broke', () => {
+  assert.deepEqual(refusalReasons(pay('2'), wallet()), ['Over 1 USDT a day'])
+  assert.deepEqual(refusalReasons(pay('0.1', 'USDC'), wallet()), ['No USDC allowance in the session'])
+  assert.deepEqual(refusalReasons(pay('2'), wallet({ revoked: true })), ['The wallet session is no longer valid', 'Over 1 USDT a day'])
+  assert.deepEqual(refusalReasons(pay('0.2'), wallet()), [])
   assert.deepEqual(refusalReasons(pay('0.2'), null), [])
 })
 
-test('addNear and subNear are exact to the yoctoNEAR', () => {
-  assert.equal(addNear('0.1', '0.2'), '0.3')
-  assert.equal(addNear('1', '0.000000000000000000000001'), '1.000000000000000000000001')
-  assert.equal(subNear('0.6', '0.4'), '0.2')
-  assert.equal(subNear('0.4', '0.6'), '0')
-  assert.equal(subNear('2', '2'), '0')
+test('paymentOf reads a send_payment approval; the token defaults to USDT', () => {
+  assert.deepEqual(paymentOf('send_payment', { to: SHOP, amount: '1.5', token: 'USDC' }), { to: SHOP, amount: '1.5', token: 'USDC' })
+  assert.deepEqual(paymentOf('send_payment', { to: SHOP, amount: '1.5' }), { to: SHOP, amount: '1.5', token: 'USDT' })
+  assert.equal(paymentOf('send_payment', { to: SHOP, amountNear: '1.5' }), null)
+  assert.equal(paymentOf('mail_send', { to: SHOP, amount: '1' }), null)
+})
+
+test('amounts compare exactly, without floats, and format like the app', () => {
+  assert.equal(compareAmount('0.1', '0.10'), 0)
+  assert.equal(compareAmount('1.000000000000000001', '1'), 1)
+  assert.equal(compareAmount('09', '10'), -1)
+  assert.equal(compareAmount('1e3', '1'), null)
+  assert.equal(formatAmount('1234.5'), '1,234.50')
+  assert.equal(formatAmount('0.005'), '0.00')
+  assert.equal(formatAmount('n/a'), 'n/a')
 })
 
 test('every approval tool the app details also has details on Telegram, in the same words', () => {

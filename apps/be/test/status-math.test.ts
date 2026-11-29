@@ -37,7 +37,7 @@ test('each bucket counts its checks and bad ones, with the last bad check\'s det
 })
 
 test('incidents: one ongoing, one resolved, and two runs split by a single good check; newest first', () => {
-  const meta = [{ id: 'q', name: 'Quotes', group: 'NEAR' as const, impact: 'x' }, { id: 'e', name: 'Embeddings', group: 'NEAR AI' as const, impact: 'y' }]
+  const meta = [{ id: 'q', name: 'Quotes', group: 'Celo' as const, impact: 'x' }, { id: 'e', name: 'Embeddings', group: 'AI' as const, impact: 'y' }]
   const list = incidents(meta, [
     // q: degraded 10:02-10:07, then a good check, then down 10:17 to now (ongoing)
     c('q', 45, 'degraded', { detail: 'Slow.' }), c('q', 40, 'degraded', { detail: 'Slower.' }), c('q', 35, 'operational'),
@@ -63,9 +63,9 @@ test('incidents are capped at 100, keeping the newest', () => {
 
 test('overall: HelloFugu down is down; any other trouble is degraded; unknown changes nothing', () => {
   assert.equal(overall([{ id: 'hellofugu-api', group: 'HelloFugu', status: 'down' }]), 'down')
-  assert.equal(overall([{ id: 'hellofugu-api', group: 'HelloFugu', status: 'operational' }, { id: 'near-intents-quote', group: 'NEAR', status: 'down' }]), 'degraded')
+  assert.equal(overall([{ id: 'hellofugu-api', group: 'HelloFugu', status: 'operational' }, { id: 'altana-relay', group: 'Celo', status: 'down' }]), 'degraded')
   assert.equal(overall([{ id: 'x', group: 'Partners', status: 'degraded' }]), 'degraded')
-  assert.equal(overall([{ id: 'x', group: 'Partners', status: 'unknown' }, { id: 'y', group: 'NEAR', status: 'operational' }]), 'operational')
+  assert.equal(overall([{ id: 'x', group: 'Partners', status: 'unknown' }, { id: 'y', group: 'Celo', status: 'operational' }]), 'operational')
 })
 
 test('verdict: error is down, slower than the threshold is degraded', () => {
@@ -76,7 +76,7 @@ test('verdict: error is down, slower than the threshold is degraded', () => {
 
 test('report: services in the given order, latest check is current, a stale one is unknown, uptimes per window', () => {
   const meta = [
-    { id: 'b', name: 'B', group: 'NEAR' as const, impact: 'B breaks.' },
+    { id: 'b', name: 'B', group: 'Celo' as const, impact: 'B breaks.' },
     { id: 'a', name: 'A', group: 'HelloFugu' as const, impact: 'A breaks.' },
     { id: 'z', name: 'Z', group: 'Partners' as const, impact: 'Z breaks.' },
   ]
