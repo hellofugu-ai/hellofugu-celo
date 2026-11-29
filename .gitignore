@@ -1,0 +1,38 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# node
+node_modules/
+.next/
+dist/
+.turbo/
+
+# rust / near
+target/
+.near-credentials/
+
+# os / editor
+.DS_Store
+*.log
+
+# claude code (local / runtime)
+.claude/settings.local.json
+.claude/*.lock
+
+# design reference images (third-party, kept local only)
+design/hellofugu-assets/
+
+# blender backups and quick preview renders
+*.blend1
+design/characters/renders/_*
+
+# python
+__pycache__/
+
+# raw 3D downloads (tens of MB): keep local, commit only optimized files
+design/characters/hunyuan/*-raw.*
+
+# internal research draft (Indonesian), kept locally only
+research.md
