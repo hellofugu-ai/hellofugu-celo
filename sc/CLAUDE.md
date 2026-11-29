@@ -10,6 +10,10 @@ Solidity contracts on Celo: `MindRegistry` and `Credits`. Owner: Axel. Interface
 - OpenZeppelin `openzeppelin-contracts` and `openzeppelin-contracts-upgradeable` **v5.7.0**, `openzeppelin-foundry-upgrades` v0.4.4 (git submodules in `lib/`). Do not bump during the hackathon.
 - Use the `evm-foundry` and `solidity-auditor` skills; run the auditor before a mainnet deploy.
 
+## Deployed
+
+- Celo Sepolia v0.1.0 (29 Nov 2026): MindRegistry `0x56979C925faA2b84637f2991c31fD6B1b33624b0`, Credits `0xf93eDd26E4F8065F3B1D99785b1DFcc82faa0810`, verified. Details in `README.md`. Mainnet: not deployed.
+
 ## Conventions
 
 - **Upgradeable, always.** UUPS (`UUPSUpgradeable`), `_disableInitializers()` in the constructor, state in an ERC-7201 namespaced struct (`@custom:storage-location`), never in plain state variables. Only append fields to the storage structs.
