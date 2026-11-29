@@ -26,12 +26,19 @@ export const TOOLS: Record<string, ToolWords> = {
   // Reading and looking things up: a scan sweeps a globe.
   get_balance: { doing: "Checking the balance", done: "Checked the balance", orb: "searching" },
   list_payments: { doing: "Looking at past payments", done: "Looked at past payments", orb: "searching" },
-  near_view_account: {
-    doing: "Looking up a NEAR account",
-    done: "Looked up",
+  check_address: {
+    doing: "Looking up an address",
+    done: "Looked up an address",
     orb: "searching",
-    node: "NEAR lookup",
-    about: "Looks up NEAR testnet accounts. It can only read.",
+    node: "Address check",
+    about: "Looks up a 0x address on Celo: a wallet or a contract, and what it holds. It can only read.",
+  },
+  check_transfer: {
+    doing: "Checking for a payment",
+    done: "Checked for a payment",
+    orb: "searching",
+    node: "Transfer check",
+    about: "Checks a transaction on Celo by its hash: whether it went through and what it paid. It can only read.",
   },
   gmail_list_emails: { doing: "Reading your inbox", done: "Read your inbox", orb: "searching" },
   gmail_read_email: { doing: "Reading an email", done: "Read an email", orb: "searching" },
@@ -67,21 +74,21 @@ export const TOOLS: Record<string, ToolWords> = {
   googlecalendar_block_time: { doing: "Blocking time in your calendar", done: "Blocked time in your calendar", orb: "working" },
   googlecalendar_move_event: { doing: "Moving an event", done: "Moved an event", orb: "working", thing: "the move" },
   gmail_organize: { doing: "Tidying your inbox", done: "Tidied your inbox", orb: "working", thing: "the inbox clean-up" },
-  // Paid data (#150): the first call gets a price, the second the report.
-  buy_data: { doing: "Buying a report", done: "Asked for a report" },
+  // Paying for things from the owner's Altana wallet (each asks first; the session key's caps still apply on chain).
+  market_hire: { doing: "Hiring an agent", done: "Hired an agent", orb: "working", node: "Hire an agent", about: "Pays one marketplace agent for one request, up to the price you approved.", thing: "the hire" },
+  pay_x402: { doing: "Paying for a website's answer", done: "Paid for a website's answer", orb: "connecting", node: "Paid request", about: "Pays a website that asks for payment (x402), up to the price you approved.", thing: "the paid request" },
+  fx_swap: { doing: "Converting a stablecoin", done: "Converted a stablecoin", orb: "working", node: "Convert", about: "Converts between USDT and a local stablecoin on Textile FX.", thing: "the conversion" },
+  bridge_send: { doing: "Moving funds to another chain", done: "Moved funds to another chain", orb: "working", node: "Move to a chain", about: "Moves a stablecoin to another chain through LI.FI.", thing: "the transfer" },
+  topup_credits: { doing: "Adding to your credits", done: "Added to your credits", orb: "working", node: "Credits", about: "Tops up your HelloFugu credits from the wallet.", thing: "the top-up" },
   // Working something out.
   get_time: { doing: "Checking the time", done: "Checked the time", orb: "solving", node: "Clock", about: "Tells the date and time on your clock." },
   add_numbers: { doing: "Adding numbers", done: "Added numbers", orb: "solving", node: "Calculator", about: "Adds numbers exactly instead of guessing." },
   // The skills for the five tracks (#194, #211). Reading or looking up: searching.
-  get_quotes: { doing: "Asking sellers for prices", done: "Compared prices", orb: "searching", node: "Price quotes" },
-  // Haggling (Best price buyer): one offer under the seller's price; it pays nothing.
-  make_offer: { doing: "Making an offer", done: "Made an offer", orb: "working", node: "Offer", about: "Offers a seller less than it asked, once, within your budget. It pays nothing." },
-  // NEAR AI Agent Market: the public catalog, and an agent's price for a task (an unpaid call; nothing is hired).
-  market_search: { doing: "Searching the Agent Market", done: "Searched the Agent Market", orb: "searching", node: "Agent Market", about: "Searches the NEAR AI Agent Market's public catalog. It can only read." },
-  market_quote: { doing: "Asking an agent for a price", done: "Got an agent's price", orb: "searching", node: "Agent price", about: "Asks one Agent Market agent what your task would cost. Nothing is hired or paid." },
-  near_check_transfer: { doing: "Checking for a payment", done: "Checked for a payment", orb: "searching", node: "Transfer check" },
-  // A stablecoin payment to another chain, previewed through NEAR Intents (#273): a dry quote, nothing is sent.
-  crosschain_quote: { doing: "Getting a cross-chain quote", done: "Got a cross-chain quote", orb: "searching", node: "Cross-chain quote", about: "Asks NEAR Intents what a stablecoin payment to another chain would deliver. A preview only: nothing is sent." },
+  // The agent marketplace on Celo: services other agents sell per request (it pays nothing to search).
+  market_search: { doing: "Searching the agent marketplace", done: "Searched the agent marketplace", orb: "searching", node: "Agent marketplace", about: "Searches the agent marketplace on Celo for services other agents sell. It pays nothing." },
+  // Quotes: a preview only, nothing is sent.
+  fx_quote: { doing: "Getting a conversion quote", done: "Got a conversion quote", orb: "searching", node: "Conversion quote", about: "Asks Textile FX what a conversion would give. It pays nothing." },
+  bridge_quote: { doing: "Getting a quote to move funds", done: "Got a quote to move funds", orb: "searching", node: "Chain quote", about: "Asks LI.FI what would arrive on another chain, the fees and the time. Nothing is sent." },
   googledrive_find_files: { doing: "Looking in your Google Drive", done: "Looked in your Google Drive", orb: "searching", node: "Drive search" },
   googledocs_read_document: { doing: "Reading a Google Doc", done: "Read a Google Doc", orb: "searching", node: "Read a Doc" },
   googlesheets_find_spreadsheets: { doing: "Looking for a spreadsheet", done: "Found your spreadsheets", orb: "searching", node: "Find sheets" },
@@ -106,8 +113,6 @@ export const TOOLS: Record<string, ToolWords> = {
   notion_add_row: { doing: "Adding a row in Notion", done: "Added a row in Notion", orb: "working", node: "Notion row", thing: "the new Notion row" },
   zoom_create_meeting: { doing: "Scheduling a Zoom meeting", done: "Scheduled a Zoom meeting", orb: "working", node: "New Zoom meeting", thing: "the Zoom meeting" },
   notion_update_row: { doing: "Changing a row in Notion", done: "Changed a row in Notion", orb: "working", node: "Notion row change", thing: "the Notion row change" },
-  sell_offer: { doing: "Setting what it sells", done: "Set what it sells", orb: "working", node: "Offers", thing: "the offer" },
-  buy_from_mind: { doing: "Buying from another Mind", done: "Bought from another Mind", orb: "working", node: "Buy from a Mind" },
   // Working something out.
   split_amount: { doing: "Working out the shares", done: "Worked out the shares", orb: "solving", node: "Shares" },
   // Mastra's working memory (engine/src/mastra.ts): what the Mind keeps about the owner between chats.

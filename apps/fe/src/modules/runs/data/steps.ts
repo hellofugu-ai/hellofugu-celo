@@ -1,10 +1,10 @@
 // How a tool step reads in the chat (Ancung, 9 Nov: the Mind's work shows in the reply itself,
 // not in a separate live view): what it is doing ("Checking the balance..."), what it did
-// ("Checked the balance") with a short result ("4.79 NEAR"), or that it didn't work.
+// ("Checked the balance") with a short result ("12.50 USDT"), or that it didn't work.
 // No "·" separators: the result is set apart by its colour.
 
-import { formatNear } from "@/lib/format"
-import type { ToolStep } from "@/modules/runs/data/events"
+import { formatAmount, formatPaymentAmount, shortAddress } from "@/lib/format"
+import { paymentOf, paymentText, type ToolStep } from "@/modules/runs/data/events"
 import { TOOLS, type StepOrb } from "@/modules/runs/data/tools"
 import { skillCopy } from "@/modules/skills/data/skills"
 
@@ -26,13 +26,22 @@ export function stepOrb(step: Pick<ToolStep, "tool" | "status">): StepOrb {
 }
 
 /**
- * 1Click's chain ids in people's words (Axel, #282: "on Arb" read like a code). An id not listed
- * shows as it is.
+ * Chains in people's words (Axel, #282: "on Arb" read like a code), by the names the bridge tools take
+ * (`toChain`) and by EVM chain id (a LI.FI quote's `to.chainId`). One not listed shows as it is.
  */
 export const CHAIN_NAMES: Record<string, string> = {
-  eth: "Ethereum", arb: "Arbitrum", base: "Base", sol: "Solana", pol: "Polygon", bsc: "BNB Chain", op: "Optimism",
-  avax: "Avalanche", tron: "Tron", ton: "TON", sui: "Sui", aptos: "Aptos", stellar: "Stellar", gnosis: "Gnosis",
-  scroll: "Scroll", monad: "Monad", xlayer: "X Layer", hypercore: "Hyperliquid",
+  celo: "Celo", ethereum: "Ethereum", eth: "Ethereum", arbitrum: "Arbitrum", arb: "Arbitrum", base: "Base", optimism: "Optimism",
+  op: "Optimism", polygon: "Polygon", pol: "Polygon", bnb: "BNB Chain", bsc: "BNB Chain", avalanche: "Avalanche", avax: "Avalanche",
+  gnosis: "Gnosis", scroll: "Scroll", linea: "Linea",
+  "1": "Ethereum", "10": "Optimism", "56": "BNB Chain", "100": "Gnosis", "137": "Polygon", "8453": "Base", "42161": "Arbitrum",
+  "42220": "Celo", "43114": "Avalanche", "534352": "Scroll", "59144": "Linea",
+}
+
+/** A chain's name from a bridge tool's `toChain` or a chain id; one not listed as it is. */
+export function chainName(chain: unknown): string | null {
+  if (typeof chain !== "string" && typeof chain !== "number") return null
+  const key = String(chain).toLowerCase()
+  return CHAIN_NAMES[key] ?? String(chain)
 }
 
 /** A token amount cut (never rounded up) to two decimals, or to its first figures when smaller: "49.984601" -> "49.98", "0.004512" -> "0.0045". */
@@ -54,56 +63,81 @@ export function stepText(step: ToolStep): StepText {
   if (step.status === "ok") return { label: done, detail: summary(step), tone: "done" }
   if (step.status === "declined") return { label: doing, detail: "you declined", tone: "failed" }
   if (step.status === "stopped") return { label: doing, detail: "stopped", tone: "stopped" }
+  // The wallet session refused it on chain: nothing left the wallet.
+  if (step.status === "limit_exceeded") return { label: doing, detail: "over the spend limit, nothing sent", tone: "failed" }
+  if (step.status === "not_allowed") return { label: doing, detail: "not allowed by the wallet, nothing sent", tone: "failed" }
   return { label: doing, detail: "failed", tone: "failed" }
 }
 
 const count = (n: unknown, one: string, many: string) => (Array.isArray(n) ? `${n.length} ${n.length === 1 ? one : many}` : null)
 const text = (v: unknown) => (typeof v === "string" && v ? v : null)
+type Coin = { symbol?: unknown; token?: unknown; amount?: unknown }
+/** "12.50 USDT" from a `{ amount, token }` or `{ amount, symbol }`, or null. */
+const coin = (c: Coin | null | undefined, format: (amount: string) => string = formatPaymentAmount) => {
+  const amount = text(c?.amount)
+  const token = text(c?.token) ?? text(c?.symbol)
+  return amount && token ? `${format(amount)} ${token}` : null
+}
 
 /** A few words from the tool's result (engine/src/tools.ts output schemas), or null. */
 function summary(step: ToolStep): string | null {
   const r = (step.result ?? {}) as Record<string, unknown>
   const a = (step.args ?? {}) as Record<string, unknown>
   switch (step.tool) {
-    case "get_balance":
-      return text(r.balanceNear) ? `${formatNear(r.balanceNear as string)} NEAR` : null
+    // The stablecoins the owner's wallet holds ("12.50 USDT, 3.00 USDC"), the empty ones left out unless all are.
+    case "get_balance": {
+      const all = Array.isArray(r.balances) ? (r.balances as Coin[]) : []
+      const held = all.filter((b) => Number(b.amount) > 0)
+      const shown = (held.length ? held : all.slice(0, 1)).map((b) => coin(b, formatAmount)).filter(Boolean)
+      return shown.length ? shown.join(", ") : coin(r.native as Coin, formatAmount)
+    }
     case "list_payments":
       return count(r.payments, "payment", "payments")
-    // Best price buyer and price watch (#176, #179): how many sellers, and the cheapest the wallet may pay.
-    case "get_quotes": {
-      const quotes = Array.isArray(r.quotes) ? (r.quotes as { priceNear?: string }[]) : null
-      const best = r.cheapestOnYourList as { priceNear?: string; seller?: string } | null | undefined
-      if (!quotes) return null
-      const n = `${quotes.length} ${quotes.length === 1 ? "seller" : "sellers"}`
-      return best?.priceNear ? `${n}, best ${best.priceNear} NEAR` : n
-    }
-    // Haggling: the seller's answer, and what the Mind does next.
-    case "make_offer":
-      if (!text(r.priceNear)) return null
-      return r.status === "accepted" ? `Accepted at ${r.priceNear} NEAR` : r.next === "walk_away" ? `Countered at ${r.priceNear} NEAR, over budget` : `Countered at ${r.priceNear} NEAR`
-    // Agent Market: how many agents, and one agent's price for the task (USDC, never paid here).
-    case "market_search":
-      return count(r.agents, "agent", "agents")
-    case "market_quote": {
-      const usdc = text((r.price as { usdc?: unknown } | undefined)?.usdc)
-      return usdc ? `${usdc} USDC, not paid` : r.status === "quoted" ? null : "No price right now"
+    // A sent payment: how much, to whom. A refusal or a failure never reaches here (its own status).
+    case "send_payment": {
+      const p = paymentOf(step)
+      if (!p) return null
+      return r.status === "pending" ? `${paymentText(p)}, pending` : `${paymentText(p)} to ${shortAddress(p.to)}`
     }
     case "split_amount":
       return count(r.shares, "share", "shares")
-    // A cross-chain preview (#273): what would arrive, where. Kept short to fit a phone's line; the
-    // Mind states the quote's proof in its reply (#278) and the opened step shows it.
-    case "crosschain_quote": {
-      const to = r.to as { amount?: string; token?: string; chain?: string } | undefined
-      if (!to?.amount) return null
-      const chain = to.chain ? (CHAIN_NAMES[to.chain] ?? to.chain) : "the other chain"
+    case "check_address": {
+      const address = text(r.address) ?? text(a.address)
+      if (!address) return null
+      return `${shortAddress(address)}, ${r.isContract === true ? "a contract" : "a wallet"}`
+    }
+    case "check_transfer":
+      if (r.status === "not_found") return "Transaction not found"
+      if (r.status === "failed") return "Not paid"
+      if (r.status !== "succeeded") return null
+      if (r.toThisMindsWallet === false) return "Not paid to this wallet"
+      return r.coversAmount === true ? "Paid in full" : "Paid, but not the full amount"
+    // The agent marketplace on Celo: how many services matched, and what one request cost.
+    case "market_search":
+      return count(r.agents, "agent", "agents")
+    case "market_hire":
+    case "pay_x402": {
+      if (r.paid !== true) return r.reason === "over_max_amount" ? "not paid, over the price you approved" : "not paid"
+      const price = coin(r.price as Coin)
+      return price ? `${price} paid` : "paid"
+    }
+    // Textile FX: what the owner gets (a quote) or got (a swap).
+    case "fx_quote":
+    case "fx_swap": {
+      const got = coin(r.buy as Coin, formatAmount)
+      if (got) return got
+      return step.tool === "fx_swap" ? "not converted" : "No quote right now"
+    }
+    // LI.FI: what arrives where, short enough for a phone's line.
+    case "bridge_quote":
+    case "bridge_send": {
+      const to = r.to as { chainId?: number; token?: string; amount?: string } | undefined
+      if (!to?.amount) return step.tool === "bridge_send" ? "not sent" : "No route right now"
+      const chain = chainName(to.chainId ?? a.toChain) ?? "the other chain"
       return [shortAmount(to.amount), to.token, "on", chain].filter(Boolean).join(" ")
     }
-    case "near_check_transfer":
-      return r.coversAmount === true ? "Paid in full" : r.status === "succeeded" ? "Paid, but not the full amount" : r.status === "failed" ? "Not paid" : null
-    case "near_view_account": {
-      const id = text(r.accountId) ?? text(a.accountId)
-      return id && r.isContract === true ? `${id}, a contract` : id
-    }
+    case "topup_credits":
+      return r.status === "topped_up" ? coin(r as Coin) ?? coin(a as Coin) : "not added"
     // Google Sheets (#195, #249): which cells, so "Changed cells" says where (Ancung, 11 Nov).
     case "googlesheets_find_spreadsheets":
       return count(r.spreadsheets, "spreadsheet", "spreadsheets")
@@ -162,10 +196,6 @@ function summary(step: ToolStep): string | null {
       return Array.isArray(r.attendees) && r.attendees.length
         ? `${text(r.title) ?? "Meeting"}, ${r.attendees.length} ${r.attendees.length === 1 ? "guest" : "guests"} invited`
         : text(r.title)
-    case "buy_data":
-      if (r.status === "paid") return "bought, report received"
-      if (r.status === "payment_required") return text(r.priceNear) ? `price ${r.priceNear} NEAR` : "price asked"
-      return r.status === "refused" ? "not sold" : null
     case "skill":
     case "skill_read": {
       // The skill's name people know ("Daily planner"), not its id ("daily-planner").

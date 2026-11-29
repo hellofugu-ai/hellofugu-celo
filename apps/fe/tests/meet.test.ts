@@ -47,7 +47,7 @@ describe("Google Meet (#97)", () => {
   it("gives events and the Mind's own email a readable card too, and leaves payments alone", () => {
     expect(approvalDetails(step("googlecalendar_create_event", { title: "Gym" }))?.title).toBe('Add "Gym" to your calendar')
     expect(approvalDetails(step("mail_send", { to: ["a@b.co"], subject: "Hi" }))?.lines).toEqual([{ label: "To", value: "a@b.co" }])
-    expect(approvalDetails(step("send_payment", { to: "x.testnet", amountNear: "1" }))).toBeNull()
+    expect(approvalDetails(step("send_payment", { to: "0x1234567890abcdef1234567890abcdef12345678", amount: "1", token: "USDT" }))).toBeNull()
   })
 
   it("names the step and how many guests were invited", () => {
@@ -100,12 +100,45 @@ describe("Tidying the inbox (#106)", () => {
 })
 
 describe("approval cards for the track skills' apps (#211)", () => {
-  it("says what goes where for Slack, Sheets and a sale", async () => {
+  it("says what goes where for Slack and Sheets", async () => {
     const { approvalDetails } = await import("@/modules/runs/data/approvalDetails")
     const step = (tool: string, args: unknown) => ({ toolCallId: "t", tool, status: "awaiting_approval" as const, args, result: undefined })
     expect(approvalDetails(step("slack_send_message", { channel: "finance", text: "Paid." }))).toMatchObject({ title: "Post to #finance", lines: [{ label: "Message", value: "Paid." }] })
     expect(approvalDetails(step("googlesheets_append_row", { sheet: "Expenses", values: ["Hosting", 50000] }))?.lines[0].value).toBe("Hosting, 50000")
-    expect(approvalDetails(step("sell_offer", { title: "Weekly digest", priceNear: "0.5", item: "weekly-digest" }))?.title).toBe('Sell "Weekly digest" for 0.5 NEAR')
+    expect(approvalDetails(step("sell_offer", { title: "Weekly digest", priceNear: "0.5", item: "weekly-digest" }))).toBeNull()
+  })
+})
+
+describe("approval cards for paying from the wallet on Celo", () => {
+  const step = (tool: string, args: unknown) => ({ toolCallId: "t", tool, status: "awaiting_approval" as const, args, result: undefined })
+
+  it("says plainly what will be paid, converted or moved", () => {
+    const hire = approvalDetails(step("market_hire", { id: "exa-search", input: { query: "celo" }, maxUsd: "0.05" }))
+    expect(hire?.title).toBe("Pay up to 0.05 USD to hire exa-search")
+    expect(hire?.lines).toEqual([{ label: "Agent", value: "exa-search" }, { label: "At most", value: "0.05 USD" }, { label: "Request", value: '{"query":"celo"}' }])
+    expect(approvalDetails(step("pay_x402", { url: "https://api.example.com/report?x=1", method: "GET", maxAmount: "0.1" }))?.title).toBe("Pay up to 0.10 USD to api.example.com")
+    const fx = approvalDetails(step("fx_swap", { sell: "USDT", buy: "IDRX", amount: "10" }))
+    expect(fx?.title).toBe("Convert 10.00 USDT to IDRX")
+    expect(approvalDetails(step("bridge_send", { token: "USDT", amount: "5", toChain: "base" }))).toMatchObject({
+      title: "Move 5.00 USDT to Base",
+      lines: [{ label: "Arrives as", value: "USDT" }, { label: "To", value: "Your same wallet on Base" }],
+    })
+    expect(approvalDetails(step("bridge_send", { token: "USDC", amount: "5", toChain: "arbitrum", toToken: "USDT", recipient: "0x1234567890abcdef1234567890abcdef12345678" }))?.lines).toEqual([
+      { label: "Arrives as", value: "USDT" },
+      { label: "To", value: "0x1234…5678" },
+    ])
+    expect(approvalDetails(step("topup_credits", { amount: "5", token: "USDT" }))?.title).toBe("Add 5.00 USDT to your credits")
+  })
+
+  it("uses no dot separators, dashes or NEAR words", () => {
+    const cards = [
+      step("market_hire", { id: "a", input: {}, maxUsd: "1" }),
+      step("pay_x402", { url: "https://a.co", maxAmount: "1", body: "{}" }),
+      step("fx_swap", { sell: "USDT", buy: "cNGN", amount: "1" }),
+      step("bridge_send", { token: "USDT", amount: "1", toChain: "polygon" }),
+      step("topup_credits", { amount: "1", token: "USDC" }),
+    ].map((s) => JSON.stringify(approvalDetails(s)))
+    for (const c of cards) expect(c).not.toMatch(/·|—|–|NEAR|testnet/)
   })
 })
 

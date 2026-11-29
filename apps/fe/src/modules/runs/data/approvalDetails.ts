@@ -1,12 +1,25 @@
 // What an approval card shows for tools other than send_payment, read from the tool's own
-// arguments (engine/src/tools.ts input schemas). A meeting emails other people in the owner's
-// name, so its card says who and whether there is a Meet link before the owner approves (#97).
+// arguments (engine/src/tools.ts and engine/src/celo.ts input schemas). A meeting emails other people
+// in the owner's name, so its card says who and whether there is a Meet link before the owner approves
+// (#97); anything that pays from the owner's wallet says how much, to what, before it goes.
 
+import { formatPaymentAmount, shortAddress } from "@/lib/format"
 import type { ToolStep } from "@/modules/runs/data/events"
+import { chainName } from "@/modules/runs/data/steps"
 
 export type ApprovalDetails = { title: string; lines: { label: string; value: string }[]; note?: string }
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
+/** "5.00 USDT" from the tool's own amount and token. */
+const money = (amount: unknown, token: unknown, fallback = "USDT") => `${str(amount) ? formatPaymentAmount(str(amount)!) : "?"} ${str(token) ?? fallback}`
+/** A website's host for a card title, or the address as given. */
+const hostOf = (url: unknown) => {
+  try {
+    return new URL(String(url)).hostname
+  } catch {
+    return str(url)
+  }
+}
 const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length > 0) : [])
 
 /** "Tue 11 Nov, 14:00 to 15:00", or the end's date too when it falls on another day. */
@@ -175,11 +188,58 @@ export function approvalDetails(step: ToolStep, timeZone?: string): ApprovalDeta
         note: "Creates the meeting in your Zoom with a join link. Nobody is emailed; share the link yourself.",
       }
     }
-    case "sell_offer":
+    // Paying from the owner's Altana wallet on Celo. Each card says what goes out and where; the session's daily caps
+    // and contract allowlist still apply on chain, so an approved one can still be refused with nothing sent.
+    case "market_hire": {
+      const input = a.input && typeof a.input === "object" ? JSON.stringify(a.input) : ""
+      const lines: ApprovalDetails["lines"] = [
+        { label: "Agent", value: str(a.id) ?? "Not given" },
+        { label: "At most", value: `${str(a.maxUsd) ? formatPaymentAmount(str(a.maxUsd)!) : "?"} USD` },
+      ]
+      if (input && input !== "{}") lines.push({ label: "Request", value: input.length > 300 ? `${input.slice(0, 300)}…` : input })
       return {
-        title: `Sell "${str(a.title) ?? "an offer"}" for ${str(a.priceNear) ?? "?"} NEAR`,
-        lines: [{ label: "Item", value: str(a.item) ?? "" }],
-        note: "Other Minds can buy it; they pay into this Mind's own wallet.",
+        title: `Pay up to ${str(a.maxUsd) ? formatPaymentAmount(str(a.maxUsd)!) : "?"} USD to hire ${str(a.id) ?? "an agent"}`,
+        lines,
+        note: "Paid in a stablecoin from your wallet over x402, for this one request. If the agent asks more, nothing is paid. Its answer comes from another agent.",
+      }
+    }
+    case "pay_x402": {
+      const lines: ApprovalDetails["lines"] = [
+        { label: "Website", value: str(a.url) ?? "Not given" },
+        { label: "At most", value: `${str(a.maxAmount) ? formatPaymentAmount(str(a.maxAmount)!) : "?"} USD` },
+      ]
+      if (str(a.body)) lines.push({ label: "Sends", value: `${str(a.body)!.length.toLocaleString("en")} characters` })
+      return {
+        title: `Pay up to ${str(a.maxAmount) ? formatPaymentAmount(str(a.maxAmount)!) : "?"} USD to ${hostOf(a.url) ?? "a website"}`,
+        lines,
+        note: "Paid in a stablecoin from your wallet over x402, for this one request. If the website asks more, nothing is paid.",
+      }
+    }
+    case "fx_swap":
+      return {
+        title: `Convert ${money(a.amount, a.sell)} to ${str(a.buy) ?? "another stablecoin"}`,
+        lines: [
+          { label: "Sell", value: money(a.amount, a.sell) },
+          { label: "Buy", value: str(a.buy) ?? "Not given" },
+        ],
+        note: "One transaction from your wallet through Textile FX, at the rate quoted when it runs.",
+      }
+    case "bridge_send": {
+      const chain = chainName(a.toChain) ?? "another chain"
+      return {
+        title: `Move ${money(a.amount, a.token)} to ${chain}`,
+        lines: [
+          { label: "Arrives as", value: str(a.toToken) ?? str(a.token) ?? "USDT" },
+          { label: "To", value: str(a.recipient) ? shortAddress(str(a.recipient)!) : `Your same wallet on ${chain}` },
+        ],
+        note: "Sent from your wallet through LI.FI. The quote shows the fees and how long it takes to arrive.",
+      }
+    }
+    case "topup_credits":
+      return {
+        title: `Add ${money(a.amount, a.token)} to your credits`,
+        lines: [],
+        note: "Paid from your wallet to HelloFugu. Credits pay for each reply.",
       }
     default:
       return null

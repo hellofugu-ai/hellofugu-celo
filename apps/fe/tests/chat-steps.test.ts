@@ -4,12 +4,16 @@ import { stepDuration, stepText, summaryLabel } from "@/modules/runs/data/steps"
 import { lines } from "@/modules/runs/components/ReplySteps"
 import { closeOpenMarks } from "@/modules/runs/components/ReplyText"
 
+const A = "0x1234567890abcdef1234567890abcdef12345678"
 const step = (tool: string, status: ToolStep["status"], result?: unknown, args?: unknown): ToolStep => ({ toolCallId: "c", tool, status, args, result })
 
 describe("stepText", () => {
   it("says what it is doing, then what it did with a short result", () => {
     expect(stepText(step("get_balance", "running"))).toEqual({ label: "Checking the balance...", detail: null, tone: "doing" })
-    expect(stepText(step("get_balance", "ok", { address: "a", balanceNear: "4.791" }))).toEqual({ label: "Checked the balance", detail: "4.79 NEAR", tone: "done" })
+    const balance = { address: A, chainId: 42220, native: { symbol: "CELO", amount: "0.5" }, balances: [{ symbol: "USDT", amount: "12.509" }, { symbol: "USDC", amount: "0" }] }
+    expect(stepText(step("get_balance", "ok", balance))).toEqual({ label: "Checked the balance", detail: "12.50 USDT", tone: "done" })
+    expect(stepText(step("get_balance", "ok", { ...balance, balances: [{ symbol: "USDT", amount: "1" }, { symbol: "USDC", amount: "3.5" }] })).detail).toBe("1.00 USDT, 3.50 USDC")
+    expect(stepText(step("get_balance", "ok", { ...balance, balances: [{ symbol: "USDT", amount: "0" }, { symbol: "USDC", amount: "0" }] })).detail).toBe("0.00 USDT")
     expect(stepText(step("gmail_list_emails", "ok", { emails: [{}, {}] })).detail).toBe("2 emails")
     expect(stepText(step("http_request", "ok", { status: 200 }, { url: "https://httpbin.org/headers" })).detail).toBe("httpbin.org")
     expect(stepText(step("http_request", "ok", { status: 404 }, { url: "https://httpbin.org/nope" })).detail).toBe("httpbin.org returned an error")
@@ -21,12 +25,29 @@ describe("stepText", () => {
   })
 })
 
-describe("Paid data steps (#150)", () => {
-  it("say a price was asked, then that the report was bought", () => {
-    expect(stepText(step("buy_data", "running"))).toMatchObject({ label: "Buying a report..." })
-    expect(stepText(step("buy_data", "ok", { status: "payment_required", priceNear: "0.001" }))).toEqual({ label: "Asked for a report", detail: "price 0.001 NEAR", tone: "done" })
-    expect(stepText(step("buy_data", "ok", { status: "paid" })).detail).toBe("bought, report received")
-    expect(stepText(step("buy_data", "ok", { status: "refused" })).detail).toBe("not sold")
+describe("payment steps on Celo", () => {
+  it("say how much went to whom, or that the wallet session refused it with nothing sent", () => {
+    const args = { to: A, amount: "1.5", token: "USDT" }
+    expect(stepText(step("send_payment", "running", undefined, args))).toMatchObject({ label: "Sending a payment..." })
+    expect(stepText(step("send_payment", "ok", { paymentId: "p1", status: "sent", ...args, txHash: "0xabc" }, args))).toEqual({ label: "Sent a payment", detail: "1.50 USDT to 0x1234…5678", tone: "done" })
+    expect(stepText(step("send_payment", "ok", { paymentId: "p1", status: "pending", ...args }, args)).detail).toBe("1.50 USDT, pending")
+    expect(stepText(step("send_payment", "limit_exceeded", { status: "limit_exceeded", ...args }, args))).toEqual({ label: "Sending a payment", detail: "over the spend limit, nothing sent", tone: "failed" })
+    expect(stepText(step("send_payment", "not_allowed", { status: "not_allowed", ...args }, args))).toEqual({ label: "Sending a payment", detail: "not allowed by the wallet, nothing sent", tone: "failed" })
+    expect(stepText(step("list_payments", "ok", { payments: [{}, {}] })).detail).toBe("2 payments")
+  })
+
+  it("say what a hire, a paid request, a conversion, a move and a top-up came to", () => {
+    expect(stepText(step("market_hire", "ok", { id: "exa-search", paid: true, status: 200, price: { amount: "0.01", token: "USDC", payTo: A }, body: "{}" }))).toEqual({ label: "Hired an agent", detail: "0.01 USDC paid", tone: "done" })
+    expect(stepText(step("market_hire", "ok", { id: "exa-search", paid: false, status: 402, reason: "over_max_amount" })).detail).toBe("not paid, over the price you approved")
+    expect(stepText(step("pay_x402", "ok", { paid: true, status: 200, price: { amount: "0.05", token: "USDT", payTo: null } }))).toMatchObject({ label: "Paid for a website's answer", detail: "0.05 USDT paid" })
+    expect(stepText(step("pay_x402", "ok", { paid: false, status: 200 })).detail).toBe("not paid")
+    const fx = { sell: { token: "USDT", amount: "10" }, buy: { token: "IDRX", amount: "165432.123" }, rate: 16543.2 }
+    expect(stepText(step("fx_quote", "ok", { status: "quoted", ...fx }))).toMatchObject({ label: "Got a conversion quote", detail: "165,432.12 IDRX" })
+    expect(stepText(step("fx_quote", "ok", { status: "no_quote", reason: "x" })).detail).toBe("No quote right now")
+    expect(stepText(step("fx_swap", "ok", { status: "swapped", ...fx, txHash: "0xabc" }))).toMatchObject({ label: "Converted a stablecoin", detail: "165,432.12 IDRX" })
+    expect(stepText(step("fx_swap", "ok", { status: "failed", message: "x" })).detail).toBe("not converted")
+    expect(stepText(step("topup_credits", "ok", { status: "topped_up", amount: "5", token: "USDT", txHash: "0xabc" }))).toEqual({ label: "Added to your credits", detail: "5.00 USDT", tone: "done" })
+    expect(stepText(step("topup_credits", "ok", { status: "failed", message: "x" }, { amount: "5", token: "USDT" })).detail).toBe("not added")
   })
 })
 
@@ -110,19 +131,25 @@ describe("time worked", () => {
 })
 
 describe("step words for the track skills (#211)", () => {
-  it("names a quote, a split and a transfer check by what they found", async () => {
+  it("names a split, a transfer check and a move to another chain by what they found", async () => {
     const { stepText } = await import("@/modules/runs/data/steps")
-    const done = (tool: string, result: unknown) => stepText({ toolCallId: "t", tool, status: "ok", args: {}, result })
-    expect(done("get_quotes", { quotes: [{ priceNear: "1" }, { priceNear: "0.8" }], cheapestOnYourList: { priceNear: "0.8" } })).toMatchObject({ label: "Compared prices", detail: "2 sellers, best 0.8 NEAR" })
-    expect(done("split_amount", { shares: [{}, {}, {}] })).toMatchObject({ label: "Worked out the shares", detail: "3 shares" })
-    expect(done("near_check_transfer", { status: "succeeded", coversAmount: true }).detail).toBe("Paid in full")
-    // A cross-chain preview (#273) says what would arrive where, short enough for a phone's line.
-    const quote = { status: "quote_only", to: { chain: "base", token: "USDC", amount: "9.97", recipient: "0xabc", minAmount: "9.87" }, proof: { signedBy1Click: true } }
-    expect(done("crosschain_quote", quote)).toMatchObject({ label: "Got a cross-chain quote", detail: "9.97 USDC on Base" })
-    // 1Click's chain ids become names, unknown ones stay as they are, and the amount is cut to two decimals (Axel, #282).
-    expect(done("crosschain_quote", { ...quote, to: { ...quote.to, chain: "arb", amount: "49.984601" } }).detail).toBe("49.98 USDC on Arbitrum")
-    expect(done("crosschain_quote", { ...quote, to: { ...quote.to, chain: "bsc", amount: "12" } }).detail).toBe("12 USDC on BNB Chain")
-    expect(done("crosschain_quote", { ...quote, to: { ...quote.to, chain: "zksync" } }).detail).toBe("9.97 USDC on zksync")
+    const done = (tool: string, result: unknown, args: unknown = {}) => stepText({ toolCallId: "t", tool, status: "ok", args, result })
+    expect(done("split_amount", { amount: "30", shares: [{}, {}, {}], totalOfShares: "30", leftOver: "0" })).toMatchObject({ label: "Worked out the shares", detail: "3 shares" })
+    const tx = { txHash: "0xabc", transfers: [], explorer: "x" }
+    expect(done("check_transfer", { ...tx, status: "succeeded", coversAmount: true, toThisMindsWallet: true }).detail).toBe("Paid in full")
+    expect(done("check_transfer", { ...tx, status: "succeeded", coversAmount: false, toThisMindsWallet: true }).detail).toBe("Paid, but not the full amount")
+    expect(done("check_transfer", { ...tx, status: "succeeded", coversAmount: false, toThisMindsWallet: false }).detail).toBe("Not paid to this wallet")
+    expect(done("check_transfer", { ...tx, status: "failed", coversAmount: false }).detail).toBe("Not paid")
+    expect(done("check_transfer", { ...tx, status: "not_found", coversAmount: false }).detail).toBe("Transaction not found")
+    // A LI.FI quote says what would arrive where, short enough for a phone's line; chain ids become names (Axel, #282).
+    const quote = { status: "quoted", from: { chain: "celo", token: "USDT", amount: "10" }, to: { chainId: 8453, token: "USDC", amount: "9.97", minAmount: "9.87", recipient: A }, via: "stargate", seconds: 60, feesUsd: "0.03" }
+    expect(done("bridge_quote", quote)).toMatchObject({ label: "Got a quote to move funds", detail: "9.97 USDC on Base" })
+    expect(done("bridge_quote", { ...quote, to: { ...quote.to, chainId: 42161, amount: "49.984601" } }).detail).toBe("49.98 USDC on Arbitrum")
+    expect(done("bridge_quote", { ...quote, to: { ...quote.to, chainId: 56, amount: "12" } }).detail).toBe("12 USDC on BNB Chain")
+    expect(done("bridge_quote", { ...quote, to: { ...quote.to, chainId: 324 } }).detail).toBe("9.97 USDC on 324")
+    expect(done("bridge_quote", { status: "no_quote", reason: "x" }).detail).toBe("No route right now")
+    expect(done("bridge_send", { ...quote, status: "sent", txHash: "0xabc" })).toMatchObject({ label: "Moved funds to another chain", detail: "9.97 USDC on Base" })
+    expect(done("bridge_send", { status: "not_allowed", message: "x" }).detail).toBe("not sent")
     const { shortAmount } = await import("@/modules/runs/data/steps")
     expect(shortAmount("49.984601")).toBe("49.98")
     expect(shortAmount("10.000000")).toBe("10")
@@ -130,17 +157,19 @@ describe("step words for the track skills (#211)", () => {
     expect(shortAmount("0.000000")).toBe("0")
   })
 
-  it("says what a haggle, an Agent Market search or quote, and a contract lookup came to", async () => {
+  it("says what a marketplace search and an address lookup came to", async () => {
     const { stepText } = await import("@/modules/runs/data/steps")
     const done = (tool: string, result: unknown) => stepText({ toolCallId: "t", tool, status: "ok", args: {}, result })
-    expect(done("make_offer", { status: "accepted", priceNear: "0.0008", next: "buy_at_price" })).toMatchObject({ label: "Made an offer", detail: "Accepted at 0.0008 NEAR" })
-    expect(done("make_offer", { status: "countered", priceNear: "0.0009", next: "buy_at_price" }).detail).toBe("Countered at 0.0009 NEAR")
-    expect(done("make_offer", { status: "countered", priceNear: "0.0012", next: "walk_away" }).detail).toBe("Countered at 0.0012 NEAR, over budget")
-    expect(done("market_search", { query: "research", agents: [{}, {}, {}] })).toMatchObject({ label: "Searched the Agent Market", detail: "3 agents" })
-    expect(done("market_quote", { status: "quoted", price: { usdc: "15", network: "near:mainnet", payTo: "x" } })).toMatchObject({ label: "Got an agent's price", detail: "15 USDC, not paid" })
-    expect(done("market_quote", { status: "unavailable" }).detail).toBe("No price right now")
-    expect(done("near_view_account", { accountId: "hellofugu-registry.testnet", isContract: true }).detail).toBe("hellofugu-registry.testnet, a contract")
-    expect(done("near_view_account", { accountId: "lin1er.testnet", isContract: false }).detail).toBe("lin1er.testnet")
+    expect(done("market_search", { agents: [{}, {}, {}], sandbox: false })).toMatchObject({ label: "Searched the agent marketplace", detail: "3 agents" })
+    const addr = { address: A, chain: "Celo", native: "0 CELO", balances: [], explorer: "x" }
+    expect(done("check_address", { ...addr, isContract: true })).toMatchObject({ label: "Looked up an address", detail: "0x1234…5678, a contract" })
+    expect(done("check_address", { ...addr, isContract: false }).detail).toBe("0x1234…5678, a wallet")
+  })
+
+  it("no longer knows the NEAR tools", async () => {
+    const { TOOLS } = await import("@/modules/runs/data/tools")
+    for (const t of ["near_view_account", "near_check_transfer", "crosschain_quote", "market_quote", "make_offer", "buy_data", "get_quotes", "sell_offer", "buy_from_mind"]) expect(TOOLS[t]).toBeUndefined()
+    for (const t of Object.values(TOOLS)) expect(JSON.stringify(t)).not.toMatch(/NEAR|Intents|testnet/)
   })
 })
 
