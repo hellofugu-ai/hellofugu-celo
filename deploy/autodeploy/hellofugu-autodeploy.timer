@@ -1,0 +1,9 @@
+[Unit]
+Description=HelloFugu: check main for a new merge every 2 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target
