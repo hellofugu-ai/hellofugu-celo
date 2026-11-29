@@ -26,7 +26,9 @@ type ChainEntry = {
   self: { network: 'testnet' | 'mainnet'; agentRegistry: Address } | null
   x402: { facilitatorUrl: string; network: string } | null
   textile: { apiUrl: string; reactor: Address; quoteToken: string; corridors: string[] } | null
-  bridge: { provider: string } | null
+  bridge: { provider: string; apiUrl: string; contract: Address | null; quoteFrom?: string } | null
+  marketplace: { provider: string; catalogUrl: string; sandbox?: boolean } | null
+  erc8183: Record<string, Address> | null
 }
 
 type Deployment = { chainId: number; mindRegistry: Address; credits: Address; biller: Address; creditTokens: Address[] }
@@ -106,7 +108,7 @@ export function publicChainInfo() {
     altana: chain.altana,
     erc8004: chain.erc8004,
     self: chain.self,
-    features: { x402: !!chain.x402, textile: !!chain.textile, bridge: !!chain.bridge, altana: !!chain.altana, self: !!chain.self },
+    features: { x402: !!chain.x402, textile: !!chain.textile, bridge: !!chain.bridge?.contract, bridgeQuote: !!chain.bridge, marketplace: !!chain.marketplace, erc8183: !!chain.erc8183, altana: !!chain.altana, self: !!chain.self },
     attribution: { codes: attributionCodes, dataSuffix: dataSuffix ?? null },
   }
 }

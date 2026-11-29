@@ -67,6 +67,7 @@ export function recommendedPermissions(dailyUsd = 10) {
   const targets: { to: Address; label: string }[] = chain.stablecoinList.map((t) => ({ to: t.address, label: t.symbol }))
   if (chain.contracts?.credits) targets.push({ to: chain.contracts.credits, label: 'HelloFugu Credits' })
   if (chain.textile) targets.push({ to: chain.textile.reactor, label: 'Textile FX' })
+  if (chain.bridge?.contract) targets.push({ to: chain.bridge.contract, label: 'LI.FI bridge' })
   const spend = chain.stablecoinList.filter((t) => t.currency === 'USD').map((t) => ({ token: t.address, symbol: t.symbol, limit: (BigInt(dailyUsd) * 10n ** BigInt(t.decimals)).toString(), period: 'day' as const }))
   return { chainId: chain.chainId, calls: targets, spend, expiryDays: 30 }
 }
