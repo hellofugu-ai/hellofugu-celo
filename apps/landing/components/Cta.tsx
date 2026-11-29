@@ -46,7 +46,7 @@ export function Cta() {
             ))}
           </h2>
           <p className={`text-[18px] leading-[1.5] text-[var(--color-text-2)] ${seen ? "rise-in" : "opacity-0"}`} style={{ animationDelay: "380ms" }}>
-            Free to try on NEAR testnet. No real money involved.
+            Free to try on Celo Sepolia, a testnet. No real money involved.
           </p>
           {/* two buttons side by side, the same width, on every screen */}
           <div

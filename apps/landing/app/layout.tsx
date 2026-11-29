@@ -10,7 +10,7 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 // The link preview (Ancung, 12 Nov): app/opengraph-image.png and twitter-image.png, the hero at
 // 1200 x 630, picked up by Next.js; metadataBase makes their URLs absolute.
 const DESCRIPTION =
-  "An AI helper with its own NEAR wallet. Every payment asks you first, unless you set a rule, and the limits are stored where your Mind can't change them.";
+  "An AI helper that pays from your own wallet on Celo. Every money move asks you first, unless you set a rule, and its limits are enforced on chain where your Mind can't change them.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://hellofugu.xyz"),

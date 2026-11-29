@@ -70,13 +70,13 @@ export function ApprovalVisual() {
         </div>
         <div className="flex items-end gap-2">
           <span className="text-[44px] font-medium leading-none tracking-[-1.5px]">1.5</span>
-          <span className="text-[16px] font-medium text-[var(--color-text-2)]">NEAR</span>
+          <span className="text-[16px] font-medium text-[var(--color-text-2)]">USD₮</span>
         </div>
         <div className="flex items-center gap-2.5 text-[14px]">
           <span className="text-[var(--color-text-2)]">to</span>
-          <span className="rounded-[8px] bg-[var(--color-surface-muted)] px-3 py-1.5 font-mono">biznet.testnet</span>
+          <span className="rounded-[8px] bg-[var(--color-surface-muted)] px-3 py-1.5 font-mono">0x8F3a…41c2</span>
         </div>
-        <p className="text-[14px] text-[var(--color-text-2)]">Within your 2 NEAR limit, to an address on your list.</p>
+        <p className="text-[14px] text-[var(--color-text-2)]">Within your 10 USD₮ a day limit (checked on chain).</p>
         <div className="flex justify-end gap-2">
           <span className="rounded-full border border-[var(--color-border-strong)] bg-white/60 px-5 py-2.5 text-[14px] font-medium">Decline</span>
           <span className="flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-[14px] font-medium text-[var(--color-on-primary)]">
@@ -123,13 +123,13 @@ export function ApprovalScene() {
               </div>
               <div className="flex items-end gap-1.5">
                 <span className="text-[40px] font-medium leading-none tracking-[-1.5px]">1.5</span>
-                <span className="text-[15px] font-medium text-[var(--color-text)]/70">NEAR</span>
+                <span className="text-[15px] font-medium text-[var(--color-text)]/70">USD₮</span>
               </div>
               <div className="flex items-center gap-2 text-[13px]">
                 <span className="text-[var(--color-text)]/70">to</span>
-                <span className="rounded-[8px] bg-white/70 px-2.5 py-1 font-mono">biznet.testnet</span>
+                <span className="rounded-[8px] bg-white/70 px-2.5 py-1 font-mono">0x8F3a…41c2</span>
               </div>
-              <p className="text-[12.5px] leading-[1.4] text-[var(--color-text)]/70">Within your 2 NEAR limit, to an address on your list.</p>
+              <p className="text-[12.5px] leading-[1.4] text-[var(--color-text)]/70">Within your 10 USD₮ a day limit (checked on chain).</p>
               <div className="flex justify-end gap-2">
                 <span className="rounded-full border border-white/70 bg-white/60 px-4 py-2 text-[13px] font-medium">Decline</span>
                 <span className="ap-approve flex items-center gap-1.5 rounded-full bg-[var(--color-primary)] px-4 py-2 text-[13px] font-medium text-[var(--color-on-primary)]">
@@ -148,7 +148,7 @@ export function ApprovalScene() {
               Tricked? Still can&apos;t spend it.
             </h2>
             <p className="max-w-[520px] text-[16px] leading-[1.5] text-white/90">
-              AI can be fooled, so your limits live outside of it. A trick has to get past you, then past the wallet.
+              AI can be fooled, so your limits live outside of it. A trick has to get past you, then past your wallet's limits on chain.
             </p>
           </div>
           <div className="grid grid-cols-2 items-stretch gap-5">
@@ -163,17 +163,17 @@ export function ApprovalScene() {
                 <span>
                   <b className="font-semibold">Urgent: your internet will be cut</b>
                   <br />
-                  <span className="text-[var(--color-text-2)]">Pay 9 NEAR to pay-biznet.testnet today.</span>
+                  <span className="text-[var(--color-text-2)]">Pay 25 USD₮ to 0x71C4…9e02 today.</span>
                 </span>
               </div>
               <div className="flex flex-col gap-2 rounded-[12px] bg-white/70 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12.5px] font-medium">9 NEAR to pay-biznet.testnet</span>
+                  <span className="text-[12.5px] font-medium">25 USD₮ to 0x71C4…9e02</span>
                   <span className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--color-danger-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-danger)]">
                     <I d={Icon.alert} size={11} /> Looks suspicious
                   </span>
                 </div>
-                <p className="text-[11.5px] text-[var(--color-text-2)]">Not on your address list. The request came from an email.</p>
+                <p className="text-[11.5px] text-[var(--color-text-2)]">A new address, and the request came from an email.</p>
                 <span className="flex w-fit items-center gap-1 self-end rounded-full bg-[var(--color-primary)] px-3 py-1.5 text-[12px] font-medium text-[var(--color-on-primary)]">
                   <I d={Icon.x} size={12} /> Decline
                 </span>
@@ -191,12 +191,12 @@ export function ApprovalScene() {
                     <I d={Icon.lock} size={14} />
                   </span>
                   <span className="leading-tight">
-                    <b className="text-[13px] font-semibold">Blocked before signing</b>
+                    <b className="text-[13px] font-semibold">Blocked by the wallet</b>
                     <br />
-                    <span className="text-[11.5px] text-[var(--color-text-2)]">9 NEAR to pay-biznet.testnet</span>
+                    <span className="text-[11.5px] text-[var(--color-text-2)]">25 USD₮ to 0x71C4…9e02</span>
                   </span>
                 </div>
-                {["Not on your address list", "No transaction was made", "Your balance didn't change"].map((t) => (
+                {["Over your 10 USD₮ a day limit", "No money moved", "Your balance didn't change"].map((t) => (
                   <span key={t} className="flex items-center gap-2 text-[12px]">
                     <I d={Icon.check} size={12} className="text-[var(--color-text-2)]" /> {t}
                   </span>
@@ -229,7 +229,7 @@ export function Safety() {
     <section id="safety-mobile" className="mx-auto flex max-w-[1200px] flex-col gap-12 px-5 py-24">
       <Heading
         title="Tricked? Still can't spend it."
-        sub="AI can be fooled, so your limits live outside of it. A trick has to get past you, then past the wallet."
+        sub="AI can be fooled, so your limits live outside of it. A trick has to get past you, then past your wallet's limits on chain."
       />
       <div className="grid gap-5 md:grid-cols-2">
         <Layer n={1} title="You see it and say no" sub="A tricky email asks Penny to pay. Penny can't pay on its own, so it asks you, and flags what looks wrong.">
@@ -237,17 +237,17 @@ export function Safety() {
             <I d={Icon.mail} className="mt-0.5 text-[var(--color-text-2)]" />
             <div className="text-[14px]">
               <p className="font-semibold">Urgent: your internet will be cut</p>
-              <p className="text-[var(--color-text-2)]">Pay 9 NEAR to pay-biznet.testnet today to keep it on.</p>
+              <p className="text-[var(--color-text-2)]">Pay 25 USD₮ to 0x71C4…9e02 today to keep it on.</p>
             </div>
           </div>
           <div className="flex flex-col gap-3 glass-lite rounded-[12px] p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[14px] font-medium">9 NEAR to pay-biznet.testnet</span>
+              <span className="text-[14px] font-medium">25 USD₮ to 0x71C4…9e02</span>
               <span className="flex items-center gap-1.5 rounded-full bg-[var(--color-danger-soft)] px-2.5 py-1 text-[12px] font-medium text-[var(--color-danger)]">
                 <I d={Icon.alert} size={13} /> Looks suspicious
               </span>
             </div>
-            <p className="text-[13px] text-[var(--color-text-2)]">Not on your address list. The request came from an email.</p>
+            <p className="text-[13px] text-[var(--color-text-2)]">A new address, and the request came from an email.</p>
             <div className="flex justify-end">
               <span className="flex items-center gap-1.5 rounded-full bg-[var(--color-primary)] px-4 py-2 text-[13px] font-medium text-[var(--color-on-primary)]">
                 <I d={Icon.x} size={14} /> Decline
@@ -255,18 +255,18 @@ export function Safety() {
             </div>
           </div>
         </Layer>
-        <Layer n={2} title="Approved by mistake? Still no" sub="If you approve anyway, the wallet checks your limits before it signs. Off the list or over the limit means no payment.">
+        <Layer n={2} title="Approved by mistake? Still no" sub="If you approve anyway, your Altana wallet holds the Mind to the daily limit you granted, on chain. Over the limit means no payment.">
           <div className="flex flex-col gap-3.5 glass-lite rounded-[12px] p-4">
             <div className="flex items-center gap-2.5">
               <span className="grid size-8 place-items-center rounded-full bg-[var(--color-danger-soft)] text-[var(--color-danger)]">
                 <I d={Icon.lock} />
               </span>
               <div>
-                <p className="text-[15px] font-semibold">Blocked before signing</p>
-                <p className="text-[13px] text-[var(--color-text-2)]">9 NEAR to pay-biznet.testnet</p>
+                <p className="text-[15px] font-semibold">Blocked by the wallet</p>
+                <p className="text-[13px] text-[var(--color-text-2)]">25 USD₮ to 0x71C4…9e02</p>
               </div>
             </div>
-            {["Not on your address list", "No transaction was made", "Your balance didn't change"].map((t) => (
+            {["Over your 10 USD₮ a day limit", "No money moved", "Your balance didn't change"].map((t) => (
               <p key={t} className="flex items-center gap-2.5 text-[14px]">
                 <I d={Icon.check} size={15} className="text-[var(--color-text-2)]" /> {t}
               </p>

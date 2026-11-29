@@ -56,12 +56,12 @@ const APPS: Record<string, [ComponentType<{ className?: string }>, string]> = {
 const ABOUT: Record<string, string> = {
   "Daily planner": "Plans your day from your calendar.",
   "Email helper": "Reads your inbox and sorts what matters.",
-  Payments: "Pays your bills inside your limits, after you approve.",
+  Payments: "Pays your bills in stablecoins inside your limits, after you approve.",
   "Wallet watch": "Tells you when your wallet changes.",
   "Meeting prep": "Gets you ready for your next meeting.",
   "Other apps": "Reaches websites and other apps for you.",
   "Email address": "Gives the Mind its own email address.",
-  "NEAR account lookup": "Checks a NEAR account before anything is sent.",
+  "Address check skill": "Checks a 0x address on Celo before anything is sent.",
   Research: "Looks things up and sums them up.",
   Reminders: "Reminds you at the right time.",
   Invoices: "Keeps track of the bills you get.",
@@ -74,8 +74,8 @@ const ABOUT: Record<string, string> = {
   Calculator: "Does the maths, exactly.",
   Gmail: "Your inbox, read only with your OK.",
   "Penny's email": "Penny's own address, to email you.",
-  Wallet: "Penny's NEAR wallet. Your limits are enforced outside the AI, before signing.",
-  "NEAR lookup": "Looks up a NEAR account.",
+  Wallet: "Your Altana wallet on Celo. Penny spends through a session with the daily limits you set, enforced on chain.",
+  "Address check": "Looks up an address on Celo: a contract or a wallet, and its balances.",
   Clock: "Knows the time in your time zone.",
   Websites: "Opens a web page to read it.",
   "Skill search": "Finds a skill for something new.",
@@ -91,7 +91,7 @@ const ABOUT: Record<string, string> = {
 // Penny's run: which nodes are at work in each step (by label), and whether it waits on the owner.
 const RUN: { on: string[]; trail: string[]; wait?: boolean }[] = [
   { on: ["Payments"], trail: ["Payments"] },
-  { on: ["NEAR lookup"], trail: ["NEAR lookup"] },
+  { on: ["Address check"], trail: ["Address check"] },
   { on: ["Wallet"], trail: ["Wallet"], wait: true },
   { on: ["Wallet"], trail: [] },
   { on: ["Memory"], trail: ["Memory"] },
@@ -340,7 +340,7 @@ export function MindGraph() {
       }
       if (n.tone === "skill") return { title: n.label, kind: `Skill · ${mind}`, about: ABOUT[n.label] ?? "A skill this Mind uses." };
       if (n.tone === "app") return { title: n.label, kind: `App · ${mind}`, about: ABOUT[n.label] ?? "An app this Mind can use." };
-      if (n.tone === "wallet") return { title: n.label || "Wallet", kind: `Wallet · ${mind}`, about: ABOUT[n.label] ?? `${mind}'s NEAR wallet, inside the limits its owner set.` };
+      if (n.tone === "wallet") return { title: n.label || "Wallet", kind: `Wallet · ${mind}`, about: ABOUT[n.label] ?? `The owner's wallet on Celo, inside the limits its owner set.` };
       if (n.tone === "memory") return { title: n.label || "A memory", kind: `Memory · ${mind}`, about: ABOUT[n.label] ?? `Something ${mind} learned or did for its owner.` };
       return { title: n.label || "A tool call", kind: `Tool · ${mind}`, about: ABOUT[n.label] ?? `A tool ${mind} used for its owner.` };
     };

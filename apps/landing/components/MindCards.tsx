@@ -11,9 +11,9 @@ import { Logo } from "./Logo";
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.hellofugu.xyz";
 
 const MINDS = [
-  { id: "general-assistant", name: "General Assistant", role: "Plans your day", meta: "1 starter skill", tint: "#E3ECFB" },
-  { id: "payments-mind", name: "Payments Mind", role: "Pays inside your limits", meta: "2 starter skills", tint: "#F1F8C9" },
-  { id: "email-manager", name: "Email Manager", role: "Keeps your inbox calm", meta: "2 starter skills", tint: "#FBEFD9" },
+  { id: "general-assistant", name: "General Assistant", role: "Plans your day", meta: "6 starter skills", tint: "#E3ECFB" },
+  { id: "payments-mind", name: "Payments Mind", role: "Pays in stablecoins inside your limits", meta: "9 starter skills", tint: "#F1F8C9" },
+  { id: "email-manager", name: "Email Manager", role: "Keeps your inbox calm", meta: "8 starter skills", tint: "#FBEFD9" },
 ];
 
 const TITLE = "Pick a Mind you'd like around";
@@ -141,7 +141,7 @@ export function MeetMinds() {
           className={`max-w-[600px] text-[17px] leading-[1.5] text-[var(--color-text-2)] ${headSeen ? "fade-in" : "opacity-0"}`}
           style={{ animationDelay: `${TITLE.split(" ").length * 70 + 200}ms` }}
         >
-          Each one comes with a personality, a few starter skills and its own wallet. Change any of it later.
+          Each one comes with a personality and starter skills, and pays from your own wallet once you grant it a session. Change any of it later.
         </p>
       </div>
       <div ref={cardsRef} className="mx-auto grid w-full max-w-[420px] gap-6 lg:max-w-none lg:grid-cols-3">

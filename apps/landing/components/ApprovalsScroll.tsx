@@ -192,12 +192,12 @@ export function ApprovalsScroll() {
               ))}
             </h2>
             <p className="ap-reveal text-[17px] leading-[1.5] text-[var(--color-text-2)]">
-              Penny finds the bill and gets it ready. Unless you set a rule, nothing leaves the wallet until you tap Approve.
+              Penny finds the bill and gets it ready. Unless you set a rule, nothing leaves your wallet until you tap Approve.
             </p>
             <ul className="flex flex-col gap-3 max-lg:text-left">
-              <Point className="ap-reveal" d={Icon.ban}>Over your per-payment limit? Refused before signing, even if you approve.</Point>
-              <Point className="ap-reveal" d={Icon.list}>Only addresses on your list can be paid.</Point>
-              <Point className="ap-reveal" d={Icon.snow}>Freeze the wallet in one tap, any time.</Point>
+              <Point className="ap-reveal" d={Icon.ban}>Over your daily limit? Your wallet blocks it on chain, even if you approve.</Point>
+              <Point className="ap-reveal" d={Icon.list}>Your Mind can only call the contracts you allowed.</Point>
+              <Point className="ap-reveal" d={Icon.lock}>Revoke its access in one transaction, any time.</Point>
             </ul>
           </div>
           {/* Phones and tablets: the approval on light glass over the lawn (the photo track is desktop only) */}
