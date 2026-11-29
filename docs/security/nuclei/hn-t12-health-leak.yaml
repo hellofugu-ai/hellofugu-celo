@@ -1,0 +1,23 @@
+id: hn-t12-health-leak
+info:
+  name: HelloFugu - a public answer reveals internals
+  author: hellofugu-team
+  severity: medium
+  description: T-06/T-12. /v1/health, /v1/status and an error answer must not carry stack traces, file paths, env names or key prefixes.
+  tags: hellofugu,t12
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/v1/health"
+      - "{{BaseURL}}/v1/status"
+      - "{{BaseURL}}/v1/does-not-exist"
+    stop-at-first-match: true
+    matchers:
+      - type: regex
+        part: body
+        regex:
+          - "(?i)(at [A-Za-z_.]+ \\(.*:[0-9]+:[0-9]+\\))"
+          - "/opt/hellofugu|/etc/hellofugu|node_modules"
+          - "(?i)(api[_-]?key|secret|password)\\s*[\"':=]"
+          - "\\b(wk_|ak_|sk-)[A-Za-z0-9]{8,}"
+          - "postgres(ql)?://"
