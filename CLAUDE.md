@@ -76,7 +76,7 @@ Keep services light (OrbStack on macOS): run tests sequentially, keep load tests
 3. **No push to `main`, merge, PR, deploy, mainnet transaction or submission without Axel's approval, every time.** Approval for one action does not cover the next. Testnet deploys of contracts also need his go-ahead.
 4. **Secrets only in `.env`** (gitignored; each folder has `.env.example` with names only). Never print, log, commit or paste keys. The attribution tag is public and may appear in code and docs.
 5. **Every mainnet transaction the product sends carries the ERC-8021 tag** (`walletFor` in `apps/be/src/chain.ts`, `appCode` for Altana, `dataSuffix` in the FE). Untagged mainnet transactions can never be credited.
-6. **Never write the word "hellonear"** anywhere (code, docs, commits). This project started from an earlier codebase; it is HelloFugu now.
+6. **Never write the earlier codebase's name** (the word "hello" joined to "near") anywhere: code, docs, commits. This project started from it; it is HelloFugu now. Checks that look for it build it from parts.
 7. Everything written to GitHub and the repo (code, comments, docs, commits) is in **English**.
 
 ## Commits

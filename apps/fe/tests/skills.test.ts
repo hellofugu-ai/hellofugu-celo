@@ -24,7 +24,9 @@ describe("skill words (S1)", () => {
         return [c.title, c.blurb, c.canUse(ctx), c.cannot, c.ask.why(ctx), c.ask.does(ctx), c.ask.never(ctx), c.ask.note, c.added(ctx), c.removed(ctx)]
       })
     )
-    expect(text.replace(/NEAR AI/g, "")).not.toMatch(/\bNEAR\b|\.testnet|yocto|OutLayer|Meteor|NearBlocks|freeze|whitelist|hellonear/i)
+    expect(text.replace(/NEAR AI/g, "")).not.toMatch(/\bNEAR\b|\.testnet|yocto|OutLayer|Meteor|NearBlocks|freeze|whitelist/i)
+    // The name of the codebase this started from, built from parts so the word itself is never written.
+    expect(text.toLowerCase()).not.toContain(["hello", "near"].join(""))
     expect(text).not.toMatch(/[\u2013\u2014]/)
   })
   it("only makes Email helper wait for an app", () => {
