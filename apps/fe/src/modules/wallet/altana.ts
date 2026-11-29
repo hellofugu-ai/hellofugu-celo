@@ -4,7 +4,7 @@
 // passkey (it never leaves the device), and a session key the owner grants the Mind with spend caps, a contract
 // allowlist and an expiry, enforced on chain. The session key is made here and handed to the backend over the
 // signed-in API; the backend can then act only inside those limits. Revoking is one passkey transaction.
-import { createClient, networkByChainId, serializeSession, signerFromPrivateKey, type AgentIdentityOutcome, type Session } from "@altananetwork/sdk"
+import { createClient, networkByChainId, serializeSession, signerFromPasskey, signerFromPrivateKey, type AgentIdentityOutcome, type Session } from "@altananetwork/sdk"
 import type { Address, Hex } from "viem"
 import { generatePrivateKey } from "viem/accounts"
 import type { ChainInfo } from "@/lib/chain"
@@ -18,14 +18,72 @@ export function altanaClient(info: ChainInfo) {
   return createClient({ chains: [network], ...(info.attribution.codes.length ? { appCode: info.attribution.codes } : {}) })
 }
 
+// A new passkey wallet's admin key is written on chain (Altana's KeyStore) only with its first transaction, the grant.
+// Until then the SDK can't recover it from the passkey: WebAuthn returns a passkey's public key only when it is made.
+// So the public half (wallet address, passkey id, public key; nothing secret) is kept on this device from creation,
+// and "Use a passkey I made" falls back to it for a wallet that was made here but never granted (Axel, 29 Nov 2026).
+const PENDING_KEY = "hellofugu.altana.passkeys"
+type SavedPasskey = { address: string; credential: { id: string; publicKey: string; rpId?: string } }
+
+function savedPasskeys(): SavedPasskey[] {
+  try {
+    return JSON.parse(localStorage.getItem(PENDING_KEY) ?? "[]") as SavedPasskey[]
+  } catch {
+    return []
+  }
+}
+
+function savePasskey(address: string, credential: unknown) {
+  try {
+    const c = credential as { id?: string; publicKey?: unknown; rpId?: string }
+    if (!c?.id || typeof c.publicKey !== "string") return
+    const rest = savedPasskeys().filter((p) => p.address.toLowerCase() !== address.toLowerCase())
+    localStorage.setItem(PENDING_KEY, JSON.stringify([...rest, { address, credential: { id: c.id, publicKey: c.publicKey, ...(c.rpId ? { rpId: c.rpId } : {}) } }].slice(-20)))
+  } catch {
+    // Storage blocked: recovery then needs the wallet to have made its first transaction.
+  }
+}
+
+/** After the grant the admin key is on chain and the SDK recovers the wallet from there: drop the local copy. */
+export function forgetWalletMadeHere(address: string) {
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify(savedPasskeys().filter((p) => p.address.toLowerCase() !== address.toLowerCase())))
+  } catch {
+    // Storage blocked: nothing was saved either.
+  }
+}
+
+/**
+ * Wallets made with a passkey in this browser, newest first, as wallets the dialog can continue with (their passkey is
+ * asked for at the grant). The owner's passkey list shows every one by the same name, so picking the right one there
+ * is easy to get wrong (seen 29 Nov).
+ */
+export function walletsMadeHere(): PasskeyWallet[] {
+  return savedPasskeys()
+    .slice()
+    .reverse()
+    .map((p) => ({ address: p.address as Address, signer: signerFromPasskey({ kind: "webauthn", ...p.credential } as Parameters<typeof signerFromPasskey>[0]) }) as PasskeyWallet)
+}
+
 /** A new wallet whose admin is a new passkey on this device (the browser asks for Face ID, Touch ID or a key). */
 export async function createPasskeyWallet(info: ChainInfo, mindName: string) {
-  return altanaClient(info).createPasskeyWallet({ name: `HelloFugu ${mindName}`.slice(0, 60) })
+  const wallet = await altanaClient(info).createPasskeyWallet({ name: `HelloFugu ${mindName}`.slice(0, 60) })
+  savePasskey(wallet.address, (wallet.signer as { credential?: unknown }).credential)
+  return wallet
 }
 
 /** The wallet behind a passkey the owner already made (the browser asks which one). */
-export async function recoverPasskeyWallet(info: ChainInfo) {
-  return altanaClient(info).recoverFromPasskey({ chainId: info.chainId })
+export async function recoverPasskeyWallet(info: ChainInfo): Promise<PasskeyWallet> {
+  try {
+    return await altanaClient(info).recoverFromPasskey({ chainId: info.chainId })
+  } catch (err) {
+    const m = err instanceof Error ? err.message : String(err)
+    const address = /no keys registered/i.test(m) ? m.match(/wallet (0x[0-9a-fA-F]{40})/)?.[1] : undefined
+    if (!address) throw err
+    const saved = savedPasskeys().find((p) => p.address.toLowerCase() === address.toLowerCase())
+    if (!saved) throw new Error(`NOT_ACTIVATED_ELSEWHERE ${address}`)
+    return { address: saved.address as Address, signer: signerFromPasskey({ kind: "webauthn", ...saved.credential } as Parameters<typeof signerFromPasskey>[0]) } as PasskeyWallet
+  }
 }
 
 export type GrantInput = {
@@ -38,7 +96,8 @@ export type GrantInput = {
 
 // The session pays its relay fees in a dollar stablecoin it may spend (proven on Celo Sepolia 29 Nov: without it, a
 // session limited to stablecoins cannot pay the relay and every call fails).
-const feeTokensOf = (info: ChainInfo) => info.stablecoins.filter((t) => t.currency === "USD").map((t) => t.address)
+/** The tokens Altana's relay fee may be paid in: the chain's dollar stablecoins (the relay picks the first one held). */
+export const feeTokensOf = (info: ChainInfo) => info.stablecoins.filter((t) => t.currency === "USD").map((t) => t.address)
 
 const permissionsOf = (input: GrantInput) => ({
   calls: input.calls.map((c) => ({ to: c.to })),
