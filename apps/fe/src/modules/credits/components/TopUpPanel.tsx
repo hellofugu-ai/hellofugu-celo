@@ -17,6 +17,7 @@ import { formatAmount, shortAddress } from "@/lib/format"
 import { useChainInfo } from "@/providers/WalletProvider"
 import { useSession } from "@/modules/auth/hooks/useSession"
 import { creditsApi } from "@/modules/wallet/api"
+import { LogoSelect, type LogoChoice } from "@/modules/credits/components/LogoSelect"
 
 // The Credits contract, only what top-ups and the daily cap call.
 export const CREDITS_ABI = [
@@ -26,7 +27,16 @@ export const CREDITS_ABI = [
 
 // Networks people will be able to top up from. Only the active chain (from GET /v1/chain) works today; the rest are
 // shown so owners know they are coming. Adding one is a chains/chains.json entry plus a Credits deployment there.
-const SOON = ["Base", "Arbitrum", "Optimism", "Polygon", "BNB Chain"]
+const SOON: LogoChoice[] = [
+  { value: "base", label: "Base", logo: "/logos/chains/base.svg", soon: true },
+  { value: "arbitrum", label: "Arbitrum", logo: "/logos/chains/arbitrum.svg", soon: true },
+  { value: "optimism", label: "Optimism", logo: "/logos/chains/optimism.svg", soon: true },
+  { value: "polygon", label: "Polygon", logo: "/logos/chains/polygon.svg", soon: true },
+  { value: "bnb", label: "BNB Chain", logo: "/logos/chains/bnb.svg", soon: true },
+]
+/** The logo file for the active chain and for a credit token (`public/logos/`, official marks). */
+const chainLogo = (name: string) => (/celo/i.test(name) ? "/logos/chains/celo.svg" : `/logos/chains/${name.toLowerCase().split(" ")[0]}.svg`)
+const tokenLogo = (symbol: string) => `/logos/tokens/${symbol.toLowerCase().replace("₮", "t")}.svg`
 const PICKS = ["1", "5", "10", "25"]
 
 /** Sends a tx from the owner's own wallet, connected to the account they signed in with. */
@@ -86,24 +96,24 @@ export function TopUpPanel({ account, contract, onDone, compact = false }: { acc
     <div className="flex flex-col gap-4">
       {!compact ? <h2 className="flex items-center gap-2 text-[15px] font-semibold"><CoinsIcon className="size-4" /> Top up</h2> : null}
 
-      <div className="flex flex-col gap-2">
-        <p className="text-xs font-medium text-muted-foreground">Network</p>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="default" aria-pressed="true">{info.name}</Button>
-          {SOON.map((n) => (
-            <Button key={n} size="sm" variant="outline" disabled aria-disabled="true" title={`${n}: coming soon`} className="gap-1.5">
-              {n}<span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">Coming soon</span>
-            </Button>
-          ))}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-medium text-muted-foreground">Network</p>
+          <LogoSelect
+            aria-label="Network"
+            value="active"
+            onChange={() => {}}
+            options={[{ value: "active", label: info.name, logo: chainLogo(info.name) }, ...SOON]}
+          />
         </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <p className="text-xs font-medium text-muted-foreground">Asset</p>
-        <div className="flex gap-2">
-          {tokens.map((t) => (
-            <Button key={t.symbol} size="sm" variant={t.symbol === symbol ? "default" : "outline"} aria-pressed={t.symbol === symbol} onClick={() => setSymbol(t.symbol)}>{t.symbol}</Button>
-          ))}
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-medium text-muted-foreground">Asset</p>
+          <LogoSelect
+            aria-label="Asset"
+            value={symbol}
+            onChange={setSymbol}
+            options={tokens.map((t) => ({ value: t.symbol, label: t.symbol, logo: tokenLogo(t.symbol) }))}
+          />
         </div>
       </div>
 
@@ -113,7 +123,7 @@ export function TopUpPanel({ account, contract, onDone, compact = false }: { acc
           {PICKS.map((p) => <Button key={p} size="sm" variant={p === amount ? "secondary" : "ghost"} onClick={() => setAmount(p)}>${p}</Button>)}
         </div>
         <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount in dollars" />
-        <p className={cn("text-xs text-muted-foreground")}>Your {symbol} on {info.name}: {balance.data !== undefined && token ? formatAmount(fromUnits(balance.data, token.decimals)) : "…"}{info.testnet ? ". Test tokens have no value." : ""}</p>
+        <p className={cn("text-xs text-muted-foreground")}>{balance.data !== undefined && token ? `Your ${symbol} on ${info.name}: ${formatAmount(fromUnits(balance.data, token.decimals))}.` : `Reading your ${symbol} on ${info.name}…`}{info.testnet ? " Test tokens have no value." : ""}</p>
       </div>
 
       <Button disabled={step !== "idle" || !units || units <= BigInt(0)} onClick={() => void run()}>
