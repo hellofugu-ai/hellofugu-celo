@@ -1,0 +1,33 @@
+{
+  "name": "@hellofugu/trust",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "^22.22.2 || >=24.0.0"
+  },
+  "scripts": {
+    "content": "node scripts/build-content.mjs",
+    "predev": "node scripts/build-content.mjs",
+    "dev": "next dev --port 3400",
+    "prebuild": "node scripts/build-content.mjs",
+    "build": "next build",
+    "start": "next start --port 3400",
+    "pretypecheck": "node scripts/build-content.mjs",
+    "typecheck": "tsc --noEmit",
+    "pretest": "node scripts/build-content.mjs",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "marked": "18.1.2",
+    "next": "16.4.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3"
+  }
+}
