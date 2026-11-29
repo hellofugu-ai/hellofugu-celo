@@ -7,7 +7,7 @@ const APP_TOOL = /^(gmail|googlecalendar|mail|googlesheets|googledrive|googledoc
 // Mastra's built-in skill tools take the skill name in different arguments.
 const SKILL_NAME_ARG: Record<string, string> = { skill: 'name', skill_read: 'skillName' }
 
-// The model sometimes names a skill by Mastra's internal path ("inline/best-price/SKILL.md", seen 11 Nov) instead of its
+// The model sometimes names a skill by Mastra's internal path ("inline/<skill>/SKILL.md", seen 11 Nov) instead of its
 // id; the node is the same skill either way.
 export const skillIdOf = (name: string) => name.replace(/^inline\//, '').replace(/\/SKILL\.md$/i, '')
 

@@ -68,10 +68,10 @@ export const LANGUAGE_RULE =
 // The public status page (apps/status, #303). Overridable in case its DNS is late.
 export const STATUS_PAGE_URL = process.env.STATUS_PAGE_URL ?? 'https://status.hellofugu.xyz'
 
-// #304: on 13 Nov a 1Click quote timed out and NEAR AI's embeddings hung. When an outside service doesn't answer, the
+// #304: on 13 Nov an outside quote timed out and NEAR AI's embeddings hung. When an outside service doesn't answer, the
 // Mind says so plainly and points to the status page; when the owner's own rules stopped something, it must not.
 export const STATUS_RULE =
-  `Outages: when a tool fails because an outside service did not answer (a timeout, "aborted", "unreachable", "not reachable", "did not answer", or an HTTP 5xx error), say in one plain sentence which service is not answering right now and that nothing was sent or paid because of it, and add that the owner can check the live status at ${STATUS_PAGE_URL}. Do not try it again more than once. Never say this, and never mention the status page, when the owner's own rules stopped something (policy_denied, wallet_frozen, a per-payment or daily limit, a declined approval) or when the request itself was wrong: those are not outages.`
+  `Outages: when a tool fails because an outside service did not answer (a timeout, "aborted", "unreachable", "not reachable", "did not answer", or an HTTP 5xx error), say in one plain sentence which service is not answering right now and that nothing was sent or paid because of it, and add that the owner can check the live status at ${STATUS_PAGE_URL}. Do not try it again more than once. Never say this, and never mention the status page, when the owner's own limits stopped something (limit_exceeded or not_allowed from the wallet session, a spend limit, a declined approval) or when the request itself was wrong: those are not outages.`
 
 // The Mind knows its own skills and the ones the owner could add (#114), by the names on the Skills screen, so it
 // can say "add Email helper in Skills" instead of only saying no.

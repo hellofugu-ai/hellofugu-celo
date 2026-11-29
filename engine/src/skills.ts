@@ -97,7 +97,7 @@ export function skillSummary(id: string) {
 }
 
 // Every skill a Mind may equip, not only those a template starts with (e.g. the Visual Builder's
-// near-account and http-request). Blocked skills are listed so the UI can say why they are off.
+// address-check and http-request). Blocked skills are listed so the UI can say why they are off.
 export const skillCatalogSummaries = () => equippableSkills().map((s) => ({ ...skillSummary(s.name), tools: s.tools }))
 
 // One equippable skill with its SKILL.md body (#220), for the FE's skill detail page. Built-in skills are hidden

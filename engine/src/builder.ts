@@ -354,7 +354,7 @@ export function compileCanvas(mindId: string, workflowId: string, input: unknown
         const where = `node ${c.id}`
         const ref = c.data.left.match(ONLY_REF)
         let left = ''
-        if (!ref) fail(`${where}.left`, 'must be one reference, e.g. {{steps.balance.balanceNear}}')
+        if (!ref) fail(`${where}.left`, 'must be one reference, e.g. {{steps.cal.count}}')
         else {
           const src = resolve(ctx, `${where}.left`, ref[2], ref[3])
           left = !src ? '' : 'step' in src ? `stepResults.${src.step}.${src.path}` : `initData.${src.path}`
@@ -431,7 +431,7 @@ export function compileCanvas(mindId: string, workflowId: string, input: unknown
   if (condition) {
     const where = `node ${condition.id}`
     const ref = condition.data.left.match(ONLY_REF)
-    if (!ref) fail(`${where}.left`, 'must be one reference, e.g. {{steps.balance.balanceNear}}')
+    if (!ref) fail(`${where}.left`, 'must be one reference, e.g. {{steps.cal.count}}')
     else if (ref[2] && !scope.steps.has(ref[2])) fail(`${where}.left`, `{{steps.${ref[2]}…}} must be a node that runs earlier`)
     else if (!ref[2] && !scope.inputs.has(ref[3].split('.')[0])) fail(`${where}.left`, `{{input.${ref[3]}}} is not a trigger input`)
     const path = ref ? (ref[2] ? `stepResults.${ref[2]}.${ref[3]}` : `initData.${ref[3]}`) : ''
