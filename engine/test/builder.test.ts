@@ -12,28 +12,28 @@ const issues = (fn: () => unknown) => {
 test('compiles the balance alert into mappings, a tool step and a conditional', () => {
   const { definition, tools, steps } = compileCanvas('m1', 'balance-alert', balanceAlert())
   assert.equal(definition.id, 'mind-m1--balance-alert')
-  assert.deepEqual(tools, ['near_view_account', 'http_request'])
+  assert.deepEqual(tools, ['check_address', 'http_request'])
   assert.deepEqual(Object.keys(steps), ['balance', 'notify', 'chill'])
   assert.deepEqual(definition.inputSchema, { type: 'object', properties: { account: { type: 'string' } }, required: ['account'] })
   assert.deepEqual(definition.graph, [
-    { type: 'mapping', id: 'in:balance', mapConfig: { accountId: { initData: true, path: 'account' } } },
-    { type: 'tool', id: 'balance', toolId: 'near_view_account' },
+    { type: 'mapping', id: 'in:balance', mapConfig: { address: { initData: true, path: 'account' } } },
+    { type: 'tool', id: 'balance', toolId: 'check_address' },
     {
       type: 'mapping', id: 'in:low',
       mapConfig: {
         method: { value: 'POST' },
         url: { value: 'https://httpbin.org/post' },
         headers: { value: { 'X-Hook': '{{secrets.HOOK}}' } },
-        body: { template: '${stepResults.balance.accountId} has ${stepResults.balance.balanceNear} NEAR' },
-        prompt: { template: 'Say in five words that ${stepResults.balance.accountId} is fine.' },
+        body: { template: '${stepResults.balance.address} has ${stepResults.balance.native}' },
+        prompt: { template: 'Say in five words that ${stepResults.balance.address} is fine.' },
       },
     },
     {
       type: 'conditional', id: 'low',
       steps: [{ type: 'tool', id: 'notify', toolId: 'http_request' }, { type: 'agent', id: 'chill', agentId: 'mind' }],
       predicates: [
-        { op: 'lt', left: { path: 'stepResults.balance.balanceNear' }, right: { literal: 1000 } },
-        { op: 'not', arg: { op: 'lt', left: { path: 'stepResults.balance.balanceNear' }, right: { literal: 1000 } } },
+        { op: 'eq', left: { path: 'stepResults.balance.isContract' }, right: { literal: false } },
+        { op: 'not', arg: { op: 'eq', left: { path: 'stepResults.balance.isContract' }, right: { literal: false } } },
       ],
     },
   ])
@@ -67,7 +67,7 @@ test('ids with "--" are refused, so mastra ids cannot collide across minds', () 
 const linear = (nodes: unknown[], edges: unknown[]) => ({ name: 'x', nodes: [{ id: 't', type: 'trigger', data: {} }, ...nodes], edges })
 
 test('approval tools are refused: a workflow step would run them unapproved', () => {
-  assert.match(issues(() => compileCanvas('m', 'w', linear([{ id: 'p', type: 'tool', data: { tool: 'send_payment', args: { to: 'bob.testnet', amountNear: '0.01' } } }], [{ source: 't', target: 'p' }]))), /send_payment needs the owner's approval/)
+  assert.match(issues(() => compileCanvas('m', 'w', linear([{ id: 'p', type: 'tool', data: { tool: 'send_payment', args: { to: '0xb0b0000000000000000000000000000000000b0b', amount: '0.01', token: 'USDT' } } }], [{ source: 't', target: 'p' }]))), /send_payment needs the owner's approval/)
 })
 
 test('the owner\'s canvas is the approval for their own calendar and Email me, and for nothing else (#146)', () => {
@@ -122,23 +122,23 @@ test('condition branches: then is required, branches are last, inputs may not cl
 test('an If way can be a chain of steps, compiled as a nested workflow with its own mappings (#153)', () => {
   const c = balanceAlert()
   // Yes: notify, then a note that reads notify's answer and the balance from before the If.
-  c.nodes.push({ id: 'note', type: 'agent', data: { prompt: 'Website said {{steps.notify.status}}; {{steps.balance.accountId}} has {{steps.balance.balanceNear}} NEAR.' } } as any)
+  c.nodes.push({ id: 'note', type: 'agent', data: { prompt: 'Website said {{steps.notify.status}}; {{steps.balance.address}} has {{steps.balance.native}}.' } } as any)
   c.edges.push({ source: 'notify', target: 'note' } as any)
   const out = compileCanvas('m', 'w', c)
   assert.equal(out.children.length, 1)
   const child = out.children[0]
   assert.equal(child.id, 'mind-m--w--then')
   assert.deepEqual(child.graph.map((g: any) => g.id), ['in:notify', 'notify', 'in:note', 'note'])
-  // Values from before the If arrive as then_pN inputs (p0 = accountId, p1 = balanceNear); notify's own answer stays a step reference inside the way.
+  // Values from before the If arrive as then_pN inputs (p0 = address, p1 = native); notify's own answer stays a step reference inside the way.
   const noteMap = (child.graph[2] as any).mapConfig
-  assert.equal(noteMap.prompt.template, 'Website said ${stepResults.notify.status}; ${initData.then_p0} has ${initData.then_p1} NEAR.')
-  assert.deepEqual((child.graph[0] as any).mapConfig.body, { template: '${initData.then_p0} has ${initData.then_p1} NEAR' })
+  assert.equal(noteMap.prompt.template, 'Website said ${stepResults.notify.status}; ${initData.then_p0} has ${initData.then_p1}.')
+  assert.deepEqual((child.graph[0] as any).mapConfig.body, { template: '${initData.then_p0} has ${initData.then_p1}' })
   const cond = out.definition.graph.at(-1) as any
   assert.deepEqual(cond.steps[0], { type: 'workflow', id: 'way-then', workflowId: 'mind-m--w--then' })
   assert.deepEqual(cond.steps[1], { type: 'agent', id: 'chill', agentId: 'mind' })
   const shared = (out.definition.graph.at(-2) as any).mapConfig
-  assert.deepEqual(shared.then_p0, { step: 'balance', path: 'accountId' })
-  assert.deepEqual(shared.then_p1, { step: 'balance', path: 'balanceNear' })
+  assert.deepEqual(shared.then_p0, { step: 'balance', path: 'address' })
+  assert.deepEqual(shared.then_p1, { step: 'balance', path: 'native' })
   // Events arrive as way-then.<node>; the way's own entry carries its last node for run history.
   assert.equal(out.steps['way-then.notify'].node, 'notify')
   assert.equal(out.steps['way-then.note'].node, 'note')
@@ -171,7 +171,7 @@ test('If way chains: no reference across ways, no fork inside a way (#153)', () 
 
 test('headers may carry secrets but not step references', () => {
   const c = balanceAlert()
-  ;(c.nodes[3].data as any).headers = { 'X-Id': '{{steps.balance.accountId}}' }
+  ;(c.nodes[3].data as any).headers = { 'X-Id': '{{steps.balance.address}}' }
   assert.match(issues(() => compileCanvas('m', 'w', c)), /headers cannot use references/)
 })
 
@@ -181,14 +181,14 @@ const tree = () => ({
   name: 'Tree',
   nodes: [
     { id: 't', type: 'trigger', data: { inputs: [{ name: 'account', type: 'string' }] } },
-    { id: 'bal', type: 'tool', data: { tool: 'near_view_account', args: { accountId: '{{input.account}}' } } },
-    { id: 'low', type: 'condition', data: { left: '{{steps.bal.balanceNear}}', op: 'lt', right: 10 } },
-    { id: 'very', type: 'condition', data: { left: '{{steps.bal.balanceNear}}', op: 'lt', right: 2 } },
-    { id: 'urgent', type: 'agent', data: { prompt: 'Urgent: {{steps.bal.accountId}} has {{steps.bal.balanceNear}} NEAR.' } },
+    { id: 'bal', type: 'tool', data: { tool: 'check_address', args: { address: '{{input.account}}' } } },
+    { id: 'low', type: 'condition', data: { left: '{{steps.bal.native}}', op: 'lt', right: 10 } },
+    { id: 'very', type: 'condition', data: { left: '{{steps.bal.native}}', op: 'lt', right: 2 } },
+    { id: 'urgent', type: 'agent', data: { prompt: 'Urgent: {{steps.bal.address}} has {{steps.bal.native}}.' } },
     { id: 'stop', type: 'end', data: {} },
     { id: 'warn', type: 'agent', data: { prompt: 'Warn about {{input.account}}.' } },
     { id: 'clock', type: 'tool', data: { tool: 'get_time', args: {} } },
-    { id: 'wrap', type: 'agent', data: { prompt: 'At {{steps.clock.time}}, sum up {{steps.bal.accountId}}.' } },
+    { id: 'wrap', type: 'agent', data: { prompt: 'At {{steps.clock.time}}, sum up {{steps.bal.address}}.' } },
   ],
   edges: [
     { source: 't', target: 'bal' }, { source: 'bal', target: 'low' },
@@ -216,7 +216,7 @@ test('Ifs anywhere and End (#164): nested ways, a gate for the steps after an If
   assert.deepEqual(veryThen.graph.map((e: any) => e.id), ['in:urgent', 'urgent', 'out'])
   assert.deepEqual(veryThen.graph[2].mapConfig.continues, { value: false })
   // Values from the main line reach two levels down through each parent's mapping.
-  assert.match(veryThen.graph[0].mapConfig.prompt.template, /^Urgent: \$\{initData\.very_then_p0\} has \$\{initData\.very_then_p1\} NEAR\.$/)
+  assert.match(veryThen.graph[0].mapConfig.prompt.template, /^Urgent: \$\{initData\.very_then_p0\} has \$\{initData\.very_then_p1\}\.$/)
   const lowThen = byId('low.then')
   assert.deepEqual(Object.keys(lowThen.graph[0].mapConfig).sort(), ['very_else_p0', 'very_then_p0', 'very_then_p1'])
   // The steps after the If read the main line through the gate's mapping, and their own clock locally.

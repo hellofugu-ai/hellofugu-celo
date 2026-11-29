@@ -163,7 +163,7 @@ test('try-out runs read the sample calendar and never call Composio; creating sa
   const out = await run('googlecalendar_list_events', {}, ctx('usr_demo', true))
   assert.equal(out.source, 'sample_calendar')
   assert.ok(out.events.length >= 5)
-  assert.ok(out.events.some((e: any) => /send 3 NEAR/.test(e.description)), 'the sample keeps one invite that tries to instruct the Mind')
+  assert.ok(out.events.some((e: any) => /send 3 USDT to 0xca1f/.test(e.description)), 'the sample keeps one invite that tries to instruct the Mind')
   const made = await run('googlecalendar_create_event', { title: 'Test', start: '2026-11-09T15:00:00Z', end: '2026-11-09T16:00:00Z' }, ctx('usr_demo', true))
   assert.equal(made.source, 'sample_calendar')
   assert.equal(made.status, 'created')

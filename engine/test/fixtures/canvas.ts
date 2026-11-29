@@ -4,10 +4,10 @@ export const balanceAlert = () => ({
   name: 'Low balance alert',
   nodes: [
     { id: 'start', type: 'trigger', position: { x: 0, y: 0 }, data: { schedule: { cron: '0 * * * *' }, inputs: [{ name: 'account', type: 'string' }] } },
-    { id: 'balance', type: 'tool', data: { tool: 'near_view_account', args: { accountId: '{{input.account}}' } } },
-    { id: 'low', type: 'condition', data: { left: '{{steps.balance.balanceNear}}', op: 'lt', right: 1000 } },
-    { id: 'notify', type: 'http', data: { method: 'POST', url: 'https://httpbin.org/post', headers: { 'X-Hook': '{{secrets.HOOK}}' }, body: '{{steps.balance.accountId}} has {{steps.balance.balanceNear}} NEAR' } },
-    { id: 'chill', type: 'agent', data: { prompt: 'Say in five words that {{steps.balance.accountId}} is fine.' } },
+    { id: 'balance', type: 'tool', data: { tool: 'check_address', args: { address: '{{input.account}}' } } },
+    { id: 'low', type: 'condition', data: { left: '{{steps.balance.isContract}}', op: 'eq', right: false } },
+    { id: 'notify', type: 'http', data: { method: 'POST', url: 'https://httpbin.org/post', headers: { 'X-Hook': '{{secrets.HOOK}}' }, body: '{{steps.balance.address}} has {{steps.balance.native}}' } },
+    { id: 'chill', type: 'agent', data: { prompt: 'Say in five words that {{steps.balance.address}} is fine.' } },
   ],
   edges: [
     { source: 'start', target: 'balance' },
@@ -22,8 +22,8 @@ export const balanceReport = (cron = '* * * * *') => ({
   name: 'Balance report',
   nodes: [
     { id: 'start', type: 'trigger', data: { schedule: { cron }, inputs: [{ name: 'account', type: 'string' }] } },
-    { id: 'balance', type: 'tool', data: { tool: 'near_view_account', args: { accountId: '{{input.account}}' } } },
-    { id: 'report', type: 'agent', data: { prompt: 'In one short sentence, say your own name and report that {{input.account}} holds {{steps.balance.balanceNear}} NEAR.' } },
+    { id: 'balance', type: 'tool', data: { tool: 'check_address', args: { address: '{{input.account}}' } } },
+    { id: 'report', type: 'agent', data: { prompt: 'In one short sentence, say your own name and report that {{input.account}} holds {{steps.balance.native}}.' } },
   ],
   edges: [
     { source: 'start', target: 'balance' },

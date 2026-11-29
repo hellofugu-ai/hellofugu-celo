@@ -27,7 +27,8 @@ test('a validation error or a missing list is left alone or counted as 0', async
 // Every registry tool that returns a top-level array also returns `count`, so the Builder can offer it for each.
 const props = (schema: any): Record<string, any> => schema?.['~standard']?.jsonSchema?.output({ target: 'draft-07' })?.properties ?? {}
 // Not lists of results: one item's fields (mail_read), what a write sent or skipped, or money shares.
-const NOT_RESULT_LISTS = new Set(['split_amount', 'gmail_organize', 'googlecalendar_create_meeting', 'mail_send', 'mail_read', 'mail_send_to_owner', 'notion_update_row'])
+// get_balance, check_address and check_transfer describe one wallet or one transaction: their lists are its parts, not results.
+const NOT_RESULT_LISTS = new Set(['split_amount', 'get_balance', 'check_address', 'check_transfer', 'gmail_organize', 'googlecalendar_create_meeting', 'mail_send', 'mail_read', 'mail_send_to_owner', 'notion_update_row'])
 test('every list-returning tool declares count', () => {
   const missing = Object.entries(toolRegistry as Record<string, any>).filter(([name]) => !NOT_RESULT_LISTS.has(name)).flatMap(([name, t]) => {
     const p = props(t.outputSchema)

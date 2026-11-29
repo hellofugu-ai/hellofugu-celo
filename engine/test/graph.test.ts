@@ -8,7 +8,9 @@ test('regular tools map to tool nodes', () => {
 })
 
 test('wallet tools map to the Mind\'s wallet node', () => {
-  for (const tool of ['send_payment', 'get_balance', 'list_payments', 'buy_data', 'get_quotes', 'sell_offer', 'buy_from_mind']) assert.equal(nodeIdFor('m1', tool, {}), 'wallet:m1')
+  for (const tool of ['send_payment', 'get_balance', 'list_payments', 'check_transfer', 'market_hire', 'pay_x402', 'fx_quote', 'fx_swap', 'bridge_quote', 'bridge_send', 'topup_credits']) assert.equal(nodeIdFor('m1', tool, {}), 'wallet:m1')
+  // Read-only lookups of other addresses and the marketplace catalog are plain tools.
+  for (const tool of ['check_address', 'market_search', 'split_amount']) assert.equal(nodeIdFor('m1', tool, {}), `tool:${tool}`)
 })
 
 test('Gmail tools map to the gmail App node', () => {
@@ -26,7 +28,7 @@ test('skill tools without a name fall back to a tool node', () => {
 })
 
 test('a skill named by its internal path lights the same skill node (11 Nov)', () => {
-  assert.equal(nodeIdFor('m1', 'skill', { name: 'inline/best-price/SKILL.md' }), 'skill:best-price')
-  assert.equal(nodeIdFor('m1', 'skill', { name: 'best-price' }), 'skill:best-price')
+  assert.equal(nodeIdFor('m1', 'skill', { name: 'inline/fx-corridors/SKILL.md' }), 'skill:fx-corridors')
+  assert.equal(nodeIdFor('m1', 'skill', { name: 'fx-corridors' }), 'skill:fx-corridors')
   assert.equal(nodeIdFor('m1', 'skill_read', { skillName: 'inline/payments/SKILL.md' }), 'skill:payments')
 })

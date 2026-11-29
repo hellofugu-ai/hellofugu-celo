@@ -5,60 +5,73 @@ import { parseSkillMd, skillCatalog, skillCatalogSummaries, skillDetail, usableS
 import { needsApproval } from '../src/tools.ts'
 
 test('every SKILL.md in engine/skills parses and only uses registered tools', () => {
-  assert.deepEqual([...skillCatalog.keys()], ['agent-market', 'best-price', 'calendar-conflicts', 'confidential-reader', 'daily-planner', 'docs', 'email-address', 'email-triage', 'follow-ups', 'freeze-advisor', 'health-journal', 'hellofugu-guide', 'http-request', 'invoice', 'meeting-prep', 'mind-seller', 'morning-briefing', 'near-account', 'notion', 'outlook', 'paid-data', 'payments', 'phishing-detector', 'price-watch', 'recipient-guard', 'redact-before-send', 'revenue-split', 'sheets', 'slack', 'spending-audit', 'spending-tracker', 'split-bill', 'subscriptions', 'treasury-report', 'zoom'])
+  assert.deepEqual([...skillCatalog.keys()], ['address-check', 'agent-market', 'bridge', 'calendar-conflicts', 'confidential-reader', 'credits', 'daily-planner', 'docs', 'email-address', 'email-triage', 'follow-ups', 'fx-corridors', 'health-journal', 'hellofugu-guide', 'http-request', 'invoice', 'meeting-prep', 'morning-briefing', 'notion', 'outlook', 'paid-requests', 'payments', 'phishing-detector', 'recipient-guard', 'redact-before-send', 'revenue-split', 'session-advisor', 'sheets', 'slack', 'spending-audit', 'spending-tracker', 'split-bill', 'subscriptions', 'treasury-report', 'zoom'])
   assert.deepEqual(skillCatalog.get('daily-planner')?.tools, ['get_time', 'add_numbers', 'googlecalendar_list_events', 'googlecalendar_create_event', 'googlecalendar_create_meeting', 'googlecalendar_block_time', 'googlecalendar_find_free_time', 'googlecalendar_move_event'])
   assert.deepEqual(skillCatalog.get('daily-planner')?.connections, ['googlecalendar', 'googlemeet'])
   assert.equal(skillCatalog.get('payments')?.status, 'available')
-  assert.deepEqual(skillCatalog.get('payments')?.tools, ['send_payment', 'get_balance', 'list_payments', 'get_time', 'near_view_account', 'crosschain_quote'])
+  assert.deepEqual(skillCatalog.get('payments')?.tools, ['send_payment', 'get_balance', 'list_payments', 'get_time', 'check_address'])
   assert.equal(skillCatalog.get('email-triage')?.status, 'available')
   assert.deepEqual(skillCatalog.get('email-triage')?.tools, ['gmail_list_emails', 'gmail_read_email', 'gmail_create_draft', 'gmail_organize', 'get_time'])
   assert.equal(skillCatalog.get('daily-planner')?.skill.name, 'daily-planner')
 })
 
-test('commerce skills (#176, #179, #180, #181): buying and selling wait for approval, invoicing never pays', async () => {
-  const { needsApproval } = await import('../src/tools.ts')
-  assert.deepEqual(skillCatalog.get('best-price')?.tools, ['get_quotes', 'make_offer', 'buy_data', 'send_payment', 'list_payments', 'get_time'])
-  assert.deepEqual(skillCatalog.get('price-watch')?.tools, ['get_quotes', 'buy_data', 'send_payment', 'add_numbers', 'get_time'])
+test('no skill or reference speaks of NEAR wallets, OutLayer or a freeze any more (Celo port)', () => {
+  for (const [id, s] of skillCatalog) {
+    const text = `${s.description}\n${s.title ?? ''}\n${s.blurb ?? ''}\n${s.note ?? ''}\n${s.markdown}`
+    assert.ok(!/\.testnet\b|OutLayer|yocto|NearBlocks|policy_denied|wallet_frozen|Freeze wallet/i.test(text), `${id} still has NEAR wallet wording`)
+    assert.ok(!/[–—]/.test(text), `${id} has an em or en dash`)
+  }
+})
+
+test('money skills (Celo): every tool that moves money waits for approval, invoicing never pays', () => {
   const invoice = skillCatalog.get('invoice')!
-  assert.deepEqual(invoice.tools, ['mail_send', 'mail_list', 'mail_read', 'get_balance', 'near_check_transfer', 'get_time'])
+  assert.deepEqual(invoice.tools, ['mail_send', 'mail_list', 'mail_read', 'get_balance', 'check_transfer', 'get_time'])
   assert.ok(!invoice.tools.includes('send_payment'), 'an invoice never sends money')
-  assert.deepEqual(skillCatalog.get('mind-seller')?.tools, ['sell_offer', 'buy_from_mind', 'send_payment', 'get_balance', 'get_time'])
-  for (const id of ['best-price', 'price-watch', 'invoice', 'mind-seller']) {
+  assert.deepEqual(skillCatalog.get('agent-market')?.tools, ['market_search', 'market_hire'])
+  assert.deepEqual(skillCatalog.get('fx-corridors')?.tools, ['fx_quote', 'fx_swap', 'send_payment', 'get_balance', 'get_time'])
+  assert.deepEqual(skillCatalog.get('bridge')?.tools, ['bridge_quote', 'bridge_send', 'get_balance'])
+  assert.deepEqual(skillCatalog.get('credits')?.tools, ['topup_credits', 'get_balance'])
+  assert.deepEqual(skillCatalog.get('paid-requests')?.tools, ['pay_x402'])
+  assert.equal(skillCatalog.get('fx-corridors')?.title, 'Local currency payouts')
+  assert.equal(skillCatalog.get('credits')?.title, 'Credits')
+  const moving = ['send_payment', 'market_hire', 'pay_x402', 'fx_swap', 'bridge_send', 'topup_credits', 'mail_send']
+  for (const id of ['invoice', 'agent-market', 'fx-corridors', 'bridge', 'credits', 'paid-requests']) {
     const s = skillCatalog.get(id)!
     assert.equal(s.status, 'available')
     assert.ok(s.blurb && s.title, id)
-    // Every tool that moves money or sends mail is an approval tool.
-    for (const t of s.tools.filter((t) => ['send_payment', 'mail_send', 'sell_offer'].includes(t))) assert.equal(needsApproval(t), true, t)
-    assert.ok(!/intents/i.test(s.blurb ?? ''), 'never claims NEAR Intents')
+    for (const t of s.tools.filter((t) => moving.includes(t))) assert.equal(needsApproval(t), true, t)
   }
+  for (const t of ['market_search', 'fx_quote', 'bridge_quote', 'check_address', 'check_transfer']) assert.equal(needsApproval(t), false, `${t} pays nothing`)
 })
 
 test('shared references load into the skill for skill_read, once per file, reused by several skills', () => {
   const payments = skillCatalog.get('payments')!
-  const lookup = skillCatalog.get('near-account')!
-  assert.deepEqual(payments.references, ['near-recipients.md'])
-  const text = (payments.skill as unknown as { __referenceContents: Record<string, string> }).__referenceContents['near-recipients.md']
-  assert.match(text, /UNKNOWN_ACCOUNT/)
-  assert.equal((lookup.skill as unknown as { __referenceContents: Record<string, string> }).__referenceContents['near-recipients.md'], text)
+  const lookup = skillCatalog.get('address-check')!
+  assert.deepEqual(payments.references, ['celo-recipients.md'])
+  const text = (payments.skill as unknown as { __referenceContents: Record<string, string> }).__referenceContents['celo-recipients.md']
+  assert.match(text, /40 hex characters/)
+  assert.equal((lookup.skill as unknown as { __referenceContents: Record<string, string> }).__referenceContents['celo-recipients.md'], text)
   const md = (refs: string) => `---\nname: t\ndescription: d\nmetadata:\n  hellofugu:\n    tools: []\n    connections: []\n    status: available\n    references: ${refs}\n---\n# Body\n`
   assert.throws(() => parseSkillMd(md('[../secrets.md]'), 't', () => ''), /Invalid|regex|string/i)
   assert.throws(() => parseSkillMd(md('[missing.md]'), 't'), /ENOENT/)
 })
 
 test('wallet skills grant only the wallet tools they need; read-only ones can never pay (#177, #182, #184, #185, #189, #190)', () => {
-  assert.deepEqual(skillCatalog.get('recipient-guard')?.tools, ['near_view_account', 'list_payments', 'send_payment', 'get_balance', 'get_time'])
-  assert.deepEqual(skillCatalog.get('recipient-guard')?.references, ['near-recipients.md'])
-  assert.deepEqual(skillCatalog.get('split-bill')?.tools, ['add_numbers', 'split_amount', 'send_payment', 'near_view_account', 'list_payments', 'get_balance', 'get_time'])
-  assert.deepEqual(skillCatalog.get('revenue-split')?.tools, ['get_balance', 'send_payment', 'near_view_account', 'add_numbers', 'split_amount', 'list_payments', 'get_time'])
-  for (const id of ['freeze-advisor', 'treasury-report', 'spending-audit']) {
+  assert.deepEqual(skillCatalog.get('recipient-guard')?.tools, ['check_address', 'list_payments', 'send_payment', 'get_balance', 'get_time'])
+  assert.deepEqual(skillCatalog.get('recipient-guard')?.references, ['celo-recipients.md'])
+  assert.deepEqual(skillCatalog.get('split-bill')?.tools, ['add_numbers', 'split_amount', 'send_payment', 'check_address', 'list_payments', 'get_balance', 'get_time'])
+  assert.deepEqual(skillCatalog.get('revenue-split')?.tools, ['get_balance', 'send_payment', 'check_address', 'add_numbers', 'split_amount', 'list_payments', 'get_time'])
+  assert.deepEqual(skillCatalog.get('address-check')?.tools, ['check_address', 'check_transfer', 'get_time'])
+  for (const id of ['session-advisor', 'treasury-report', 'spending-audit']) {
     const s = skillCatalog.get(id)!
     assert.ok(!s.tools.includes('send_payment'), `${id} never pays`)
     assert.ok(s.tools.includes('list_payments') && s.tools.includes('get_balance'), id)
   }
-  for (const id of ['recipient-guard', 'freeze-advisor', 'split-bill', 'revenue-split', 'treasury-report', 'spending-audit']) {
+  assert.equal(skillCatalog.get('session-advisor')?.title, 'Wallet session advisor')
+  for (const id of ['recipient-guard', 'session-advisor', 'split-bill', 'revenue-split', 'treasury-report', 'spending-audit']) {
     const s = skillCatalog.get(id)!
     assert.equal(s.status, 'available')
-    assert.deepEqual(s.connections, ['near-wallet'])
+    assert.deepEqual(s.connections, ['wallet'])
     assert.ok(s.title && s.blurb, `${id} has a title and a blurb for the Skills screen`)
   }
 })
@@ -76,7 +89,7 @@ test('blocked and unknown skills are never usable', () => {
 test('the catalog lists every skill an owner can equip, including ones no template starts with; not the built-in guide (#114)', () => {
   const all = skillCatalogSummaries()
   assert.deepEqual(all.map((s) => s.skillId), [...skillCatalog.keys()].filter((id) => id !== 'hellofugu-guide'))
-  assert.deepEqual(all.find((s) => s.skillId === 'near-account')?.tools, ['near_view_account'])
+  assert.deepEqual(all.find((s) => s.skillId === 'address-check')?.tools, ['check_address', 'check_transfer', 'get_time'])
   assert.deepEqual(all.find((s) => s.skillId === 'http-request')?.tools, ['http_request'])
   const email = all.find((s) => s.skillId === 'email-triage')!
   assert.equal(email.status, 'available')
@@ -88,17 +101,17 @@ test('catalog items carry the title and blurb people see, plus every field they 
     assert.ok(s.title && s.blurb, `${s.skillId} has a title and a blurb`)
     assert.ok(s.description && s.status && Array.isArray(s.connections) && Array.isArray(s.tools), `${s.skillId} keeps its old fields`)
   }
-  assert.deepEqual(skillCatalogSummaries().find((s) => s.skillId === 'near-account'), {
-    skillId: 'near-account', description: skillCatalog.get('near-account')!.description, status: 'available', connections: [],
-    title: 'NEAR account lookup', blurb: 'looks up NEAR testnet accounts, cannot spend', tools: ['near_view_account'],
+  assert.deepEqual(skillCatalogSummaries().find((s) => s.skillId === 'address-check'), {
+    skillId: 'address-check', description: skillCatalog.get('address-check')!.description, status: 'available', connections: [],
+    title: 'Address check', blurb: 'looks up a 0x address or a transaction on Celo; it only reads and cannot spend', tools: ['check_address', 'check_transfer', 'get_time'],
   })
 })
 
 test('a skill detail is its SKILL.md body without the frontmatter; unknown and built-in skills have none (#220)', () => {
-  const d = skillDetail('near-account')!
+  const d = skillDetail('address-check')!
   assert.deepEqual(Object.keys(d), ['skillId', 'title', 'blurb', 'status', 'connections', 'tools', 'markdown'])
-  assert.deepEqual([d.title, d.status, d.tools], ['NEAR account lookup', 'available', ['near_view_account']])
-  assert.match(d.markdown, /^# NEAR account\n/)
+  assert.deepEqual([d.title, d.status, d.tools], ['Address check', 'available', ['check_address', 'check_transfer', 'get_time']])
+  assert.match(d.markdown, /^# Address check\n/)
   for (const s of skillCatalogSummaries()) {
     const markdown = skillDetail(s.skillId)!.markdown
     assert.ok(markdown.length > 0 && !markdown.startsWith('---') && !/^metadata:|^\s+hellofugu:/m.test(markdown), `${s.skillId} has no frontmatter`)
