@@ -1,118 +1,92 @@
 # CLAUDE.md — HelloFugu (repo root)
 
-Guidance for AI coding agents (Claude Code, Codex, Cursor, …) working in this repo. Each folder has its own `CLAUDE.md` with folder-specific rules; read the one for the folder you are changing before you start.
+Guidance for AI coding agents (Claude Code, Codex, Cursor, …) working in this repo. **Every folder has its own `CLAUDE.md`; read the one for the folder you are changing before you start.**
 
-## Keep these files current
+## Keep these files current (required)
 
-**When you change how a folder works (setup, commands, structure, env vars, conventions, a decision), update that folder's `CLAUDE.md` in the same PR.** Update this root file when the change affects the whole repo. A PR that changes behaviour but leaves the relevant `CLAUDE.md` stale is not done.
-
-## Required skills (check first, every session)
-
-Before writing code or answering NEAR/Mastra questions, check that these skills are available to you:
-
-- the 8 NEAR skills from `near/agent-skills`: `near-ai-cloud`, `near-api-js`, `near-kit`, `near-dapp`, `near-intents`, `near-smart-contracts`, `near-contract-audit`, `near-cli-rs`;
-- `near-intents-agent-api` (Claude Code plugin from `NEAR-Intents-Agent-API/skills`);
-- `mastra` (from `mastra-ai/skills`).
-
-If any are missing, **stop and tell the user to install them before continuing**, pointing to issue #23 with these commands:
-
-```sh
-npx skills add near/agent-skills -g -a claude-code -s '*' -y
-npx skills add mastra-ai/skills -g -a claude-code -s mastra -y
-```
-```text
-/plugin marketplace add NEAR-Intents-Agent-API/skills
-/plugin install near-intents-agent-api@near-intents-agent-api
-```
-
-`.claude/settings.json` already registers the NEAR Intents marketplace and enables the plugin for anyone who trusts this folder, so in Claude Code the plugin may only need `/reload-plugins`. The `npx skills` commands are still required.
-
-When they are installed, use the relevant skill for every NEAR or Mastra task instead of relying on memory.
+**Every folder listed under Layout has a `CLAUDE.md`, and it must describe the folder as it is.** When you change how a folder works (setup, commands, structure, env vars, contracts, routes, conventions, a decision), update that folder's `CLAUDE.md` in the same commit or PR. Update this root file when the change affects the whole repo. A change that leaves a `CLAUDE.md` stale is not done. A new top-level folder gets its own `CLAUDE.md` when it is created.
 
 ## What this is
 
-HelloFugu is an AI agent persona platform on NEAR, built for NEAR HACKATHON (1–14 Nov 2026, deadline 14 Nov 23:59 UTC). Users pick a "Mind" template (General Assistant, Payments Mind, Email Manager), and each Mind has a persona, memory, equippable skills, and a NEAR wallet whose spending limits are enforced outside the AI's reach.
+HelloFugu is an AI agent ("Mind") platform built for Loops House **Agents Open for Business** (Celo; submissions close **Mon 7 Dec 2026, 09:00 GMT**; scored on Celo mainnet). A Mind has a persona, memory and skills; its model runs on **NEAR AI Cloud private TEE** models (every reply verifiable). Money is on **Celo**:
 
-- Research and decisions: issues #3 (plan) and #4 (decisions). `research.md` is the team's internal draft (Indonesian): gitignored, kept locally, never committed.
-- Language: everything written to GitHub and to the repo (code, comments, docs, issues, PRs, commits) is in **English**. `research.md` (local only) stays in Indonesian.
+- **Sign in** with an EVM wallet (SIWE).
+- **Pay as you go** (the OpenRouter model): owners top up prepaid credits with USD₮/USDC in the `Credits` contract; each reply is charged on chain at NEAR AI's per-model token price plus a markup (`apps/be/src/credits.ts`).
+- **Mind wallet** = the owner's **Altana** smart agentic wallet (non-custodial, the owner's passkey is the admin); the Mind acts through a session key with on-chain daily spend caps, a contract allowlist and an expiry, revocable in one transaction.
+- **Identity per Mind**: ERC-8004 agent id (held by that wallet) and Self Agent ID (linked to the owner's passport proof, held by the owner).
+- **Agent tools**: stablecoin payments, Textile FX (USD₮ ↔ cNGN/IDRX/wFIAT), LI.FI bridge, the buy agent marketplace (x402), credit top-ups. Every money move waits for the owner's approval.
+- **Attribution**: every transaction the product sends carries the hackathon's ERC-8021 tag `celo_3c136e002892` (public; also in `.env` as `ATTRIBUTION_TAG` / `ATTRIBUTION_DATA_SUFFIX`).
+
+Tracks targeted: Stablecoin Corridors (Textile FX), Altana Smart Agentic Wallets, Self Agent ID (a project can win in up to two). The hackathon skill is installed per developer with `npx loopshouse add agents-open-for-business`; the Loops CLI is `loops` (`loops project get --event agents-open-for-business`).
 
 ## Layout
 
-| Folder | What | Owner |
+| Folder | What |
+|---|---|
+| `chains/` | **One per-network config** (`chains.json`: RPC, explorer, stablecoins, Altana, ERC-8004, Self, x402, Textile, bridge, marketplace) and our ABIs. Multichain = add an entry. |
+| `sc/` | Solidity contracts (Foundry, OpenZeppelin 5.7 upgradeable, UUPS): `MindRegistry`, `Credits`. Deploy records in `sc/deployments/`. |
+| `engine/` | AI engine: Mastra + NEAR AI Cloud; Celo tools in `src/celo.ts`. |
+| `apps/be` | Backend API: Postgres + pgvector, SIWE, runs/SSE, credits billing, Altana wallet sessions, x402/Textile/LI.FI routes, identities, Composio, AgentMail, Telegram. |
+| `apps/fe` | Web app: Next.js, wagmi + viem, Altana passkey wallet, Credits and Wallet screens. |
+| `apps/landing` | Landing page. |
+| `apps/status` | Status page (reads `GET /v1/status`). |
+| `apps/trust` | Trust Center: each safety claim linked to its proof. |
+| `apps/docs` | Mintlify docs site. |
+| `docs/` | Shared technical docs: `api-contract.md`, `openapi.json`, `security/`. |
+| `design/` | Design tokens, screens, Mind characters. |
+| `deploy/` | Hosted demo scripts and systemd units. |
+
+## Deployed (Celo Sepolia, 11142220; source verified on Celoscan)
+
+| Contract | Proxy | Notes |
 |---|---|---|
-| `apps/fe` | Web app (Next.js App Router, NEAR Connect) | Ancung |
-| `apps/landing` | Landing page | Nabil |
-| `apps/status` | Status page, status.hellofugu.xyz (Vercel): whether HelloFugu and the services it runs on answer, read from the backend's `GET /v1/status` | Axel |
-| `apps/be` | Backend API, Postgres + pgvector, NEP-413 login, OutLayer + Composio | James |
-| `engine` | AI engine (Mastra + NEAR AI Cloud) | Axel |
-| `sc` | Mind registry contract (Rust `near-sdk`) | Axel |
-| `apps/docs` | Docs site, docs.hellofugu.xyz: a Mintlify project deployed from `main` (Endpoints tab from `docs/openapi.json`; llms.txt, Markdown, skill.md and MCP from Mintlify) | Axel |
-| `apps/trust` | Trust Center, trust.hellofugu.xyz (Vercel): what protects users' data and funds, each claim linked to its proof | Axel |
-| `docs` | Shared technical docs, incl. `api-contract.md`, and `security/` (threat model, Sigma rules, Nuclei templates and the 14 Nov attack test; see its README before running anything against the hosted demo) | James + Axel |
-| `design` | Design tokens, screens, Mind characters (`hellofugu.pen`, pen.dev) | Nabil |
-| `deploy` | Hosted demo: systemd units + `deploy.sh` for one Proxmox LXC, and the automatic deploy after a merge (`deploy/autodeploy/`) (#22) | James |
+| MindRegistry v0.1.0 | `0x56979C925faA2b84637f2991c31fD6B1b33624b0` | |
+| Credits v0.1.0 | `0xf93eDd26E4F8065F3B1D99785b1DFcc82faa0810` | biller `0x5fe6Bac0232EC3307F0EE5876840e81334039bd2`, tokens USD₮ + USDC, $20/day default cap, $2 max per charge |
 
-## Decided stack (see #4)
+Admin/deployer `0x56A2950ddE6B1040d1DCC4b4C4Fc314Bd56eFB0E` (key only in `sc/.env`). **Celo mainnet: not deployed.** Details in `sc/README.md` and `sc/deployments/11142220.json`.
 
-- Network: **testnet only**. NEAR Intents / 1Click has no testnet and was down on 2 Nov; do not build core features on it.
-- Wallet: **OutLayer** on testnet (per-skill sub-wallets, per-transaction policy, multisig, freeze). Policy is **stored on-chain and enforced in a TEE before signing**; never claim "rejected on-chain" or show a tx link for a rejected transfer.
-- User/owner wallet: **Meteor Wallet** (testnet) is the team's primary wallet. Every flow is tested with it and it is shown first in NEAR Connect; other NEAR Connect wallets stay available. Meteor signs login (NEP-413), policy changes, approvals and freeze; OutLayer is the Mind's own wallet.
-- LLM: NEAR AI Cloud through Mastra; tool calling is proven (#5). Build chat models with `@ai-sdk/openai-compatible` + `includeUsage: true` so streaming reports token usage (details in `engine/CLAUDE.md`). Only verifiable (Confidential / 3P TEE) models get a badge, at the level the NEAR AI SDK proves: `model_tee` or `gateway_tee` (streaming); Incognito models never (#19).
+Proven live on Celo Sepolia (29 Nov 2026): a reply from `z-ai/glm-5.3-flash` (TEE verified) charged on chain (tx `0x0abb9778…142c`, tagged); an Altana session granted, a credits top-up sent by the agent through it (tx `0x62db89ce…b75b`, tagged `altana,hellofugu,celo_3c136e002892`), a transfer over its cap refused; an x402 purchase from the buy marketplace paid from the Altana wallet (settlement `0xd3cd6dc3…a7e6`). Scripts: `apps/be/scripts/e2e-credits.ts`, `apps/be/spikes/02-altana/`.
+
+## Stack decisions
+
+- Network: Celo Sepolia for testing, Celo mainnet for the hackathon score. All chain data comes from `chains/chains.json`; `CHAIN` selects it (`celo-sepolia` default).
+- Contracts: always upgradeable (UUPS, ERC-7201 storage), deployed and upgraded only through the OpenZeppelin Upgrades scripts, always verified.
+- LLM: NEAR AI Cloud through Mastra (`@ai-sdk/openai-compatible` + `includeUsage: true`); only verifiable models get the TEE badge (`engine/CLAUDE.md`).
+- Wallets: owner signs in with any injected EVM wallet; the Mind's wallet is Altana (`@altananetwork/sdk` 1.2.0). Session relay fees are paid in a dollar stablecoin (`feeToken`). x402 payments are signed in the seller's protocol version (buy's gateway accepts v1 from Altana, not v2).
+- Packages pinned; do not upgrade during the hackathon.
 
 ## Package manager
 
-**Bun** for every JS/TS folder (`bun install`, `bun run <script>`, `bun.lock` committed, no `package-lock.json`). Runtimes are chosen per folder: the engine runs on Node (see `engine/CLAUDE.md`). Global setup commands such as `npx skills add …` stay as written.
+**Bun** for every JS/TS folder (`bun install`, `bun run <script>`, `bun.lock` committed, no `package-lock.json`). The engine and backend run on Node ≥ 24.22.1 (`node --import tsx`).
 
-## CI (GitHub Actions)
+## Local run
 
-Each folder has its own workflow in `.github/workflows/`. It runs on pull requests that touch that folder and on pushes to `main`. None of them need secrets.
-
-| Workflow | Folder | Runs |
-|---|---|---|
-| `be` | `apps/be` | typecheck, unit + integration tests against Postgres + pgvector (fake engine) |
-| `engine` | `engine` | typecheck, `test:unit` (the NEAR AI integration tests stay local) |
-| `fe` | `apps/fe` | lint, typecheck, `next build` |
-| `sc` | `sc` | unit tests, sandbox tests (incl. upgrades from the fixtures), clippy |
-| `landing` | `apps/landing` | typecheck, `next build` |
-| `docs` | `apps/docs` (and `docs/openapi.json`) | Mintlify `validate`, `broken-links --check-anchors` |
-| `trust` | `apps/trust` | typecheck, unit tests, `next build` |
-| `status` | `apps/status` | typecheck, unit tests, `next build` |
-
-CI does not replace the local integration and load tests required by the rules below. Nothing deploys from CI itself. A merged `main` is deployed to the hosted demo after its CI passes, by a poller on James's always-on LAN machine that comments the result on the merged PR (rule 3, `deploy/README.md`).
-
-## Local machines
-
-The team uses macOS with **OrbStack** as the Docker runtime. Keep local services light: `docker-compose.yml` caps Postgres at 1 CPU / 512 MB, run tests sequentially, keep load tests short, and `docker compose stop` when you are done.
-
-## Deployed on testnet
-
-| What | Account | Env |
-|---|---|---|
-| Mind registry contract (`sc/`), v0.3.0 | `hellofugu-registry.testnet` | `REGISTRY_CONTRACT_ID`, `NEAR_NETWORK=testnet` |
-| Swarm auction contract (`sc/swarm`), v0.1.0, source verified | `auction.hellofugu-swarm.testnet`; agents are sub-accounts of `hellofugu-swarm.testnet` (`coordinator`, `buyer-1..3`, `seller-1..2`), keys in Axel's keychain | none (no app reads it yet) |
-| Demo Mind wallet (OutLayer, policy v2), owner `lin1er.testnet` | `83e05486fc84f7150a70fe44bdfc0692c19182cdd72af7721c9a8a2a511e98bd`; sub-wallet `skill-payments` `bcd8cdbd8b4038c12ab9076188d01f9e5238ff397c3c6097cec1488c6b16588b`. Replaced `0fdc9294…` on 8 Nov (its key was exposed; #70) | `OUTLAYER_API_KEY`, `OUTLAYER_SUB_SKILL_PAYMENTS` (James's `apps/be/.env`, never committed); hosted demo: `DEMO_OUTLAYER_API_KEY` |
-| Try-out email inbox (AgentMail, Free plan, lexirieru's organization; not on chain) (#96) | `hellofugu-demo@agentmail.to` (AgentMail `client_id` `hellofugu-demo`), created 9 Nov | `AGENTMAIL_API_KEY` (Axel's local `apps/be/.env`, never committed), `DEMO_AGENTMAIL_INBOX`; not on the hosted demo yet |
-
-Keep this table and each folder's `.env.example` in sync when something is (re)deployed.
+```sh
+docker compose -p hellofugu up -d postgres     # pgvector on :55432
+(cd engine && bun run dev)                      # :4100
+(cd apps/be && bun run dev)                     # :4000, migrations at start
+(cd apps/fe && bun run dev)                     # :3000
+```
+Keep services light (OrbStack on macOS): run tests sequentially, keep load tests short, `docker compose stop` when done.
 
 ## Rules (non-negotiable)
 
-1. **Use data, not assumptions.** Claims like "safe", "done", or "X causes Y" must be backed by something seen in this session (test output, logs, responses, diffs). Otherwise write "not proven yet". Do not act on an unproven cause.
-2. **Integration + load tests locally before every push/merge**, reported in the PR. Tests that cannot run are reported as not run, with the reason.
-3. **No push to `main`, merge, PR, or submission without Axel's approval — every time.** Approval for one action does not cover the next. **Approving a merge to `main` also approves deploying that `main` to the hosted testnet demo** (decided 9 Nov, #22): it deploys after the merge without asking again (see `deploy/README.md`). Still a separate approval each time: deploying anything other than `main`, changing `be.env` or other secrets on the box, a manual rollback, redeploying a contract, and anything on mainnet.
-4. **Secrets only in `.env`** (gitignored). Each folder has a `.env.example` with names only. Never paste secrets into code, issues, PRs, logs, or prompts.
-5. **Verify NEAR facts before relying on them.** Use the official NEAR agent skills (`npx skills add near/agent-skills`) and live docs (docs.near.org, docs.near.ai, docs.near-intents.org). If a skill and the live docs disagree, follow the docs. Pin package versions; do not upgrade during the hackathon.
-6. **Read websites properly.** Do not conclude a site is empty from a plain fetch (many are JS-rendered); use `curl -s "https://r.jina.ai/<url>"`, the site's `llms.txt`/`.md` pages, or a browser.
+1. **Use data, not assumptions.** "Safe", "done", "X causes Y" need evidence seen in this session (tests, logs, receipts, diffs); otherwise write "not proven yet". Read websites properly (`curl -s "https://r.jina.ai/<url>"`, `llms.txt`, a browser), never conclude a page is empty from one fetch.
+2. **Integration and load tests locally before every push/merge**, reported. Tests that cannot run are reported as not run, with the reason.
+3. **No push to `main`, merge, PR, deploy, mainnet transaction or submission without Axel's approval, every time.** Approval for one action does not cover the next. Testnet deploys of contracts also need his go-ahead.
+4. **Secrets only in `.env`** (gitignored; each folder has `.env.example` with names only). Never print, log, commit or paste keys. The attribution tag is public and may appear in code and docs.
+5. **Every mainnet transaction the product sends carries the ERC-8021 tag** (`walletFor` in `apps/be/src/chain.ts`, `appCode` for Altana, `dataSuffix` in the FE). Untagged mainnet transactions can never be credited.
+6. **Never write the word "hellonear"** anywhere (code, docs, commits). This project started from an earlier codebase; it is HelloFugu now.
+7. Everything written to GitHub and the repo (code, comments, docs, commits) is in **English**.
 
 ## Commits
 
-- **Small commits, one logical step each** (e.g. refactor, then feature, then tests, then docs), so humans and AI agents can follow the history and review or revert one step at a time. Each commit must build and pass its tests.
-- Conventional prefixes: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, with a scope (`feat(engine): …`, `test(sc): …`).
-- The body says why, and which tests ran with their results.
+- **Small commits, one logical step each**, so humans and agents can follow, review or revert one step at a time. Each commit should build and pass its tests.
+- Conventional prefixes with a scope: `feat(be): …`, `fix(engine): …`, `test(fe): …`, `docs(sc): …`, `chore(chains): …`. The body says why, and which tests ran with their results.
+- Several agents may share one checkout: commit with explicit paths (`git commit -m "…" -- <paths>`), never a bare `git commit` that sweeps someone else's staged files.
 
-## Hackathon submission rules (summary; re-read https://nearhackathon.com/HACKATHON.md before submitting)
+## Hackathon submission (re-read the skill before submitting)
 
-- Repo must be public before 14 Nov 23:59 UTC. One submission per project, not editable.
-- X post tags **@NEARProtocol** and **#NEARHackathon**; a video is required if the demo only runs locally.
-- The root `README.md` must be machine-readable for AI judges: what it is, the problem, and "do X, see Y" steps. No marketing.
-- A human builds and approves the submission payload; agents never invent names, accounts, or emails.
+- Required on the Loops entry: agent wallet, ERC-8004 agent id (registered from the agent wallet on mainnet `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`), attribution tag, payout wallet, named user, team contacts, X handles; Self Agent ID and x402 PayTo recommended.
+- The root `README.md` must let a judge reproduce the core flow ("do X, see Y"), with no marketing.
+- A human builds and approves the submission payload (`loops project create/update` without `--confirm` first); agents never invent names, accounts or emails.
