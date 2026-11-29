@@ -51,7 +51,7 @@ async function user() {
   await query(`insert into runs (id, mind_id, status) values ($1, $2, 'finished')`, [runId, mindId])
   for (let i = 0; i < PAYMENTS_PER_MIND; i++) {
     const pay = newId('pay')
-    await query(`insert into wallet_payments (id, mind_id, to_account, token, amount_units, chain_id, status, tx_hash, message) values ($1, $2, $3, 'USDT', $4, 11142220, $5, $6, $7)`,
+    await query(`insert into agent_payments (id, mind_id, to_account, token, amount_units, chain_id, status, tx_hash, message) values ($1, $2, $3, 'USDT', $4, 11142220, $5, $6, $7)`,
       [pay, mindId, randomAddress().toLowerCase(), (10_000 * (i + 1)).toString(), i % 5 ? 'sent' : 'limit_exceeded', i % 5 ? `0x${randomBytes(32).toString('hex')}` : null, i % 5 ? null : 'spend limit, "over" the cap, refused'])
     const call = `c${i}`
     const seq = i * 2
@@ -117,7 +117,7 @@ let wrongBalances = 0
 let wrongRows = 0
 for (const u of users) {
   if (fakeWallet.balanceOf(u.address, 'USDT') !== units('1000000') - u.sentUnits) wrongBalances++
-  const [{ n }] = await query<{ n: number }>('select count(*)::int as n from wallet_payments where mind_id = $1', [u.mindId])
+  const [{ n }] = await query<{ n: number }>('select count(*)::int as n from agent_payments where mind_id = $1', [u.mindId])
   if (n !== u.stored) wrongRows++
 }
 console.log(`VUs: ${VUS}, ${seconds.toFixed(1)} s; errors: ${errors}; wallets with a wrong balance: ${wrongBalances}; Minds with a wrong number of stored payments: ${wrongRows}`)

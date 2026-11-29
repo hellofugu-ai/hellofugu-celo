@@ -89,7 +89,7 @@ async function x402Fetch(ctx: Ctx, req: IncomingMessage): Promise<Out> {
 
   const session = await sessionOf(ctx.mindId)
   const id = newId('pay')
-  await query('insert into wallet_payments (id, mind_id, to_account, token, amount_units, chain_id, status, message) values ($1, $2, $3, $4, $5, $6, $7, $8)',
+  await query('insert into agent_payments (id, mind_id, to_account, token, amount_units, chain_id, status, message) values ($1, $2, $3, $4, $5, $6, $7, $8)',
     [id, ctx.mindId, (cheapest.r.payTo ?? '').toLowerCase(), cheapest.t!.symbol, cheapest.units.toString(), chain.chainId, 'pending', `x402: ${url.host}${url.pathname}`.slice(0, 500)])
   let paid: Response
   try {
@@ -99,14 +99,14 @@ async function x402Fetch(ctx: Ctx, req: IncomingMessage): Promise<Out> {
     paid = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(150_000) })
   } catch (e) {
     const message = (e as Error).message.split('\n')[0].slice(0, 300)
-    await query(`update wallet_payments set status = 'failed', message = $2, updated_at = now() where id = $1`, [id, message])
+    await query(`update agent_payments set status = 'failed', message = $2, updated_at = now() where id = $1`, [id, message])
     return { status: 200, body: { paid: false, status: 402, reason: 'payment_failed', message, price, paymentId: id } }
   }
   const receipt = paid.headers.get('payment-response') ?? paid.headers.get('x-payment-response')
   let txHash: string | undefined
   try { txHash = receipt ? JSON.parse(Buffer.from(receipt, 'base64').toString('utf8')).transaction : undefined } catch { /* no receipt */ }
   const ok = paid.status >= 200 && paid.status < 300
-  await query('update wallet_payments set status = $2, tx_hash = $3, updated_at = now() where id = $1', [id, ok ? 'sent' : 'failed', txHash ?? null])
+  await query('update agent_payments set status = $2, tx_hash = $3, updated_at = now() where id = $1', [id, ok ? 'sent' : 'failed', txHash ?? null])
   return { status: 200, body: { paid: ok, status: paid.status, price, paymentId: id, ...(txHash ? { txHash, explorer: explorerTx(txHash) } : {}), contentType: paid.headers.get('content-type'), body: (await paid.text()).slice(0, 20_000) } }
 }
 

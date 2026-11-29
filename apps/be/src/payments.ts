@@ -1,7 +1,7 @@
 // Payment tools' backend (#42, option B). The engine calls these internal routes with a wallet token
 // (src/walletToken.ts) and the engine key; the session key never leaves the backend. A payment is an ERC-20 transfer of
 // one of the chain's stablecoins, sent from the owner's Altana wallet with the Mind's session key, so the session's
-// on-chain spend cap and allowlist are the hard stop. Every attempt is stored as a receipt in wallet_payments,
+// on-chain spend cap and allowlist are the hard stop. Every attempt is stored as a receipt in agent_payments,
 // including refusals.
 import { encodeFunctionData, erc20Abi, getAddress, isAddress, type Address } from 'viem'
 import { z } from 'zod'
@@ -24,7 +24,7 @@ export type PaymentStatus = 'pending' | 'sent' | 'failed' | 'limit_exceeded' | '
 export type PaymentResult = { paymentId: string; status: PaymentStatus; to: string; amount: string; token: string; txHash?: string; explorer?: string; message?: string }
 
 async function finish(id: string, status: PaymentStatus, fields: { txHash?: string; message?: string }) {
-  await query('update wallet_payments set status = $2, tx_hash = $3, message = $4, updated_at = now() where id = $1',
+  await query('update agent_payments set status = $2, tx_hash = $3, message = $4, updated_at = now() where id = $1',
     [id, status, fields.txHash ?? null, fields.message?.slice(0, 500) ?? null])
 }
 
@@ -50,10 +50,10 @@ export async function sendPayment(mindId: string, body: z.infer<typeof sendPayme
     if (opts.cap) {
       await client.query('select pg_advisory_xact_lock(4100002, hashtext($1))', [opts.cap.userId])
       const { rows: [{ n }] } = await client.query(
-        `select count(*)::int as n from wallet_payments p join minds m on m.id = p.mind_id where m.user_id = $1 and p.status in ('sent', 'pending')`, [opts.cap.userId])
+        `select count(*)::int as n from agent_payments p join minds m on m.id = p.mind_id where m.user_id = $1 and p.status in ('sent', 'pending')`, [opts.cap.userId])
       if (n >= opts.cap.max) refused = opts.cap.message
     }
-    await client.query('insert into wallet_payments (id, mind_id, to_account, token, amount_units, chain_id, status, message) values ($1, $2, $3, $4, $5, $6, $7, $8)',
+    await client.query('insert into agent_payments (id, mind_id, to_account, token, amount_units, chain_id, status, message) values ($1, $2, $3, $4, $5, $6, $7, $8)',
       [id, mindId, body.to.toLowerCase(), t.symbol, units.toString(), chain.chainId, refused ? 'failed' : 'pending', refused])
     await client.query('commit')
   } catch (e) {
@@ -87,7 +87,7 @@ export async function walletBalance(mindId: string) {
 
 export async function listPayments(mindId: string, limit = 20) {
   const rows = await query<{ id: string; to_account: string; token: string; amount_units: string; status: PaymentStatus; tx_hash: string | null; message: string | null; created_at: Date }>(
-    'select id, to_account, token, amount_units, status, tx_hash, message, created_at from wallet_payments where mind_id = $1 and token is not null order by created_at desc limit $2', [mindId, limit])
+    'select id, to_account, token, amount_units, status, tx_hash, message, created_at from agent_payments where mind_id = $1 order by created_at desc limit $2', [mindId, limit])
   return rows.map((p) => {
     const decimals = stablecoin(p.token)?.decimals ?? 6
     return {
@@ -128,9 +128,9 @@ export async function paymentRows(mindId: string, limit = 10_000): Promise<Payme
      )
      select p.id, p.created_at, p.status, p.token, p.amount_units, p.to_account, p.tx_hash, p.message,
        case when ap.by_rule then 'your rule' when ap.by_owner then 'owner' end as approved_by
-     from wallet_payments p
+     from agent_payments p
      left join approvals ap on ap.payment_id = p.id
-     where p.mind_id = $1 and p.token is not null order by p.created_at desc limit $2`, [mindId, limit])
+     where p.mind_id = $1 order by p.created_at desc limit $2`, [mindId, limit])
   return rows.map((p) => ({
     at: p.created_at,
     status: CSV_STATUS[p.status] ?? p.status,

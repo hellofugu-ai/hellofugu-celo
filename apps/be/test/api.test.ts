@@ -1095,7 +1095,7 @@ describe('payment tools through the backend (#42, option B)', () => {
     const pay = async (to: string, amount: string, tokenSymbol = 'USDT') => (await (await engineCall('POST', '/internal/v1/wallet/send_payment', token, { to, amount, token: tokenSymbol })).json())
     const sent = await pay(randomAddress(), '0.001')
     // A note that looks like a formula and needs escaping.
-    await query('update wallet_payments set message = $1 where id = $2', ['=1+1 <tag> & "q"', sent.paymentId])
+    await query('update agent_payments set message = $1 where id = $2', ['=1+1 <tag> & "q"', sent.paymentId])
     const refused = await pay(randomAddress(), '0.003', 'USDC')
     assert.equal(refused.status, 'not_allowed')
 
@@ -1297,7 +1297,7 @@ describe('judge try-out mode (#43)', () => {
     const { issueWalletToken } = await import('../src/walletToken.ts')
     const res = await fetch(`${base}/internal/v1/wallet/send_payment`, { method: 'POST', headers: { 'x-engine-key': ENGINE_KEY, 'x-wallet-token': issueWalletToken(d.user.id, mindId), 'content-type': 'application/json' }, body: JSON.stringify({ to: randomAddress(), amount: '0.01' }) })
     assert.deepEqual([res.status, (await res.json()).error], [404, 'no_wallet'])
-    assert.equal((await query('select 1 from wallet_payments where mind_id = $1', [mindId])).length, 0)
+    assert.equal((await query('select 1 from agent_payments where mind_id = $1', [mindId])).length, 0)
   })
 
   test('hourly windows forget visitors after an hour', async () => {
@@ -1811,7 +1811,7 @@ describe('chat threads (#54)', () => {
     await a.call('PATCH', `/v1/minds/${mindId}/threads/${gone}`, { title: 'Old' }, origin)
     const runIds = (await query<{ id: string }>('select id from runs where thread_id = $1', [gone])).map((r) => r.id)
     const payment = `pay_${randomBytes(4).toString('hex')}`
-    await query(`insert into wallet_payments (id, mind_id, to_account, token, amount_units, chain_id, status) values ($1, $2, '0x1111111111111111111111111111111111111111', 'USDT', 1, 11142220, 'sent')`, [payment, mindId])
+    await query(`insert into agent_payments (id, mind_id, to_account, token, amount_units, chain_id, status) values ($1, $2, '0x1111111111111111111111111111111111111111', 'USDT', 1, 11142220, 'sent')`, [payment, mindId])
 
     // The engine cannot forget it yet: the chat is still gone for the owner, and the engine is asked again later.
     fake.forgetStatus = 500
@@ -1851,7 +1851,7 @@ describe('chat threads (#54)', () => {
     assert.equal((await query('select 1 from runs where thread_id = $1', [gone])).length, 0)
     assert.equal((await query('select 1 from run_events where run_id = any($1)', [runIds])).length, 0)
     assert.equal((await query('select 1 from thread_meta where thread_id = $1', [gone])).length, 0)
-    assert.equal((await query('select 1 from wallet_payments where id = $1', [payment])).length, 1)
+    assert.equal((await query('select 1 from agent_payments where id = $1', [payment])).length, 1)
     assert.equal((await query('select 1 from runs where thread_id = $1', [kept])).length, 1)
   })
 
@@ -2508,7 +2508,7 @@ describe('Telegram approvals (#208)', () => {
     const edits = (messageId: number) => fakeTelegram.of(token, 'editMessageText').filter((b) => b.message_id === messageId)
     const runOf = async () => (await query<{ id: string; status: string; thread_id: string }>('select id, status, thread_id from runs where mind_id = $1 order by started_at desc limit 1', [mindId]))[0]
     const resumes = (runId: string) => fake.requests.filter((r) => r.path.startsWith(`/v1/runs/${runId}/`)).length
-    const payments = async () => query<{ status: string; tx_hash: string | null; to_account: string }>('select status, tx_hash, to_account from wallet_payments where mind_id = $1 order by created_at', [mindId])
+    const payments = async () => query<{ status: string; tx_hash: string | null; to_account: string }>('select status, tx_hash, to_account from agent_payments where mind_id = $1 order by created_at', [mindId])
     return { a, mindId, address, publicKey, shop, cafe, token, owner, say, press, nextAsk, answers, edits, runOf, resumes, payments }
   }
   const WITHIN = '✓ Within your 1 USDT a day limit (checked on chain)'

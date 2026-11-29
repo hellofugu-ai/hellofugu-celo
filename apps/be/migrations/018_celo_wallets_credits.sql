@@ -15,14 +15,22 @@ create table mind_agent_wallets (
   created_at timestamptz not null default now()
 );
 
--- Payments are stablecoin transfers now. `to_account` holds a 0x address, `amount_units` the raw token amount.
-alter table wallet_payments add column token text;
-alter table wallet_payments add column amount_units numeric(78, 0);
-alter table wallet_payments add column chain_id integer;
-alter table wallet_payments alter column amount_yocto drop not null;
-alter table wallet_payments drop constraint wallet_payments_status_check;
-alter table wallet_payments add constraint wallet_payments_status_check
-  check (status in ('pending', 'sent', 'policy_denied', 'wallet_frozen', 'failed', 'limit_exceeded', 'not_allowed'));
+-- Payments made from a Mind's Altana wallet: stablecoin transfers and x402 purchases, refusals included. A new table
+-- (the old NEAR receipts table stays as it was), so this migration drops and rewrites nothing.
+create table agent_payments (
+  id text primary key,
+  mind_id text not null references minds (id) on delete cascade,
+  chain_id integer not null,
+  to_account text not null,
+  token text not null,
+  amount_units numeric(78, 0) not null,
+  status text not null check (status in ('pending', 'sent', 'failed', 'limit_exceeded', 'not_allowed')),
+  tx_hash text,
+  message text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index agent_payments_mind on agent_payments (mind_id, created_at desc);
 
 -- Pay as you go: one on-chain Credits.charge per finished run (or run segment), keyed by a unique ref so a retry can
 -- never charge twice. `status`: pending (queued), charged (tx confirmed), failed (kept for retry), skipped (zero cost).
