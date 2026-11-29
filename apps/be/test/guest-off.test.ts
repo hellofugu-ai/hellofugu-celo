@@ -3,6 +3,12 @@
 import assert from 'node:assert/strict'
 import type { IncomingMessage } from 'node:http'
 import { after, test } from 'node:test'
+import { randomBytes } from 'node:crypto'
+
+// CI has no .env: give config what it requires before it is imported (as api.test.ts does).
+process.env.DATABASE_URL ??= 'postgresql://hellofugu:hellofugu-dev-only@localhost:55432/hellofugu'
+process.env.SECRETS_MASTER_KEY ??= randomBytes(32).toString('base64')
+process.env.ENGINE_API_KEY ??= 'test-engine-key'
 
 const { config } = await import('../src/config.ts')
 const { pool, query, migrate } = await import('../src/db.ts')
