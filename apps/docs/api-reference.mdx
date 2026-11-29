@@ -5,8 +5,8 @@ description: "How the HelloFugu backend API is described: the OpenAPI spec, the 
 
 The HelloFugu backend API is described by an OpenAPI 3 spec, kept in the repository at [`docs/openapi.json`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/openapi.json) and rendered from it in the **Endpoints** tab of this site, where each route has a playground that can call the hosted API. The prose contract, with every field and event, is [`docs/api-contract.md`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/api-contract.md).
 
-- **Server:** `https://api.hellofugu.xyz` (NEAR testnet), or `http://localhost:4000` when you [run it locally](/run-locally).
-- **Auth:** every route except health, status and auth needs the session cookie `hn_session`. Get one as a guest with `POST /v1/auth/demo`, or sign in with a NEAR wallet (NEP-413).
+- **Server:** `https://api.hellofugu.xyz` (Celo Sepolia), or `http://localhost:4000` when you [run it locally](/run-locally).
+- **Auth:** every route except health, status, chain and auth needs the session cookie `hf_session`. Get one as a guest with `POST /v1/auth/demo`, or sign in with an EVM wallet (Sign-In with Ethereum, EIP-4361). Routes under `/internal/` are for the engine on the same machine and answer `404` from anywhere else.
 - **Errors:** `{ error, ...details }` with an HTTP status. See [Errors](/errors).
 - **Streams:** chat, approval and workflow runs answer with server-sent events. See [Streaming events](/events).
 

@@ -11,6 +11,9 @@ The TEE protects the model calls. It does not make HelloFugu's own backend blind
 | **Chat history** | The owner, and HelloFugu's backend (Postgres, **not** in a TEE) | Yes, so the Mind can continue a chat. Deleting a chat also deletes its semantic-recall vectors (`engine/src/threads.ts`) |
 | **The Mind's memory of its owner** (working memory) | The owner (Mind settings → Memory), and HelloFugu's backend | Yes, until the owner edits or clears it in Settings (`engine/src/memory.ts`) |
 | **API keys and connection secrets** | Nobody in plain text: AES-256-GCM, bound to the owner and the secret's name (`apps/be/src/crypto.ts`). The model only ever writes `{{secrets.NAME}}` | Encrypted, until the owner deletes it |
+| **The Mind's wallet session key** | Nobody in plain text: AES-256-GCM, bound to the Mind (`apps/be/src/wallets.ts`). The owner's own passkey never reaches HelloFugu | Encrypted until the owner revokes the session (then wiped) or deletes the Mind |
+| **A Mind's Self agent key** | Nobody in plain text: AES-256-GCM, bound to the Mind (`apps/be/src/identity.ts`) | Encrypted |
+| **Payments and credit charges** | Public on Celo, like any transaction; the backend keeps receipts for the owner | Yes |
 | **Secrets and wallet tokens during a run** | Only the tool that uses them | **Never** in prompts, traces or stored run snapshots: they live in an in-memory map, and a test scans every table for them |
 | **Proofs behind the Verified badge** | Anyone with the run | Signatures, hashes and Intel's TDX quote only, never the conversation text |
 | **Guest sessions** | The guest | Deleted with all their Minds after the retention period (7 days) |

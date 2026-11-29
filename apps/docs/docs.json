@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "HelloFugu",
-  "description": "Documentation for HelloFugu: AI agents on NEAR whose money rules sit outside the model.",
+  "description": "Documentation for HelloFugu: AI agents on Celo whose money rules sit outside the model.",
   "colors": {
     "primary": "#3E5C00",
     "light": "#D8F04A",
@@ -59,6 +59,8 @@
               "minds",
               "skills",
               "wallet-and-approvals",
+              "credits",
+              "identity",
               "verified-replies",
               "privacy",
               "security",
@@ -69,15 +71,12 @@
             ]
           },
           {
-            "group": "Track features",
+            "group": "Features",
             "pages": [
               "tracks",
-              "haggling",
               "agent-market",
               "contract-check",
-              "payments-csv",
-              "relayer",
-              "swarm-auction"
+              "payments-csv"
             ]
           },
           {

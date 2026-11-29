@@ -3,7 +3,7 @@ title: "Minds and templates"
 description: "What a Mind is, the three templates it starts from, and what the owner can change afterwards."
 ---
 
-A **Mind** is one AI agent with one job. It has a name and a voice (its persona), a memory of its owner, the skills it has equipped and, when it needs to pay, its own NEAR wallet. One owner can have several Minds.
+A **Mind** is one AI agent with one job. It has a name and a voice (its persona), a memory of its owner, the skills it has equipped and, when it needs to pay, a session on its owner's Altana wallet. One owner can have several Minds.
 
 ## Templates
 
@@ -11,9 +11,9 @@ A Mind starts from a template. The template picks its starting skills; the owner
 
 | Template | `templateId` | Starting skills |
 |---|---|---|
-| **General Assistant** | `general-assistant` | Daily planner, Calendar conflicts, Health journal, Redact before send, Hire on Agent Market |
-| **Payments Mind** | `payments-mind` | Payments, Daily planner, Recipient guard, Split bill, Treasury report, Spending audit, Best price buyer, Freeze advisor |
-| **Email Manager** | `email-manager` | Email triage, Daily planner, Phishing detector, Follow-ups, Subscriptions & bills, Confidential reader, Calendar conflicts |
+| **General Assistant** | `general-assistant` | Daily planner, Calendar conflicts, Health journal, Redact before send, Hire an agent, Credits |
+| **Payments Mind** | `payments-mind` | Payments, Daily planner, Recipient guard, Split bill, Treasury report, Spending audit, Local currency payouts, Wallet session advisor, Credits |
+| **Email Manager** | `email-manager` | Email triage, Daily planner, Phishing check, Follow-ups, Subscriptions & bills, Confidential reader, Calendar conflicts, Credits |
 
 Templates live in `engine/templates/*.json`. All three use the model `z-ai/glm-5.3-flash` on NEAR AI Cloud by default ([The agent](/agent) lists the models).
 
@@ -22,12 +22,13 @@ Templates live in `engine/templates/*.json`. All three use the model `z-ai/glm-5
 - **Persona:** the name and the "soul" (how it talks). Changing either starts a fresh memory, so a renamed Mind does not carry the old persona's notes.
 - **Skills:** which playbooks and tools it has. See [Skills and tools](/skills).
 - **Memory:** read, edit or clear what it remembers, and switch off memory or the search of past chats. See [Privacy](/privacy).
-- **Wallet:** limits, allowed addresses and Freeze. See [Wallet, limits and approvals](/wallet-and-approvals).
-- **Approvals:** optional rules that skip the card for small payments to listed addresses, or for chosen actions.
+- **Wallet:** the session it acts through on the owner's Altana wallet (daily caps, allowed contracts, expiry), and revoking it. See [Wallet, limits and approvals](/wallet-and-approvals).
+- **Approvals:** optional rules that skip the card for small payments to listed 0x addresses, or for chosen actions.
+- **Identity:** an ERC-8004 agent id and a Self Agent ID. See [Agent identity](/identity).
 
 ## On chain
 
-A Mind can be recorded in the **Mind registry contract** (`hellofugu-registry.testnet`): Mind, owner, wallet address and equipped skills. It holds no money; the wallet lives in OutLayer and the contract only stores its address. See [Receipts and smart contracts](/contracts).
+The **MindRegistry** contract on Celo Sepolia can record a Mind, its owner, its wallet address, its skills and its agent ids. It holds no money. It is deployed and verified, but the app does not write to it yet. See [Receipts and smart contracts](/contracts).
 
 ## Through the API
 

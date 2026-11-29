@@ -1,0 +1,38 @@
+---
+title: "Pay as you go"
+description: "How an owner pays for their Minds: prepaid credits on Celo, each reply charged on chain at NEAR AI Cloud's model price plus a markup, under a daily cap the owner sets."
+---
+
+HelloFugu has no subscription. The owner tops up **credits** in the [`Credits` contract](/contracts#credits-prepaid-pay-as-you-go) and each reply is paid from them, on chain ([`apps/be/src/credits.ts`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/apps/be/src/credits.ts)).
+
+## How the price is worked out
+
+1. The engine measures each run: input, output and cached tokens, times the model's live price per token from NEAR AI Cloud's model list. That is the provider cost (`costUsd`).
+2. The backend adds the markup (`CREDIT_MARKUP_PERCENT`, 10 by default) and rounds up to a micro-dollar, at least one.
+3. The backend's biller key sends `Credits.charge(owner, amount, ref)`, where `ref` is unique to that run (and to each part of a run paused for an approval). The contract refuses a `ref` it has seen, so a retry can never charge twice. A failed charge is retried every minute, up to five times.
+
+**Example, live on Celo Sepolia, 29 Nov 2026:** a reply from `z-ai/glm-5.3-flash` used 6,768 input and 44 output tokens. NEAR AI Cloud's price for that was $0.00056344; with the 10% markup it was charged **$0.00062** in [`0x0abb9778…d142c`](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c), tagged with the ERC-8021 attribution code `celo_3c136e002892`.
+
+## Limits that protect the owner
+
+| Limit | Default | Where it is enforced |
+|---|---|---|
+| **Daily cap per account** | $20 a day; the owner sets their own on the Credits screen (`setDailyCap`) | The contract refuses a charge over it |
+| **Most per charge** | $2 | The contract refuses a charge over it, so even a leaked biller key cannot drain an account in one call |
+| **Single-use refs** | | The contract refuses a reused `ref` |
+| **Withdraw any time** | | `withdraw` pays unused credits back, and works even while the contract is paused |
+
+Before a run, the backend checks on chain that the owner's balance, minus charges not sent yet, covers at least $0.002 (`MIN_RUN_CREDITS`) and that the daily cap has that much room; otherwise the API answers `402 insufficient_credits` or `402 daily_cap_reached` and nothing runs.
+
+## Topping up
+
+- **From the owner's wallet:** the Credits screen asks the wallet to `approve` and `deposit` USD₮ or USDC, then sends the transaction hash to `POST /v1/credits/topups`. The backend records it only from the receipt: a successful transaction whose `Deposited` event credits the signed-in address.
+- **From the Mind's wallet:** ask the Mind (skill `credits`, tool `topup_credits`). It waits for the owner's approval, then sends `approve` plus `Credits.deposit` from the Altana wallet, within the session's daily cap.
+
+Only dollar stablecoins are accepted. Local stablecoins (cNGN, IDRX, wBRL and others) can be converted to USD₮ on Textile FX first, on Celo mainnet.
+
+## API
+
+`GET /v1/credits` (balance, pending charges, daily cap and what is left today, read on chain), `GET /v1/credits/history` (top-ups and charges with their transactions), `POST /v1/credits/topups`. See the [API reference](/api-reference).
+
+Guests run on the team's credit and see no balance.

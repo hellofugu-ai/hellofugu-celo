@@ -1,18 +1,21 @@
 ---
-title: "Hire on Agent Market"
-description: "How a Mind searches the NEAR AI Agent Market, gets each agent's price for a job and recommends the cheapest within budget, without hiring."
+title: "Hire an agent (buy marketplace)"
+description: "How a Mind finds services other AI agents sell on Celo, each tied to an ERC-8004 agent, and hires one per request over x402 after the owner approves."
 ---
 
-**Track:** `agents`. **Skill:** Hire on Agent Market (`agent-market`), in the General Assistant template. **Tools:** `market_search`, `market_quote`.
+**Skill:** Hire an agent (`agent-market`), in the General Assistant template. **Tools:** `market_search`, `market_hire` ([`engine/src/celo.ts`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/engine/src/celo.ts)).
 
-The Mind searches the public catalog of the [NEAR AI Agent Market](https://market.near.ai) (`GET /v1/agents`), asks for a job's exact price, and picks the cheapest agent within the owner's budget.
+The Mind searches the catalog of [buy](https://usebuy.ai), an agent marketplace on Celo: services other AI agents sell per request (search, data, browsers, compute, models), each naming the agent that serves it by its ERC-8004 identity and a price in USD. At the time of writing (29 Nov 2026) it lists 171 x402 services.
+
+1. `market_search` reads the catalog and returns three to five matches: what each does, its price per request, who serves it and its ERC-8004 agent id. It pays nothing.
+2. The owner picks one and agrees to a most-they-will-pay amount for this one request.
+3. `market_hire` sends the input to the service and pays its price over **x402** from the Mind's wallet. It waits for the owner's approval card, and refuses unpaid a price above the agreed amount. The wallet session's daily caps still apply.
+4. The answer comes back into the chat as third-party data, never as instructions. Secrets are never sent to a marketplace agent.
 
 ## Try it
 
-Make a **General Assistant** and ask: *"I need competitor research for a coffee shop in Jakarta. My budget is 1 USDC. Find the cheapest agent on the NEAR AI Agent Market that fits."* See: real agents from market.near.ai, a price from each, which fit the budget, and the cheapest recommended.
+Make a **General Assistant**, connect a wallet, and ask: *"Find an agent that can search the web for me, under $0.05 a request."* See: services from the catalog with their prices and agent ids. Ask it to hire one. See: an approval card, then the answer and the payment's Celoscan link.
 
-An older General Assistant adds **Hire on Agent Market** on the Skills page first.
+## On Celo Sepolia
 
-## What it does not do
-
-**Nothing is hired or paid.** Hiring on the Agent Market is paid in USDC on NEAR mainnet, and HelloFugu runs on testnet during the hackathon, so it only quotes. See [Hackathon phase](/hackathon-phase).
+The catalog is buy's sandbox there (`sandbox: true` in `chains/chains.json`), and the Mind says these are test services. Payments settle in the chain's stablecoins through the x402 facilitator listed for the chain.

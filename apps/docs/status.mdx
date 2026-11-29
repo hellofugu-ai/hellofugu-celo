@@ -3,7 +3,7 @@ title: "Status"
 description: "Where to see whether HelloFugu and its providers are up, and the contract of the public GET /v1/status endpoint."
 ---
 
-**[status.hellofugu.xyz](https://status.hellofugu.xyz)** shows whether HelloFugu and the services it runs on answer. It was built on 13 Nov 2026 after two outages from outside HelloFugu's code in one night: NEAR AI embeddings hung, and NEAR Intents 1Click quotes timed out.
+**[status.hellofugu.xyz](https://status.hellofugu.xyz)** shows whether HelloFugu and the services it runs on answer. It was built on 13 Nov 2026 after two outages from outside HelloFugu's code in one night: NEAR AI Cloud embeddings hung, and a cross-chain quote service HelloFugu used then timed out. Since the move to Celo it checks the Celo services the app runs on.
 
 When a provider is down, a Mind says so plainly in the chat and points to the status page.
 
@@ -15,15 +15,15 @@ Every 5 minutes the backend checks 9 services in parallel and keeps 8 days of re
 |---|---|---|---|---|
 | `hellofugu-api` | HelloFugu | Postgres `select 1` | 1 s | 5 s |
 | `hellofugu-engine` | HelloFugu | engine `/v1/health` | 2 s | 10 s |
-| `nearai-chat` | NEAR AI | a chat completion, from the engine | 10 s | 30 s |
-| `nearai-embeddings` | NEAR AI | an embedding, from the engine | 5 s | 15 s |
-| `near-intents-quote` | NEAR | 1Click dry quote, 10 USDC NEAR to Base | 15 s | 30 s |
-| `outlayer` | Partners | OutLayer `/health` | 3 s | 10 s |
-| `near-rpc` | NEAR | FastNear testnet `status` | 3 s | 10 s |
-| `agent-market` | Partners | `market.near.ai/v1/agents?limit=1` | 5 s | 15 s |
+| `nearai-chat` | AI | a chat completion on NEAR AI Cloud (private TEE), from the engine | 10 s | 30 s |
+| `nearai-embeddings` | AI | an embedding on NEAR AI Cloud, from the engine | 5 s | 15 s |
+| `celo-rpc` | Celo | `eth_blockNumber` on the chain's RPC | 3 s | 10 s |
+| `altana-relay` | Celo | the Altana relay's `health` | 3 s | 10 s |
+| `x402-facilitator` | Celo | `GET {facilitator}/supported` | 5 s | 10 s |
+| `textile-fx` | Partners | a Textile FX `rfq/preview` quote that moves nothing | 10 s | 20 s |
 | `tee-explorer` | Partners | `HEAD proof.t16z.com` | 5 s | 15 s |
 
-Down also means an error, a non-2xx answer, or an answer without the expected field. If the engine does not answer, nothing is stored for NEAR AI that round; it is not guessed.
+Down also means an error, a non-2xx answer, or an answer without the expected field. If the engine does not answer, nothing is stored for NEAR AI Cloud that round; it is not guessed.
 
 ## GET /v1/status
 
@@ -31,7 +31,7 @@ Down also means an error, a non-2xx answer, or an answer without the expected fi
 
 ```
 { "updatedAt": ISO, "overall": "operational" | "degraded" | "down",
-  "services": [{ "id", "name", "group": "HelloFugu" | "NEAR AI" | "NEAR" | "Partners",
+  "services": [{ "id", "name", "group": "HelloFugu" | "AI" | "Celo" | "Partners",
     "status": "operational" | "degraded" | "down" | "unknown", "latencyMs": number | null, "checkedAt": ISO | null,
     "detail": string | null, "impact": string, "uptime24h": number | null, "uptime7d": number | null,
     "history": [{ "start": ISO, "status": "operational" | "degraded" | "down" | "none", "checks": number, "bad": number, "detail": string | null }] }],

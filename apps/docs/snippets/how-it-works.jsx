@@ -1,6 +1,6 @@
 // The diagrams on "How it works", drawn as SVG instead of Mermaid (Ancung, 13 Nov: the Mermaid flowchart
-// shrank to unreadable text, worst on phones). Same parts, arrows and steps as the Mermaid diagrams they
-// replace; nothing added. Like the app's Mind Graph: rounded nodes joined by curved, labelled links, with
+// shrank to unreadable text, worst on phones). Redrawn for Celo on 29 Nov: the parts and steps follow
+// apps/be and engine/src/celo.ts. Like the app's Mind Graph: rounded nodes joined by curved, labelled links, with
 // small dots travelling along them (style.css hides the dots for reduced motion). Desktop flows left to
 // right; phones get the same parts top to bottom, so the text keeps its size. HelloFugu's own parts are
 // tinted (hn-ours), outside services plain; colours live in style.css, light and dark.
@@ -86,27 +86,27 @@ const Canvas = ({ width, height, nodes, edges, groups, label, className }) => (
 );
 
 const ARCH_LABEL =
-  "HelloFugu's parts. The owner chats and approves in the web app or Telegram, which talk to the backend API; Meteor signs the wallet policy and Freeze on OutLayer. The backend sends each Mind's config and skills to the engine (Mastra): one generic Mind agent, 53 tools granted by equipped skills, and Builder workflows with Autopilot. The engine calls NEAR AI Cloud for every model call, NEAR Intents for dry quotes, Composio for apps, and NEAR RPC. The backend sends transfers to OutLayer, which checks the policy in a TEE and signs for NEAR testnet, uploads Intel quotes to Phala's TEE Explorer, and writes the Mind registry.";
+  "HelloFugu's parts. The owner chats and approves in the web app or Telegram, which talk to the backend API; the owner's own wallet signs in (SIWE), tops up credits and grants or revokes the Mind's session on their Altana wallet with a passkey. The backend sends each Mind's config and skills to the engine (Mastra): one generic Mind agent, tools granted by equipped skills, and Builder workflows with Autopilot. The engine calls NEAR AI Cloud for every model call, the buy marketplace catalog, Composio for apps, and the Celo RPC for read-only checks. The backend sends money moves through the Mind's session on the Altana wallet, which enforces the owner's caps and allowlist on Celo, charges each reply on the Credits contract, and uploads Intel quotes to Phala's TEE Explorer.";
 
 export const Architecture = () => {
-  // Desktop: left to right. The backend's own calls (OutLayer, Phala, the registry) sit in the bottom row and
-  // their links dip under the engine instead of crossing it.
+  // Desktop: left to right. The backend's own calls (the Altana wallet, Phala, our contracts) sit in the bottom row
+  // and their links dip under the engine instead of crossing it.
   const D = {
     web: { x: 0, y: 30, w: 132, h: 54, title: "Web app", sub: ["chat, approve"], ours: true },
     tg: { x: 0, y: 98, w: 132, h: 54, title: "Telegram bot", sub: ["chat, approve"], ours: true },
-    meteor: { x: 0, y: 166, w: 132, h: 54, title: "Meteor wallet", sub: ["the owner signs"] },
-    be: { x: 200, y: 64, w: 150, h: 70, title: "Backend API", sub: ["NEP-413 sign-in,", "runs, approvals"], ours: true },
+    owner: { x: 0, y: 166, w: 132, h: 54, title: "Owner's wallet", sub: ["passkey, signs in"] },
+    be: { x: 200, y: 64, w: 150, h: 70, title: "Backend API", sub: ["SIWE sign-in,", "runs, approvals"], ours: true },
     agent: { x: 445, y: 40, w: 150, h: 56, title: "Mind agent", sub: ["persona, memory, skills"], ours: true },
-    tools: { x: 445, y: 110, w: 150, h: 56, title: "53 tools", sub: ["only equipped skills"], ours: true },
+    tools: { x: 445, y: 110, w: 150, h: 56, title: "Tools", sub: ["only equipped skills"], ours: true },
     wf: { x: 445, y: 180, w: 150, h: 56, title: "Workflows", sub: ["Builder, Autopilot"], ours: true },
     nai: { x: 670, y: 16, w: 150, h: 54, title: "NEAR AI Cloud", sub: ["TEE inference"] },
-    intents: { x: 670, y: 82, w: 150, h: 54, title: "NEAR Intents", sub: ["1Click quotes"] },
+    market: { x: 670, y: 82, w: 150, h: 54, title: "buy marketplace", sub: ["x402 services"] },
     composio: { x: 670, y: 148, w: 150, h: 54, title: "Composio", sub: ["Gmail, Calendar, more"] },
-    rpc: { x: 670, y: 214, w: 150, h: 54, title: "NEAR RPC", sub: ["view_account, tx"] },
-    near: { x: 0, y: 344, w: 132, h: 54, title: "NEAR testnet", sub: ["signed transfers"] },
-    ol: { x: 200, y: 336, w: 150, h: 70, title: "OutLayer", sub: ["policy checked", "in a TEE"] },
+    rpc: { x: 670, y: 214, w: 150, h: 54, title: "Celo RPC", sub: ["address, tx checks"] },
+    celo: { x: 0, y: 344, w: 132, h: 54, title: "Celo Sepolia", sub: ["transactions"] },
+    altana: { x: 200, y: 336, w: 150, h: 70, title: "Altana wallet", sub: ["session caps,", "allowlist on chain"] },
     phala: { x: 445, y: 336, w: 150, h: 70, title: "Phala TEE", sub: ["Explorer"] },
-    reg: { x: 670, y: 336, w: 150, h: 70, title: "Mind registry", sub: ["hellofugu-registry", ".testnet"], mono: true },
+    credits: { x: 670, y: 336, w: 150, h: 70, title: "Credits contract", sub: ["pay as you go"] },
   };
   const E = [
     { from: "web", fs: "r", to: "be", ts: "l", tf: 0.35 },
@@ -116,34 +116,34 @@ export const Architecture = () => {
     { from: "agent", fs: "b", to: "tools", ts: "t" },
     { from: "wf", fs: "t", to: "tools", ts: "b" },
     { from: "agent", fs: "r", to: "nai", ts: "l", label: "model calls" },
-    { from: "tools", fs: "r", ff: 0.3, to: "intents", ts: "l", label: "dry quote" },
+    { from: "tools", fs: "r", ff: 0.3, to: "market", ts: "l", label: "catalog" },
     { from: "tools", fs: "r", ff: 0.55, to: "composio", ts: "l" },
     { from: "tools", fs: "r", ff: 0.8, to: "rpc", ts: "l" },
-    { from: "meteor", fs: "b", to: "ol", ts: "t", tf: 0.25, label: "policy, freeze", t: 0.45 },
-    { from: "be", fs: "b", ff: 0.6, to: "ol", ts: "t", tf: 0.65, label: "transfer" },
-    { from: "ol", fs: "l", to: "near", ts: "r" },
+    { from: "owner", fs: "b", to: "altana", ts: "t", tf: 0.25, label: "grant, revoke", t: 0.45 },
+    { from: "be", fs: "b", ff: 0.6, to: "altana", ts: "t", tf: 0.65, label: "session call" },
+    { from: "altana", fs: "l", to: "celo", ts: "r" },
     { from: "be", fs: "b", ff: 0.85, to: "phala", ts: "t", k1: 170, k2: 40, label: "Intel quote", t: 0.72 },
-    { from: "be", fs: "b", ff: 0.95, to: "reg", ts: "t", k1: 185, k2: 40, label: "registry", dashed: true, t: 0.8 },
+    { from: "be", fs: "b", ff: 0.95, to: "credits", ts: "t", k1: 185, k2: 40, label: "charge", dashed: true, t: 0.8 },
   ];
-  const DG = [{ x: 430, y: 0, w: 180, h: 250, label: "Engine (Mastra 1.81)" }];
+  const DG = [{ x: 430, y: 0, w: 180, h: 250, label: "Engine (Mastra)" }];
 
   // Phones: the same parts top to bottom, two columns where they fit.
   const M = {
     web: { x: 0, y: 0, w: 108, h: 40, title: "Web app", ours: true },
     tg: { x: 122, y: 0, w: 108, h: 40, title: "Telegram", ours: true },
-    meteor: { x: 244, y: 0, w: 116, h: 40, title: "Meteor" },
-    be: { x: 50, y: 92, w: 180, h: 70, title: "Backend API", sub: ["NEP-413 sign-in,", "runs, approvals"], ours: true },
+    owner: { x: 244, y: 0, w: 116, h: 40, title: "Owner wallet" },
+    be: { x: 50, y: 92, w: 180, h: 70, title: "Backend API", sub: ["SIWE sign-in,", "runs, approvals"], ours: true },
     agent: { x: 24, y: 244, w: 150, h: 56, title: "Mind agent", sub: ["persona, memory"], ours: true },
-    tools: { x: 186, y: 244, w: 150, h: 56, title: "53 tools", sub: ["equipped skills"], ours: true },
+    tools: { x: 186, y: 244, w: 150, h: 56, title: "Tools", sub: ["equipped skills"], ours: true },
     wf: { x: 186, y: 314, w: 150, h: 56, title: "Workflows", sub: ["Builder, Autopilot"], ours: true },
     nai: { x: 0, y: 432, w: 172, h: 54, title: "NEAR AI Cloud", sub: ["TEE inference"] },
-    intents: { x: 188, y: 432, w: 172, h: 54, title: "NEAR Intents", sub: ["1Click quotes"] },
+    market: { x: 188, y: 432, w: 172, h: 54, title: "buy marketplace", sub: ["x402 services"] },
     composio: { x: 0, y: 498, w: 172, h: 54, title: "Composio", sub: ["Gmail, Calendar"] },
-    rpc: { x: 188, y: 498, w: 172, h: 54, title: "NEAR RPC", sub: ["view_account, tx"] },
-    ol: { x: 0, y: 610, w: 172, h: 54, title: "OutLayer", sub: ["policy signed in Meteor"] },
-    near: { x: 188, y: 610, w: 172, h: 54, title: "NEAR testnet" },
+    rpc: { x: 188, y: 498, w: 172, h: 54, title: "Celo RPC", sub: ["address, tx checks"] },
+    altana: { x: 0, y: 610, w: 172, h: 54, title: "Altana wallet", sub: ["session granted by passkey"] },
+    celo: { x: 188, y: 610, w: 172, h: 54, title: "Celo Sepolia" },
     phala: { x: 0, y: 676, w: 172, h: 54, title: "Phala TEE", sub: ["Explorer"] },
-    reg: { x: 188, y: 676, w: 172, h: 54, title: "Mind registry", sub: ["hellofugu-registry"], mono: true },
+    credits: { x: 188, y: 676, w: 172, h: 54, title: "Credits contract", sub: ["pay as you go"] },
   };
   const ME = [
     { from: "web", fs: "b", to: "be", ts: "t" },
@@ -152,12 +152,12 @@ export const Architecture = () => {
     { from: "agent", fs: "r", to: "tools", ts: "l" },
     { from: "wf", fs: "t", to: "tools", ts: "b" },
     { from: "agent", fs: "b", to: "nai", ts: "t", label: "model calls", t: 0.72 },
-    { from: "tools", fs: "r", to: "intents", ts: "t", tf: 0.88, k1: 22, k2: 70 },
-    { from: "ol", fs: "r", to: "near", ts: "l" },
+    { from: "tools", fs: "r", to: "market", ts: "t", tf: 0.88, k1: 22, k2: 70 },
+    { from: "altana", fs: "r", to: "celo", ts: "l" },
   ];
   const MG = [
-    { x: 10, y: 206, w: 340, h: 176, label: "Engine (Mastra 1.81)", end: true },
-    { x: -6, y: 586, w: 372, h: 152, label: "Wallet, proofs and registry (from the backend)" },
+    { x: 10, y: 206, w: 340, h: 176, label: "Engine (Mastra)", end: true },
+    { x: -6, y: 586, w: 372, h: 152, label: "Wallet, proofs and credits (from the backend)" },
   ];
   return (
     <div className="hn-diagram not-prose">
@@ -169,30 +169,32 @@ export const Architecture = () => {
 
 // "One payment, call by call": the Mermaid sequence diagram, drawn. Desktop: actor columns with arrows
 // between them. Phones: the same steps as a timeline (six columns don't fit a phone's width).
-const ACTORS = ["Owner", "Mind", "NEAR AI Cloud", "Backend", "OutLayer", "NEAR testnet"];
+const ACTORS = ["Owner", "Mind", "NEAR AI Cloud", "Backend", "Altana wallet", "Celo"];
 const STEPS = [
-  { f: 0, t: 1, text: '"Pay 0.01 NEAR to alice.testnet"' },
+  { f: 0, t: 1, text: '"Pay 1.50 USDT to 0xAb12…cd34"' },
   { f: 1, t: 2, text: "model call (streamed)" },
-  { f: 2, t: 1, text: "tool call near_view_account", back: true },
-  { f: 1, t: 5, text: "RPC view_account alice.testnet" },
-  { f: 5, t: 1, text: "account exists", back: true },
+  { f: 2, t: 1, text: "tool call check_address", back: true },
+  { f: 1, t: 5, text: "RPC: code and balances of 0xAb12…cd34" },
+  { f: 5, t: 1, text: "plain wallet, balances", back: true },
   { f: 2, t: 1, text: "tool call send_payment", back: true },
   { note: 1, text: "requireApproval: the run pauses (unless an owner rule covers it)" },
   { f: 1, t: 0, text: "approval card: amount, recipient, checks", back: true },
   { f: 0, t: 3, text: "Approve" },
   { f: 3, t: 1, text: "resume the run" },
   { f: 1, t: 3, text: "/internal/v1/wallet/send_payment (wallet token)" },
-  { f: 3, t: 4, text: "transfer request" },
-  { alt: "Inside the policy" },
-  { f: 4, t: 5, text: "signed transfer" },
-  { f: 5, t: 4, text: "tx hash", back: true },
-  { f: 4, t: 1, text: "sent + txHash", back: true },
-  { alt: "Over the limit, not on the list, or frozen", bad: true },
-  { f: 4, t: 1, text: "policy_denied / wallet_frozen, no tx", back: true, bad: true },
+  { f: 3, t: 4, text: "ERC-20 transfer, session key" },
+  { alt: "Inside the session's caps and allowlist" },
+  { f: 4, t: 5, text: "transaction" },
+  { f: 5, t: 3, text: "tx hash", back: true },
+  { f: 3, t: 1, text: "sent + txHash", back: true },
+  { alt: "Over the daily cap, or a contract not allowed", bad: true },
+  { f: 4, t: 3, text: "refused by the wallet session", back: true, bad: true },
+  { f: 3, t: 1, text: "limit_exceeded / not_allowed", back: true, bad: true },
   { end: true },
-  { f: 1, t: 0, text: 'receipt (or "refused before signing")', back: true },
+  { f: 1, t: 0, text: 'receipt (or "refused, no money moved")', back: true },
   { f: 1, t: 2, text: "fetch signatures + attestation" },
   { note: 1, text: "run.verified: the badge shows only if every step matches the attested key" },
+  { f: 3, t: 5, text: "Credits.charge for the reply (unique ref)" },
 ];
 
 export const PaymentSteps = () => {

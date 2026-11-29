@@ -1,6 +1,6 @@
 ---
 title: "Tech stack"
-description: "What is used where: NEAR, NEAR AI Cloud, NEAR Intents, OutLayer, Mastra and the rest."
+description: "What is used where: Celo, Altana, Self, ERC-8004, x402, Textile FX, LI.FI, NEAR AI Cloud, Mastra and the rest."
 ---
 
 ## What is used where
@@ -9,23 +9,25 @@ description: "What is used where: NEAR, NEAR AI Cloud, NEAR Intents, OutLayer, M
 
 | Technology | Where in the repo | What it does in HelloFugu |
 |---|---|---|
-| <img src="/images/brands/near.svg" alt="" className="hn-logo hn-word hn-on-light" noZoom /><img src="/images/brands/near-white.svg" alt="" className="hn-logo hn-word hn-on-dark" noZoom /> **NEAR Protocol** (testnet) | `sc/`, `apps/be/src/auth.ts`, `apps/be/src/wallets.ts` | The Mind registry contract (Minds, published skills, `equip_skill` pays the publisher); NEP-413 sign-in; every payment, policy change and freeze is a NEAR transaction |
-| <img src="/images/brands/near-ai.svg" alt="" className="hn-logo hn-word hn-on-light" noZoom /><img src="/images/brands/near-ai-black.svg" alt="" className="hn-logo hn-word hn-on-dark hn-invert" noZoom /> **NEAR AI Cloud** | `engine/src/models.ts`, `engine/src/verify.ts`, `engine/src/titles.ts` | Runs every model call inside a TEE; HelloFugu checks each reply's signature against the attestation before the Verified badge, and keeps the proof |
-| <span className="hn-logo-space" /> **NEAR Intents** (1Click API + official SDK) | `engine/src/crosschain.ts` | Cross-chain USDC/USDT quotes from NEAR to other chains; each quote's 1Click signature is verified with `verifyQuoteSignature` |
-| <img src="/images/brands/agent-market.svg" alt="" className="hn-logo hn-mark" noZoom /> **NEAR AI Agent Market** ([market.near.ai](https://market.near.ai)) | `engine/src/market.ts`, skill `agent-market` | Searches the public catalog of agents and gets a job's exact price from the agent's own x402 answer (A2A, unpaid), then picks the cheapest within the owner's budget; hiring is paid in USDC on mainnet, so it only quotes for now |
-| <span className="hn-logo-space" /> **Swarm auction contract** (`near-sdk`, testnet) | `sc/swarm` | Sealed-bid group buying between agents, each its own sub-account; deployed at `auction.hellofugu-swarm.testnet`, source verified |
-| <img src="/images/brands/outlayer.png" alt="" className="hn-logo hn-word" noZoom /> **OutLayer** (testnet) | `apps/be/src/wallets.ts`, `apps/be/src/payments.ts` | One wallet per Mind; its policy (per-payment limit, daily limit, allowed recipients) is stored on chain and checked in a TEE before anything is signed; freeze |
-| <img src="/images/brands/meteor-wallet-mark.svg" alt="" className="hn-logo hn-mark" noZoom /> **Meteor Wallet** via **NEAR Connect** | `apps/fe` | The owner's wallet: signs in, signs the Mind wallet's policy, adds funds, freezes. Other NEAR Connect wallets work too |
-| <span className="hn-logo-space" /> **FastNear** testnet RPC | `engine/src/tools.ts`, `apps/be/src/config.ts` | Account lookups before a payment (`view_account`) and transfer checks after one (`tx`) |
+| <span className="hn-logo-space" /> **Celo** (Celo Sepolia testnet; mainnet not deployed) | `chains/chains.json`, `apps/be/src/chain.ts`, `sc/` | The network: stablecoin payments, the Credits and MindRegistry contracts, the ERC-8021 attribution tag on every transaction the backend sends. `chains/chains.json` drives everything, so another EVM chain only needs an entry and a deploy |
+| <span className="hn-logo-space" /> **Solidity, Foundry, OpenZeppelin 5.7** (UUPS proxies) | `sc/` | `Credits` (prepaid pay-as-you-go balance) and `MindRegistry` (Mind, owner, wallet, skills, agent ids), unit and fuzz tests, source verified on Celoscan |
+| <span className="hn-logo-space" /> **Sign-In with Ethereum** (EIP-4361) via **viem** and **wagmi** | `apps/be/src/auth.ts`, `apps/fe` | The owner signs in with an EVM wallet; smart-wallet signatures are checked through ERC-1271 / ERC-6492 |
+| <span className="hn-logo-space" /> **Altana** smart agentic wallets (`@altananetwork/sdk` 1.2.0) | `apps/be/src/agentWallet.ts`, `apps/be/src/wallets.ts`, `apps/fe` | The owner's wallet, administered by a passkey. The Mind acts through a session key with a daily cap per stablecoin, a contract allowlist and an expiry, enforced on chain and revocable in one transaction |
+| <span className="hn-logo-space" /> **ERC-8004** identity registry | `apps/be/src/identity.ts` | Each Mind's agent identity, held by its Altana wallet; the backend records an id only after reading its holder on chain |
+| <span className="hn-logo-space" /> **Self Agent ID** (`@selfxyz/agent-sdk` 0.3.1) | `apps/be/src/identity.ts` | An agent identity per Mind linked to its owner's passport proof in the Self app; the NFT is held by the owner |
+| <span className="hn-logo-space" /> **x402** | `apps/be/src/agentTools.ts`, `engine/src/celo.ts` | Pay for one HTTP request from the Mind's wallet, after the owner approves; used to hire services on the buy marketplace |
+| <span className="hn-logo-space" /> **buy** agent marketplace | `engine/src/celo.ts`, skill `agent-market` | Services other AI agents sell on Celo, each tied to an ERC-8004 agent, hired per request over x402 |
+| <span className="hn-logo-space" /> **Textile FX** | `apps/be/src/agentTools.ts`, skill `fx-corridors` | Conversions between USD₮ and local stablecoins (cNGN, IDRX, wARS, wBRL, wMXN, wCOP) on Celo mainnet; on Celo Sepolia it quotes mainnet prices and swaps nothing |
+| <span className="hn-logo-space" /> **LI.FI** | `apps/be/src/agentTools.ts`, skill `bridge` | Routes to move a stablecoin to another chain; sending only where the chain has the bridge on the session's allowlist |
+| <img src="/images/brands/near-ai.svg" alt="" className="hn-logo hn-word hn-on-light" noZoom /><img src="/images/brands/near-ai-black.svg" alt="" className="hn-logo hn-word hn-on-dark hn-invert" noZoom /> **NEAR AI Cloud** | `engine/src/models.ts`, `engine/src/verify.ts`, `engine/src/titles.ts` | Runs every model call on private TEE models; HelloFugu checks each reply's signature against the attestation before the Verified badge, keeps the proof, and prices each reply from NEAR AI Cloud's per-model token price |
 | <span className="hn-logo-space" /> **Phala TEE Attestation Explorer** | `apps/be/src/teeExplorer.ts` | Checks the Intel TDX quote behind a reply; the app opens its VERIFIED report |
 | <img src="/images/brands/mastra.svg" alt="" className="hn-logo hn-word hn-on-light" noZoom /><img src="/images/brands/mastra-white.svg" alt="" className="hn-logo hn-word hn-on-dark" noZoom /> **Mastra** 1.81 | `engine/` | The agent: one generic Mind agent, tools, approvals (`requireApproval`, per-call rules, `beforeApproval`), memory, context limits, dynamic workflows for the Builder, workflow schedules for Autopilot |
-| <img src="/images/brands/zai.svg" alt="" className="hn-logo hn-mark" noZoom /> **GLM-5.3 Flash** (Z.ai), **DeepSeek V4.1 Flash**, **Qwen3 Embedding** | `engine/src/config.ts`, `engine/src/models.ts` | Chat, reasoning and memory embeddings, all served by NEAR AI Cloud |
+| <img src="/images/brands/zai.svg" alt="" className="hn-logo hn-mark" noZoom /> **GLM-5.3 Flash** (Z.ai), **Qwen3 Embedding** | `engine/src/config.ts`, `engine/src/models.ts` | The default chat model and the memory embeddings, served by NEAR AI Cloud |
 | <img src="/images/brands/composio.svg" alt="" className="hn-logo hn-word hn-on-light" noZoom /><img src="/images/brands/composio-white.svg" alt="" className="hn-logo hn-word hn-on-dark" noZoom /> **Composio** | `apps/be/src/connections.ts`, `engine/src/composio.ts`, `engine/src/apps.ts`, `engine/src/calendar.ts`, `engine/src/zoom.ts` | The owner connects Gmail, Google Calendar, Meet, Sheets, Drive, Docs, Notion, Slack, Outlook and Zoom with OAuth (backend: Connect Links); the engine runs the app tools in a session scoped to that one owner |
 | <img src="/images/brands/agentmail.svg" alt="" className="hn-logo hn-word hn-on-light" noZoom /><img src="/images/brands/agentmail-white.svg" alt="" className="hn-logo hn-word hn-on-dark" noZoom /> **AgentMail** | `apps/be/src/mail.ts`, `engine/src/mail.ts` | Each Mind's own email address (`…@agentmail.to`): send after approval, read its inbox with spam and phishing warnings, email the owner |
 | <img src="/images/brands/telegram.svg" alt="" className="hn-logo hn-mark" noZoom /> **Telegram Bot API** | `apps/be/src/telegram.ts`, `apps/be/src/telegramFormat.ts` | A bot per Mind: chat, streamed replies, Approve / Decline buttons; only the owner's chat is answered |
 | <span className="hn-logo-space" /> **Postgres 17 + pgvector** | `apps/be/migrations/`, `engine/src/mastra.ts` | Runs, events, approvals, encrypted secrets (backend); Mastra storage, run snapshots and memory vectors (engine) |
 | <span className="hn-logo-space" /> **Next.js 16, React 19, GSAP, React Flow** | `apps/fe`, `apps/landing` | The web app (chat, live view, Builder canvas, wallet, settings) and the landing page |
-| <span className="hn-logo-space" /> **Rust, `near-sdk` 5.29, `near-sandbox`** | `sc/` | The registry contract and its sandbox tests, including upgrades |
 | <span className="hn-logo-space" /> **Bun, Node 24, k6** | every package | Package manager and runtime; load tests |
 | <span className="hn-logo-space" /> **Proxmox LXC + Cloudflare Tunnel** | `deploy/` | The hosted demo; a merged `main` is deployed automatically after its CI passes |
 
@@ -33,19 +35,13 @@ description: "What is used where: NEAR, NEAR AI Cloud, NEAR Intents, OutLayer, M
 
 ---
 
-## How NEAR is used
+## The proof behind each part
 
 | What | Where | Proof |
 |---|---|---|
-| **NEAR AI Cloud**: every model call runs in a TEE; each reply is checked against the attestation and marked verified | `engine/src/models.ts`, `engine/src/verify.ts` | `run.verified` event, `engine/test/verify.test.ts`, the TEE Explorer report above |
-| **The proof behind the badge**: signatures and Intel's TDX report kept and shown under View proof; the backend uploads the Intel quote to Phala's TEE Attestation Explorer and the app opens the verified report | `engine/src/verify.ts`, `apps/be/src/teeExplorer.ts`, `apps/fe/src/modules/runs/components/ProofDialog.tsx` | `GET /v1/runs/{runId}/proof`, `POST /v1/runs/{runId}/proof/tee-explorer` |
-| **NEAR Intents (1Click API)**: cross-chain stablecoin quotes, each signed by 1Click and checked with the official SDK | `engine/src/crosschain.ts` | `engine/test/crosschain.test.ts`, the live quotes above |
-| **OutLayer wallets** on testnet: one per Mind, policy v2 (per-payment limit, daily limit, recipients) enforced in a TEE; policy and freeze are calls on `outlayer.testnet` the owner signs | `apps/be/src/wallets.ts` | the payment, policy and freeze transactions above |
-| **NEP-413 sign-in** with the owner's NEAR wallet (Meteor first, any NEAR Connect wallet works) | `apps/be/src/auth.ts` | `apps/be/test/api.test.ts` |
-| **Mind registry contract** (Rust, `near-sdk` 5.29) on `hellofugu-registry.testnet`: Minds, published skills, and `equip_skill` pays the skill's publisher | `sc/` | `sc/README.md` (deploy transactions, code hash), sandbox tests in `sc/tests/` |
-| **Swarm auction contract** (Rust, `near-sdk` 5.29) on `auction.hellofugu-swarm.testnet`: sealed-bid group buying, every agent its own sub-account, source verified | `sc/swarm` | [a real round's transactions](/contracts#the-swarm-auction-one-real-round-on-testnet), `sc/swarm/tests/simulation.rs` |
-| **Meta transactions (NEP-366)**: a relayer pays the gas for an owner's calls to the registry, never a deposit | `apps/be/src/relay.ts` | `apps/be/test/relay.test.ts` |
-| **NEAR AI Agent Market**: agents from market.near.ai, priced through their x402 answer (paid with a NEP-366 USDC transfer on mainnet, so quoted only here) | `engine/src/market.ts` | `engine/test/market.test.ts`, Try it step 8 |
-| **NEAR RPC** (FastNear testnet): account lookups (including whether the account is a contract) and transfer checks the Mind uses before and after paying | `engine/src/tools.ts` | `engine/test/near-tool.test.ts` |
-
----
+| **Pay as you go**: a reply charged on chain at NEAR AI Cloud's price plus the markup | `apps/be/src/credits.ts`, `sc/src/Credits.sol` | [tx `0x0abb9778…d142c`](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c) on Celo Sepolia, tagged `celo_3c136e002892` |
+| **Contracts** verified on Celoscan | `sc/`, `sc/deployments/11142220.json` | [Credits](https://sepolia.celoscan.io/address/0xf93eDd26E4F8065F3B1D99785b1DFcc82faa0810#code), [MindRegistry](https://sepolia.celoscan.io/address/0x56979C925faA2b84637f2991c31fD6B1b33624b0#code) |
+| **NEAR AI Cloud** private TEE inference, each reply checked against the attestation | `engine/src/models.ts`, `engine/src/verify.ts` | `run.verified` event, `engine/test/verify.test.ts`, `GET /v1/runs/{runId}/proof` |
+| **The proof behind the badge** on Phala's TEE Attestation Explorer | `apps/be/src/teeExplorer.ts`, `apps/fe/src/modules/runs/components/ProofDialog.tsx` | `POST /v1/runs/{runId}/proof/tee-explorer` |
+| **Altana session**: caps, allowlist and expiry checked when the backend stores it | `apps/be/src/wallets.ts` | `connectWallet` refuses a session the wallet does not hold on chain |
+| **SIWE sign-in**, including smart wallets | `apps/be/src/auth.ts` | `apps/be/test/api.test.ts` |

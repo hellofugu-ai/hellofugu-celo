@@ -3,26 +3,27 @@ title: "API overview"
 description: "How the public HTTP API works, every route, and where the OpenAPI spec lives."
 ---
 
-The web app is a client of a public HTTP API, and everything it does can be done with `curl`. The full spec is **[`docs/openapi.json`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/openapi.json)** (OpenAPI 3.1, 64 operations): open it in [Swagger Editor](https://editor.swagger.io/?url=https://raw.githubusercontent.com/hellofugu-ai/hellofugu-celo/main/docs/openapi.json) or any OpenAPI viewer to read every route and try it against the hosted API. Every server-sent event type is described in [`docs/api-contract.md`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/api-contract.md) §3.
+The web app is a client of a public HTTP API, and everything it does can be done with `curl`. The full spec is **[`docs/openapi.json`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/openapi.json)** (OpenAPI 3.1, 69 public operations plus 9 internal ones the engine calls): open it in [Swagger Editor](https://editor.swagger.io/?url=https://raw.githubusercontent.com/hellofugu-ai/hellofugu-celo/main/docs/openapi.json) or any OpenAPI viewer to read every route and try it against the hosted API. Every server-sent event type is described in [`docs/api-contract.md`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/api-contract.md) §3.
 
-- **Base URL:** `https://api.hellofugu.xyz` (NEAR testnet), or `http://localhost:4000`.
-- **Auth:** a session cookie, `hn_session`. Get one with `POST /v1/auth/demo` (guest, no wallet) or with a NEAR wallet: `POST /v1/auth/challenge`, sign the message (NEP-413), then `POST /v1/auth/login`. `curl` works as is (no `Origin` header); a browser page on another site gets `403` for any call that changes something (CSRF protection).
+- **Base URL:** `https://api.hellofugu.xyz` (Celo Sepolia), or `http://localhost:4000`.
+- **Auth:** a session cookie, `hf_session`. Get one with `POST /v1/auth/demo` (guest, no wallet) or with an EVM wallet: `POST /v1/auth/challenge`, build and sign the Sign-In with Ethereum message (EIP-4361), then `POST /v1/auth/login` with `{ message, signature }`. `curl` works as is (no `Origin` header); a browser page on another site gets `403` for any call that changes something (CSRF protection).
 - **Streams:** chat, approve/decline, workflow runs and attack runs answer `text/event-stream`: `run.started`, `text.delta`, `tool.called`, `tool.result`, `tool.approval_required`, `run.finished`, `run.verified` and more.
-- **Guests** get `403 demo_not_allowed` for owner actions (wallet policy, freeze, memory edits, rules, schedules); everything else works.
-- **Checked live:** the last column marks the endpoints called against the hosted API with a guest session on 12 Nov 2026 and answered as documented (owner-only and money-moving endpoints are covered by the backend's integration tests instead).
+- **Guests** get `403 demo_not_allowed` for owner actions (connecting a wallet, revoking it, top-ups, identities, memory edits, rules, schedules); everything else works.
+- **Checked live:** the last column marks the endpoints called against the hosted API with a guest session on 12 Nov 2026 and answered as documented, before the move to Celo; the wallet, credits and identity routes are new and covered by the backend's integration tests.
 
 **System**
 
 | Method | Path | What it does | Answer | Checked live |
 |---|---|---|---|---|
 | `GET` | `/v1/health` | Health of the backend and the engine | 200 | yes |
+| `GET` | `/v1/chain` | The active chain: network, stablecoins, contracts and features | 200 |  |
 
 **Auth**
 
 | Method | Path | What it does | Answer | Checked live |
 |---|---|---|---|---|
-| `POST` | `/v1/auth/challenge` | Get a NEP-413 sign-in message and a one-time nonce | 200 |  |
-| `POST` | `/v1/auth/login` | Sign in with a NEAR wallet signature (NEP-413) | 200 |  |
+| `POST` | `/v1/auth/challenge` | Get the fields of a Sign-In with Ethereum message and a one-time nonce | 200 |  |
+| `POST` | `/v1/auth/login` | Sign in with an EVM wallet signature (SIWE) | 200 |  |
 | `POST` | `/v1/auth/demo` | Start a try-out (guest) session: no wallet, 20 messages | 201 | yes |
 | `POST` | `/v1/auth/logout` | Sign out | 204 |  |
 | `GET` | `/v1/me` | The signed-in user | 200 | yes |
@@ -79,20 +80,38 @@ The web app is a client of a public HTTP API, and everything it does can be done
 | `GET` | `/v1/runs/{runId}/proof` | The proof behind a reply's Verified badge | 200 | yes |
 | `POST` | `/v1/runs/{runId}/proof/tee-explorer` | Upload the run's Intel quote to Phala's TEE Explorer and get the verified report | 200 | yes |
 
-**Wallet**
+**Wallet** (the Mind's session on its owner's Altana wallet)
 
 | Method | Path | What it does | Answer | Checked live |
 |---|---|---|---|---|
-| `POST` | `/v1/minds/{mindId}/wallet` | Create the Mind's OutLayer wallet (testnet) | 201 |  |
-| `GET` | `/v1/minds/{mindId}/wallet` | Balance, spent today, frozen, and the policy | 200 | yes |
-| `GET` | `/v1/minds/{mindId}/wallet/payments` | Payment receipts, refused ones included | 200 | yes |
-| `GET` | `/v1/minds/{mindId}/payments.csv` | Every payment as a CSV an accountant can open (date UTC, status in words, amount, counterparty, purpose, who approved, tx hash, NearBlocks link) | 200 `text/csv` | yes |
-| `GET` | `/v1/minds/{mindId}/payments.xlsx` | The same rows as an Excel workbook with typed cells (date, number, hyperlink), so it opens in columns on any locale | 200 `.xlsx` | yes |
-| `GET` | `/v1/status` | Public status of HelloFugu and its providers (NEAR AI chat and embeddings, 1Click quotes, OutLayer, NEAR RPC, Agent Market, TEE Explorer): status, latency, uptime, 48 half-hour buckets and incidents of the last 7 days. CORS `*`, cached 30 s | 200 | |
-| `POST` | `/v1/relay` | Relay a NEP-366 signed delegate action to the registry (only `unequip_skill` / `set_wallet`, exactly 1 yoctoNEAR); the relayer pays the gas, never a deposit. Not for try-out users | 200, `503 relay_not_configured` until the relayer is set | |
-| `POST` | `/v1/minds/{mindId}/wallet/policy` | Build a store_wallet_policy transaction for the owner to sign | 200 |  |
-| `POST` | `/v1/minds/{mindId}/wallet/freeze` | Build a freeze_wallet transaction for the owner to sign | 200 |  |
-| `POST` | `/v1/minds/{mindId}/wallet/unfreeze` | Build an unfreeze_wallet transaction for the owner to sign | 200 |  |
+| `GET` | `/v1/minds/{mindId}/wallet/permissions` | What the owner should grant: allowed contracts and a daily cap per dollar stablecoin | 200 |  |
+| `POST` | `/v1/minds/{mindId}/wallet` | Store the session key the owner granted with their passkey (checked on chain) | 201 |  |
+| `GET` | `/v1/minds/{mindId}/wallet` | Balances and the session: expiry, allowed contracts, spend caps | 200 |  |
+| `POST` | `/v1/minds/{mindId}/wallet/revoked` | Forget the session after the owner revoked it on chain | 204 |  |
+| `GET` | `/v1/minds/{mindId}/wallet/payments` | Payment receipts, refused ones included | 200 |  |
+| `GET` | `/v1/minds/{mindId}/payments.csv` | Every payment as a CSV an accountant can open (date UTC, status in words, amount, token, counterparty, who approved, tx hash, Celoscan link) | 200 `text/csv` |  |
+| `GET` | `/v1/minds/{mindId}/payments.xlsx` | The same rows as an Excel workbook with typed cells (date, number, hyperlink), so it opens in columns on any locale | 200 `.xlsx` |  |
+| `GET` | `/v1/status` | Public status of HelloFugu and the services it runs on (NEAR AI Cloud chat and embeddings, Celo RPC, Altana relay, x402 facilitator, Textile FX, TEE Explorer): status, latency, uptime, 48 half-hour buckets and incidents of the last 7 days. CORS `*`, cached 30 s | 200 | |
+
+**Credits** (pay as you go)
+
+| Method | Path | What it does | Answer | Checked live |
+|---|---|---|---|---|
+| `GET` | `/v1/credits` | The owner's credits, read on chain: balance, pending charges, daily cap, left today | 200 |  |
+| `GET` | `/v1/credits/history` | Recent top-ups and charges with their transactions | 200 |  |
+| `POST` | `/v1/credits/topups` | Record a top-up the owner just sent (checked from the receipt) | 200 |  |
+
+**Identity**
+
+| Method | Path | What it does | Answer | Checked live |
+|---|---|---|---|---|
+| `GET` | `/v1/minds/{mindId}/identity` | The Mind's ERC-8004 id and Self Agent ID | 200 |  |
+| `POST` | `/v1/minds/{mindId}/identity/erc8004` | Record an ERC-8004 agent id after checking its holder on chain | 200 |  |
+| `POST` | `/v1/minds/{mindId}/identity/self` | Start a Self Agent ID registration (QR code for the Self app) | 201 |  |
+
+**Internal** (the engine's money tools; loopback only, engine key and wallet token)
+
+`POST /internal/v1/wallet/send_payment`, `GET …/balance`, `GET …/payments`, `POST …/x402_fetch`, `…/fx_quote`, `…/fx_swap`, `…/bridge_quote`, `…/bridge_send`, `…/topup_credits`. Each money move goes through the Mind's wallet session, so its on-chain caps and allowlist apply. Details in [`docs/api-contract.md`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/api-contract.md) §2.
 
 **Memory**
 

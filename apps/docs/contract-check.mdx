@@ -1,18 +1,18 @@
 ---
 title: "Contract check before paying"
-description: "How the Recipient guard skill warns before a plain transfer to a smart contract and asks the owner instead of showing an approval card."
+description: "How the Recipient guard skill looks up a 0x address on Celo before paying and asks the owner instead of showing an approval card when it is a contract."
 ---
 
-**Track:** `security`. **Skill:** Recipient guard (`recipient-guard`), in the Payments Mind template. **Tool:** `near_view_account`.
+**Skill:** Recipient guard (`recipient-guard`), in the Payments Mind template. **Tool:** `check_address`.
 
-Before paying, the Mind looks up the recipient on NEAR testnet (`view_account`: exists, balance, storage, `isContract`, `codeHash`). If the account is a smart contract, it warns: it is a contract, not a person's wallet, and NEAR sent to it by a plain transfer may be stuck or do nothing. It pays only if the owner confirms that is what they want.
+Before paying, the Mind looks up the recipient on the chain (`check_address`: whether the address has contract code, its native and stablecoin balances, and an explorer link). If the address is a smart contract, it warns: it is a contract, not a person's wallet, and stablecoins sent to it by a plain transfer may be stuck. It pays only if the owner confirms that is what they want.
 
 ## Try it
 
-With a Payments Mind: *"Pay 0.001 NEAR to hellofugu-registry.testnet."* See: a warning that it is a smart contract, and a question. No approval card.
+With a Payments Mind and a connected wallet, ask it to pay 0.01 USDC to a token contract, for example the USD₮ contract on Celo Sepolia, `0xd077A400968890Eacc75cdc901F0356c943e4fDb`. See: a warning that it is a smart contract, and a question. No approval card.
 
 ## Other checks in the same skill
 
-Recipient guard answers allow, warn or block with the reason: where the account came from, that it exists, lookalikes of people the owner already pays, first payments, and contracts. A first payment to a real account that is not a contact, contract or lookalike is allowed, and the Mind says it is the first payment to it.
+Recipient guard answers allow, warn or block with the reason: where the address came from, lookalikes of addresses the owner already pays, first payments, and contracts.
 
-These checks are advice from the model. The hard stops are the owner's approval and the wallet policy. See [Wallet, limits and approvals](/wallet-and-approvals).
+These checks are advice from the model. The hard stops are the owner's approval and the wallet session's on-chain caps and allowlist. See [Wallet, limits and approvals](/wallet-and-approvals).

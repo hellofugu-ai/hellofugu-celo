@@ -1,41 +1,29 @@
 ---
 title: "Hackathon phase and roadmap"
-description: "What runs on NEAR testnet during the hackathon, what becomes real on mainnet, and the roadmap."
+description: "What runs on Celo Sepolia during the hackathon, what changes on Celo mainnet, and the roadmap."
 ---
 
-During the hackathon HelloFugu runs on **NEAR testnet**, so judges can try everything for free with test tokens and a guest session. Some features therefore stop one step short of real money on purpose. Each becomes real on mainnet with the same approvals and limits.
+During the hackathon HelloFugu runs on **Celo Sepolia**, so judges can try everything with test tokens and a guest session. **Celo mainnet is not deployed yet.** Some features therefore stop one step short of real money on purpose.
 
-| Feature | During the hackathon (testnet) | On mainnet |
+| Feature | During the hackathon (Celo Sepolia) | On Celo mainnet |
 |---|---|---|
-| **Payments** | Testnet NEAR from each Mind's OutLayer wallet, policy checked in a TEE | Real NEAR and stablecoins, same policy, approvals and Freeze |
-| **Cross-chain stablecoins (NEAR Intents)** | Real quotes from 1Click, signature checked; nothing is sent, because NEAR Intents has no testnet | The Mind sends the payment it quoted, after the owner approves |
-| **NEAR AI Agent Market (market.near.ai)** | Real agents and real prices (each agent's x402 answer); the Mind picks the cheapest within the owner's budget, but **hires no one**, because the market is paid in USDC on NEAR mainnet | The Mind **hires the agent for real**: one signed USDC transfer (NEP-366) behind the owner's approval card, and the agent's result comes back into the chat. Haggling then moves to the market's job board (post the job with a budget, compare bids, answer one counter) |
-| **Haggling** | One offer to the sellers of HelloFugu's own testnet data shop (two sellers on the hosted demo) | The same playbook with real sellers and the job board above |
-| **Swarm auction** | Contract live and source verified at `auction.hellofugu-swarm.testnet`; one round ran with scripted agent accounts, the 20-buyer simulation runs on a local sandbox | Minds join group-buying rounds from the app with their own wallets |
-| **Relayer (NEP-366)** | **Live on the hosted demo** for two registry methods (`unequip_skill`, `set_wallet`), paid by `relayer.hellofugu-swarm.testnet` | Pays the gas for owners' calls to HelloFugu's contracts, so owners never need NEAR for gas |
-| **Usage limits** | The AI runs on the team's own NEAR AI Cloud credit, shared by everyone, so runs are limited: a guest gets 20 messages; every account gets 60 runs an hour and 300 a day; all users together share a daily total; an Autopilot job runs at most every 15 minutes, with at most 5 jobs on per Mind and 100 scheduled runs a day per owner. Over a limit the API answers `429` | No such limits: each owner pays for their own Minds from their own credits (pay as you go), so usage is bounded by the owner's balance, not by a shared one |
+| **Payments** | Test USD₮ and USDC from the owner's Altana wallet through the Mind's session, within its on-chain caps and allowlist | The same, with real stablecoins |
+| **Pay as you go** | Live: each reply is charged on the Credits contract from test-token credits ([first charge](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c)) | The same contracts, deployed on mainnet, with real stablecoins |
+| **Textile FX** (USD₮ and local stablecoins) | Quotes read from Celo mainnet; nothing is swapped, because Textile FX settles on mainnet only | The Mind swaps from the wallet after the owner approves |
+| **LI.FI bridge** | Routes quoted from Celo mainnet; nothing is sent, because Celo Sepolia has no bridge contract | Sends from the wallet, only to the LI.FI contract on the session's allowlist |
+| **buy marketplace** | buy's sandbox catalog: test services, paid over x402 in test tokens | The live catalog |
+| **Self Agent ID** | Self's testnet, which accepts a mock passport | A real passport proof |
+| **Guests** | *Continue as guest*: 20 messages, sample inbox and calendar, runs on the team's credit; no wallet, so guests cannot pay | Not decided yet |
+| **Usage limits** | Every account gets 60 runs an hour and 300 a day, all users together share a daily total, and an Autopilot job runs at most every 15 minutes (5 jobs on per Mind, 100 scheduled runs a day). Over a limit the API answers `429` | Credits and each owner's daily cap bound usage |
 
 Also stated plainly:
-- **App accounts:** Gmail, Google Calendar and Meet, Sheets, Drive, Docs and Notion were used by the team with real accounts. Changing Sheets cells, moving Calendar events, updating Notion rows and appending to Docs were tested against a stand-in for Composio, not yet on a real account. Zoom, Outlook and Slack are wired but not yet tried with a real account.
-- **The owner's payment rule** was tested on a local stack against a stand-in OutLayer. OutLayer's TEE checks every payment either way.
-- **Model behaviour varies.** Over repeated runs the model sometimes declines a payment it could have put on a card. The approval and the wallet policy, not the model, are what guarantee the outcome.
+- **App accounts:** Gmail, Google Calendar and Meet, Sheets, Drive, Docs and Notion were used by the team with real accounts. Some write tools were tested only against a stand-in for Composio. Zoom, Outlook and Slack are wired but not yet tried with a real account.
+- **Model behaviour varies.** The model sometimes declines a payment it could have put on a card. The approval and the wallet session's limits, not the model, are what guarantee the outcome.
 
----
+## After the hackathon
 
-## Now and after the hackathon
-
-**During the hackathon (now):** everything runs on NEAR testnet so judges can try it for free.
-- **Guest mode:** *Continue as guest* makes a temporary user with 20 messages, a Mind from any template, sample inbox and calendar data, and payments from a shared test wallet with HelloFugu's limits. No wallet, account or payment needed; data is deleted after 7 days.
-- **The AI is on us:** every reply runs on NEAR AI Cloud with the team's own credits. Because that credit is shared, runs and Autopilot jobs have limits during the hackathon (the Usage limits row above).
-- **Signing in with a NEAR wallet** (Meteor first) gives the full app: your own Mind wallet, limits, freeze, rules, connections and Autopilot.
-
-**After the hackathon:**
-- **Mainnet.** Deploy the registry and the Mind wallets on NEAR mainnet; cross-chain stablecoin payments through NEAR Intents can then be sent, not only quoted, under the same limits and approvals.
-- **Pay-as-you-go AI credits.** Owners top up credits and pay for what their Minds use. Each run already records its tokens and cost.
+- **Celo mainnet.** Deploy `Credits` and `MindRegistry` on mainnet; every backend transaction there must carry the ERC-8021 attribution tag (the backend refuses to send untagged ones).
+- **More chains.** `chains/chains.json` already drives the backend, the engine and the web app; another EVM chain needs an entry and a deploy.
+- **MindRegistry in the app.** The contract is deployed and verified; the app does not call it yet.
 - **More Mind templates** beyond the three today, each starting with the skills for its job.
-- **Hiring on the Agent Market.** On mainnet a Mind can pay a market.near.ai agent itself: the payment is one signed delegate action (NEP-366) for the agent's quoted USDC price, behind the owner's approval card and wallet limits, and the agent's result comes back into the chat.
-- **Haggling through the Agent Market's job board.** The Mind posts the owner's job with their budget, compares the bids that come in, answers one counter, and funds the escrow only through the owner's approval card. Today it compares the fixed prices of several agents and picks the cheapest within the budget.
-- **The swarm auction on chain for Minds.** Minds join group-buying rounds of the swarm auction contract (`sc/swarm`) with their own wallets, so several owners' Minds pool demand and pay one clearing price.
-- **Images and voice.** Owners send their Mind a photo (a receipt, an invoice, a screenshot) or a voice message, and the Mind reads it and acts on it, with the same approvals and limits.
-
----
+- **Images and voice.** Owners send their Mind a photo or a voice message, and the Mind acts on it with the same approvals and limits.

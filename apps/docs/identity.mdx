@@ -1,0 +1,20 @@
+---
+title: "Agent identity"
+description: "Each Mind can have an ERC-8004 agent identity held by its Altana wallet and a Self Agent ID linked to its owner's passport proof."
+---
+
+Two optional identities per Mind, both owned by the Mind's owner ([`apps/be/src/identity.ts`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/apps/be/src/identity.ts)). Both registries come from `chains/chains.json`.
+
+## ERC-8004
+
+The Mind's agent identity NFT on the chain's ERC-8004 identity registry, held by the Mind's Altana wallet (Altana registers it on the wallet's first action, or the owner registers it from the wallet screen). The backend records an agent id only after reading the registry's `ownerOf(agentId)` on chain: it must be the Mind's wallet or the owner's own address (`POST /v1/minds/{id}/identity/erc8004`). The app links to the identity on the chain's explorer or 8004scan.
+
+## Self Agent ID
+
+A soulbound NFT that binds a fresh agent key to the owner's passport proof, held by the owner's wallet (Self's linked mode).
+
+1. The owner starts it from the Mind (`POST /v1/minds/{id}/identity/self`). The backend asks Self for a registration requiring age 18 or over and an OFAC check.
+2. The owner scans the QR code in the **Self app** with their passport. On a testnet Self accepts a mock passport.
+3. The backend waits up to 30 minutes, then stores the agent key encrypted (AAD `self:{mindId}`). The app polls `GET /v1/minds/{id}/identity` until it reads `verified` or `failed`.
+
+Guests cannot register either identity.

@@ -3,7 +3,7 @@ title: "Skills and tools"
 description: "How skills grant tools, why a Mind without a payment skill cannot pay, and where every skill and tool is listed."
 ---
 
-A **skill** is a playbook plus a fixed list of tools. HelloFugu has 33 equippable skills plus a built-in HelloFugu guide. A **tool** is one action the model can call, such as `send_payment`, `gmail_list_emails` or `market_search`.
+A **skill** is a playbook plus a fixed list of tools. Every skill in `engine/skills/` can be equipped, except the built-in HelloFugu guide every Mind has. A **tool** is one action the model can call, such as `send_payment`, `gmail_list_emails` or `market_search`.
 
 ## Skills grant tools
 
@@ -21,7 +21,7 @@ Tools that change something (a payment, an email, a calendar event, a Sheets cel
 
 ## Published skills on chain
 
-The Mind registry contract lets anyone publish a skill with a fixed price (`publish_skill`), and an owner equip it on a Mind (`equip_skill`), paying the publisher. See [Receipts and smart contracts](/contracts).
+The MindRegistry contract lets anyone publish a skill with a fixed price in an allowlisted stablecoin (`publishSkill`), and an owner equip it on a Mind (`equipSkill`), paying the publisher. The app does not use it yet. See [Receipts and smart contracts](/contracts).
 
 ## Every skill and tool
 

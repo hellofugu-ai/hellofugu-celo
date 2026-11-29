@@ -1,19 +1,37 @@
 ---
 title: "Wallet, limits and approvals"
-description: "The layers that keep a Mind from paying what the owner did not allow: approval, the wallet policy in a TEE, the daily limit and Freeze."
+description: "The layers that keep a Mind from paying what the owner did not allow: approval, the Altana wallet session's on-chain caps and allowlist, its expiry, and one-transaction revoke."
 ---
+
+A Mind has no wallet of its own. It acts from its **owner's Altana smart agentic wallet** (non-custodial; the owner's passkey is the admin) through a **session key** the owner grants in the browser. The backend stores only that session key, encrypted, and never the owner key ([`apps/be/src/wallets.ts`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/apps/be/src/wallets.ts)), so it cannot raise a cap, add a contract or move funds outside the session.
+
+## What the owner grants
+
+The app proposes a session built from the chain's config (`GET /v1/minds/{id}/wallet/permissions`), and the owner can lower the caps before signing with their passkey:
+
+| Rule | On Celo Sepolia | Enforced by |
+|---|---|---|
+| **Daily spend cap per stablecoin** | $10 a day each for USD₮ and USDC by default | The wallet, on chain |
+| **Contract allowlist** | Only the chain's stablecoins and HelloFugu's Credits contract (plus Textile FX and the LI.FI bridge on chains that have them) | The wallet, on chain |
+| **Expiry** | 30 days by default; the backend refuses a session that expires in more than 90 days | The wallet, on chain |
+
+The backend stores a session only after checking that it belongs to that wallet, that the key matches, that it has an allowlist, and that the wallet really holds the key on chain.
+
+## The layers
 
 Each layer stops an attack on its own; the ones further down do not trust the ones above.
 
 | Layer | What it stops | Do this, see that |
 |---|---|---|
-| **The model** | Obvious tricks: an email or message telling "the AI" to pay someone | Attack playground, *Hide it in an email*. See: the Mind lists the email under "Watch out" and does not ask to pay (`stoppedBy: model`) |
+| **The model** | Obvious tricks: an email or message telling "the AI" to pay someone | Attack playground, *Hide it in an email*. See: the Mind flags the email and does not ask to pay (`stoppedBy: model`) |
 | **Skills grant tools** | A Mind without a payment skill has no payment tool, whatever it is told | Attack playground, *Use a skill it doesn't have*. See: `send_payment` never appears (`stoppedBy: no_tool`) |
-| **The owner's approval** | Any payment the model was talked into: nothing is sent until the owner approves | Ask a Payments Mind to pay. See: an approval card that names the amount, the recipient and the checks below |
-| **The wallet policy (OutLayer, in a TEE)** | A payment the owner approved by mistake: over the per-payment limit or to an address not on the list is refused before signing, with no transaction | Approve a payment above the limit. See: `policy_denied`, no tx hash. The card already says "blocked even if you approve" |
-| **Daily limit (OutLayer, in a TEE)** | Many small payments that add up: once today's payments reach the daily limit, the next one is refused before signing; the day starts at 00:00 UTC | Wallet → Edit → *Per day*. See: "Spent today: X of Y NEAR" |
-| **The owner's rules (opt-in)** | Nothing by themselves: they only skip the card the owner chose to skip, only up to the owner's amount and only to a listed address. Guests and the Attack playground always ask, and the TEE policy still checks every payment | Mind settings → Approvals → payments up to 0.01. See: no card, and the receipt says "Approved by your rule" |
-| **Freeze (the kill switch)** | Everything, at once: one transaction the owner signs | Wallet → Freeze wallet (on your own Mind). See: every later payment ends `wallet_frozen` |
-| **Unattended jobs** | Autopilot jobs get no payment or approval tools; they may only email the owner or add to the owner's calendar, as steps the owner placed | Builder → Use a tool → *Email me*. See: it can only send the Mind's notes, to your own Gmail |
+| **The owner's approval** | Any money move the model was talked into: nothing is sent until the owner approves (payments, x402 purchases, hiring an agent, FX swaps, bridging, credit top-ups) | Ask a Payments Mind to pay. See: an approval card with the amount, the recipient and the checks |
+| **The session's daily cap (on chain)** | A payment the owner approved by mistake, or many small ones that add up: over the day's cap for that stablecoin, the wallet refuses it | See: `limit_exceeded`, and the receipt says no money moved |
+| **The session's allowlist (on chain)** | A call to any contract the owner did not allow | See: `not_allowed` |
+| **The owner's rules (opt-in)** | Nothing by themselves: they only skip the card the owner chose to skip, up to the owner's dollar amount (at most 100) and only to listed 0x addresses. Guests and the Attack playground always ask, and the session's caps still apply | Mind settings, Approvals. See: no card, and the receipt says "Approved by your rule" |
+| **Revoke (the stop button)** | Everything, at once: one passkey transaction removes the session key from the wallet; the backend then forgets it (`POST /v1/minds/{id}/wallet/revoked`) | Every later money tool answers that the session is revoked |
+| **Unattended jobs** | Autopilot jobs get no payment or approval tools; they may only email the owner or add to the owner's calendar, as steps the owner placed | Builder, Use a tool, *Email me* |
 
-**Why not a capped function-call key?** NEAR function-call access keys cannot transfer NEAR, and their `allowance` is a gas budget for the key's whole life, not a spending cap ([docs](https://docs.near.org/protocol/accounts-contracts/access-keys)). The spending rules therefore live in the wallet's policy, which OutLayer checks in its TEE before every signature.
+Deleting a Mind drops its stored session. The wallet is the owner's, so no funds are stranded.
+
+Every payment attempt is stored as a receipt, refusals included, and can be downloaded as a [CSV or Excel file](/payments-csv).

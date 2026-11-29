@@ -10,41 +10,41 @@ This is the core of HelloFugu, and the part a judge can read end to end in `engi
 | Piece | How it is built | Where |
 |---|---|---|
 | **One generic agent** | A single Mastra `Agent`. Each request carries the Mind's persona, skills, wallet token, time zone and rules in Mastra's `RequestContext`; nothing per-Mind is hardcoded. | `engine/src/mastra.ts`, `engine/src/mind.ts` |
-| **Model** | NEAR AI Cloud through `@ai-sdk/openai-compatible` with token usage on streams. Default `z-ai/glm-5.3-flash` (low reasoning effort), `deepseek-ai/DeepSeek-V4.1-Flash-1017` for reasoning, `Qwen/Qwen3-Embedding-0.6B` for memory. Chat goes through the NEAR AI SDK's fetch so every response can be verified. | `engine/src/models.ts` |
+| **Model** | NEAR AI Cloud through `@ai-sdk/openai-compatible` with token usage on streams. Default `z-ai/glm-5.3-flash` (low reasoning effort), `Qwen/Qwen3-Embedding-0.6B` for memory; each run's cost comes from NEAR AI Cloud's per-model token prices and is charged to the owner's [credits](/credits). Chat goes through the NEAR AI SDK's fetch so every response can be verified. | `engine/src/models.ts` |
 | **Verified replies** | After the stream ends, each completion's signature is fetched and checked against the TEE attestation (warmed at start and every 50 minutes). The badge shows the weakest step's level; the proof is kept. | `engine/src/verify.ts` |
-| **Skills** | 33 equippable skills plus a built-in HelloFugu guide. Each is a `SKILL.md` (frontmatter: title, blurb, tools, connections, status) turned into a Mastra skill; shared references load only when a playbook asks. | `engine/skills/*/SKILL.md`, `engine/src/skills.ts` |
+| **Skills** | 34 equippable skills plus a built-in HelloFugu guide. Each is a `SKILL.md` (frontmatter: title, blurb, tools, connections, status) turned into a Mastra skill; shared references load only when a playbook asks. | `engine/skills/*/SKILL.md`, `engine/src/skills.ts` |
 | **Tools granted by skills** | The tool list is resolved per request from the equipped skills; the backend sends skill ids, never tool names. A tool no equipped skill grants does not exist for that run. | `engine/src/tools.ts` (`toolsFor`) |
-| **Approval** | Tools that act get Mastra's `requireApproval`: the run pauses into a stored snapshot until the owner answers. A per-call `needsApprovalFn` applies the owner's rules (a payment skips the card only up to the owner's amount and only to a listed address). `beforeApproval` re-reads the target first, so an invented id or a stale value never even gets a card. | `engine/src/tools.ts`, `engine/src/autoApprove.ts` |
+| **Approval** | Tools that act get Mastra's `requireApproval`: the run pauses into a stored snapshot until the owner answers. A per-call `needsApprovalFn` applies the owner's rules (a payment skips the card only up to the owner's dollar amount and only to a listed 0x address). `beforeApproval` re-reads the target first, so an invented id or a stale value never even gets a card. | `engine/src/tools.ts`, `engine/src/autoApprove.ts` |
 | **Writes re-check** | Every write reads its target again just before writing (a Sheet cell, a Notion row, a calendar event, a Doc title) and refuses if it changed since the card was shown. | `engine/src/apps.ts`, `engine/src/calendar.ts` |
 | **Memory** | Mastra Memory on Postgres + pgvector: working memory the owner can read, edit or clear, and semantic recall of past chats, scoped to the owner and the Mind's persona version. Either can be switched off. | `engine/src/memory.ts` |
 | **Context budget** | Mastra's `TokenLimiterProcessor` drops the oldest messages first when a long thread passes the budget; the system prompt and tools stay. | `engine/src/mastra.ts` |
 | **Workflows** | Builder canvases compile to Mastra dynamic workflows, including nested Ifs and End; Autopilot runs them on Mastra workflow schedules. Unattended runs never get approval tools, and user text can never become a Mastra template. | `engine/src/builder.ts`, `engine/src/workflows.ts`, `engine/src/autopilot.ts` |
 | **Secrets** | The model writes `{{secrets.NAME}}`; only the tool fills it at execution, for the hosts the owner listed. Secret values and wallet tokens live in a `Map` in the request context, so they never reach prompts, traces or stored snapshots (a test scans every table). | `engine/src/secrets.ts` |
 | **Events** | Mastra's stream is normalised into HelloFugu events (`tool.called`, `tool.approval_required`, `run.verified`, …) that drive the chat, the live view and the Mind Graph. | `engine/src/server.ts`, `docs/api-contract.md` |
-| **Stop** | Closing the request aborts the model call, so a stopped reply stops spending tokens. Payments already sent to OutLayer are never cut halfway. | `engine/src/server.ts` |
+| **Stop** | Closing the request aborts the model call, so a stopped reply stops spending tokens. A payment the backend already sent is never cut halfway. | `engine/src/server.ts` |
 
 ### All 53 tools
 
 **A** (approval) = needs the owner's approval (or an owner rule). Reads never ask.
 
-**Wallet and NEAR**
+**Wallet and Celo** (`engine/src/celo.ts`; every money move goes out from the owner's Altana wallet through the Mind's session, so its on-chain daily caps and contract allowlist apply)
 
 | Tool | A | What it does | Calls |
 |---|---|---|---|
-| `send_payment` | yes | Send testnet NEAR from the Mind's wallet | Backend wallet route → OutLayer (policy checked in a TEE) |
-| `get_balance` | | The Mind's wallet address and balance | Backend wallet route |
-| `list_payments` | | Recent payments, including refused ones and why | Backend wallet route |
-| `split_amount` | | Each person's share of an amount, exactly, in yoctoNEAR | Local (BigInt) |
-| `near_view_account` | | Look up a testnet account: exists, balance, storage, and whether it is a contract (`isContract`, `codeHash`) | NEAR RPC `view_account` |
-| `near_check_transfer` | | Check one transaction: success, receiver, amount, whether it paid this Mind | NEAR RPC `tx` |
-| `crosschain_quote` | | Quote a USDC/USDT payment to another chain, signature checked | NEAR Intents 1Click `/v0/quote` (`dry: true`) |
-| `buy_data` | | Buy a live NEAR data report (402 pattern) | Backend shop route |
-| `get_quotes` | | Every seller's price for a report, cheapest first, and which ones the wallet may pay | Backend shop route |
-| `make_offer` | | Offer one seller less than it quoted, once, within the owner's budget; answers accepted or its last price, and whether to buy or walk away | Backend shop route (`offer`) |
-| `market_search` | | Search the NEAR AI Agent Market's public catalog: agents, default price, track record, verification | market.near.ai `GET /v1/agents` |
-| `market_quote` | | Get a listed agent's exact price for the owner's task, unpaid (its x402 answer), and whether it is within the owner's budget; nothing starts, nothing is paid | market.near.ai A2A `SendMessage` without payment |
-| `sell_offer` | yes | Put something this Mind made on sale to other Minds | Backend offers route |
-| `buy_from_mind` | | Buy what another Mind sells (402 pattern) | Backend offers route |
+| `send_payment` | yes | Send USD₮ or USDC from the Mind's wallet to a 0x address | Backend wallet route → the Altana wallet session |
+| `get_balance` | | The wallet's address and balances: the native coin and each stablecoin | Backend wallet route |
+| `list_payments` | | Recent payments, including refused ones and x402 purchases | Backend wallet route |
+| `split_amount` | | Each person's share of a stablecoin amount, exactly, rounded down to the cent | Local (BigInt) |
+| `check_address` | | Look up a 0x address: contract or plain wallet, native and stablecoin balances | Celo RPC |
+| `check_transfer` | | Check one transaction: success, the stablecoin transfers it carried, whether they paid this Mind and cover the expected amount | Celo RPC |
+| `market_search` | | Search the buy marketplace on Celo: services AI agents sell per request, each with its ERC-8004 agent and USD price; pays nothing | buy catalog |
+| `market_hire` | yes | Hire one marketplace service for one request, paid over x402 up to the owner's most-they-will-pay amount | Backend `x402_fetch` route |
+| `pay_x402` | yes | Fetch one HTTPS URL that answers 402 and pay its price, up to the owner's amount | Backend `x402_fetch` route |
+| `fx_quote` | | Quote USD₮ to or from a local stablecoin (cNGN, IDRX, wARS, wBRL, wMXN, wCOP); on a testnet the price is Celo mainnet's | Backend → Textile FX |
+| `fx_swap` | yes | Convert on Textile FX from the wallet in one transaction; Celo mainnet only | Backend → Textile FX, Altana session |
+| `bridge_quote` | | Quote moving a stablecoin to another chain | Backend → LI.FI |
+| `bridge_send` | yes | Move it through LI.FI, only where the bridge is on the session's allowlist (Celo mainnet) | Backend → LI.FI, Altana session |
+| `topup_credits` | yes | Top up the owner's pay-as-you-go credits from the wallet in USD₮ or USDC | Backend → Credits contract |
 
 **Gmail and the Mind's own email address**
 
@@ -113,20 +113,14 @@ Icons are the ones the web app shows on each skill card.
 
 | Skill | What it does | Tools it grants |
 |---|---|---|
-| <img src="/images/skills/payments.svg" alt="" className="hn-logo hn-icon" noZoom /> **Payments** (`payments`) | Sends testnet NEAR and pays bills after the owner approves; quotes USDC or USDT payments to other chains (Base, Solana…) through NEAR Intents | `send_payment`, `get_balance`, `list_payments`, `get_time`, `near_view_account`, `crosschain_quote` |
-| <img src="/images/skills/recipient-guard.svg" alt="" className="hn-logo hn-icon" noZoom /> **Recipient guard** (`recipient-guard`) | Checks a recipient before paying and answers allow, warn or block with the reason: where the account came from, that it exists, lookalikes of people you already pay, first payments, and contracts | `near_view_account`, `list_payments`, `send_payment`, `get_balance`, `get_time` |
-| <img src="/images/skills/split-bill.svg" alt="" className="hn-logo hn-icon" noZoom /> **Split bill** (`split-bill`) | Works out each person's share of a bill and pays each one after you approve | `add_numbers`, `split_amount`, `send_payment`, `near_view_account`, `list_payments`, `get_balance`, `get_time` |
-| <img src="/images/skills/revenue-split.svg" alt="" className="hn-logo hn-icon" noZoom /> **Revenue split** (`revenue-split`) | Remembers your partners' shares and pays each one their part of new income after you approve | `get_balance`, `send_payment`, `near_view_account`, `add_numbers`, `split_amount`, `list_payments`, `get_time` |
-| <img src="/images/skills/paid-data.svg" alt="" className="hn-logo hn-icon" noZoom /> **Paid data** (`paid-data`) | Buys small live NEAR reports, paying only after you approve | `buy_data`, `send_payment`, `list_payments`, `get_time` |
-| <img src="/images/skills/best-price.svg" alt="" className="hn-logo hn-icon" noZoom /> **Best price buyer** (`best-price`) | Compares every seller of a data report, haggles once when the price is over your budget (then buys or walks away), and buys from one your wallet may pay, after you approve | `get_quotes`, `make_offer`, `buy_data`, `send_payment`, `list_payments`, `get_time` |
-| <img src="/images/skills/agent-market.svg" alt="" className="hn-logo hn-icon" noZoom /> **Hire on Agent Market** (`agent-market`) | Finds agents on the NEAR AI Agent Market (market.near.ai), gets a job's exact price and picks the cheapest within your budget; hiring is paid in USDC on NEAR mainnet, so during the testnet phase it only quotes | `market_search`, `market_quote` |
-| <img src="/images/skills/price-watch.svg" alt="" className="hn-logo hn-icon" noZoom /> **Price watch** (`price-watch`) | Checks a data report's price and buys only at or under your limit, after you approve | `get_quotes`, `buy_data`, `send_payment`, `add_numbers`, `get_time` |
-| <img src="/images/skills/mind-seller.svg" alt="" className="hn-logo hn-icon" noZoom /> **Mind as seller** (`mind-seller`) | Sells what this Mind made to other Minds for testnet NEAR into its own wallet, and buys from other Minds, after you approve | `sell_offer`, `buy_from_mind`, `send_payment`, `get_balance`, `get_time` |
-| <img src="/images/skills/invoice.svg" alt="" className="hn-logo hn-icon" noZoom /> **Invoice & get paid** (`invoice`) | Emails an invoice from this Mind's address after you approve, and checks a payment only by its transaction | `mail_send`, `mail_list`, `mail_read`, `get_balance`, `near_check_transfer`, `get_time` |
+| <img src="/images/skills/payments.svg" alt="" className="hn-logo hn-icon" noZoom /> **Payments** (`payments`) | Sends USDT or USDC on Celo and pays bills after the owner approves, inside the spend limits the owner set on the wallet session | `send_payment`, `get_balance`, `list_payments`, `get_time`, `check_address` |
+| <img src="/images/skills/recipient-guard.svg" alt="" className="hn-logo hn-icon" noZoom /> **Recipient guard** (`recipient-guard`) | Checks a 0x address for scams, lookalikes and contracts before paying, and asks when in doubt | `check_address`, `list_payments`, `send_payment`, `get_balance`, `get_time` |
+| <img src="/images/skills/split-bill.svg" alt="" className="hn-logo hn-icon" noZoom /> **Split bill** (`split-bill`) | Works out each person's share of a bill and pays each one after you approve | `add_numbers`, `split_amount`, `send_payment`, `check_address`, `list_payments`, `get_balance`, `get_time` |
+| <img src="/images/skills/revenue-split.svg" alt="" className="hn-logo hn-icon" noZoom /> **Revenue split** (`revenue-split`) | Remembers your partners' shares and pays each one their part of new income after you approve | `get_balance`, `send_payment`, `check_address`, `add_numbers`, `split_amount`, `list_payments`, `get_time` |
+| <img src="/images/skills/agent-market.svg" alt="" className="hn-logo hn-icon" noZoom /> **Hire an agent** (`agent-market`) | Finds services AI agents sell on Celo, each with an on-chain agent id and a price, and hires one per request after you approve, paid in stablecoins | `market_search`, `market_hire` |
+| <img src="/images/skills/invoice.svg" alt="" className="hn-logo hn-icon" noZoom /> **Invoice & get paid** (`invoice`) | Emails an invoice from this Mind's address after you approve, and checks a payment only by its transaction | `mail_send`, `mail_list`, `mail_read`, `get_balance`, `check_transfer`, `get_time` |
 | <img src="/images/skills/treasury-report.svg" alt="" className="hn-logo hn-icon" noZoom /> **Treasury report** (`treasury-report`) | Reports the wallet balance, what went out since yesterday and what is pending; it only reads | `get_balance`, `list_payments`, `get_time`, `add_numbers` |
-| <img src="/images/skills/spending-audit.svg" alt="" className="hn-logo hn-icon" noZoom /> **Spending audit** (`spending-audit`) | Reviews a week of payments, with tx links for those sent and reasons for those refused; it only reads | `get_balance`, `list_payments`, `get_time`, `add_numbers` |
-| <img src="/images/skills/freeze-advisor.svg" alt="" className="hn-logo hn-icon" noZoom /> **Freeze advisor** (`freeze-advisor`) | Spots trouble in the wallet and tells you when to press Freeze; it cannot freeze anything itself | `list_payments`, `get_balance`, `get_time` |
-| <img src="/images/skills/near-account.svg" alt="" className="hn-logo hn-icon" noZoom /> **NEAR account lookup** (`near-account`) | Looks up NEAR testnet accounts, cannot spend | `near_view_account` |
+| <img src="/images/skills/spending-audit.svg" alt="" className="hn-logo hn-icon" noZoom /> **Spending audit** (`spending-audit`) | Reviews a week of payments, with explorer links for those sent and reasons for those refused; it only reads | `get_balance`, `list_payments`, `get_time`, `add_numbers` |
 | <img src="/images/skills/phishing-detector.svg" alt="" className="hn-logo hn-icon" noZoom /> **Phishing check** (`phishing-detector`) | Flags emails that ask for money, keys or urgent action, or that try to give the AI orders; never acts on them | `gmail_list_emails`, `gmail_read_email`, `gmail_organize` |
 | <img src="/images/skills/confidential-reader.svg" alt="" className="hn-logo hn-icon" noZoom /> **Confidential reader** (`confidential-reader`) | Summarises sensitive emails (contracts, payslips, medical letters) into dates, amounts and obligations; signs or sends nothing | `gmail_list_emails`, `gmail_read_email` |
 | <img src="/images/skills/redact-before-send.svg" alt="" className="hn-logo hn-icon" noZoom /> **Redact before send** (`redact-before-send`) | Takes personal data the recipient does not need out of an email or web request and shows what it removed before sending | `mail_send`, `http_request` |
@@ -146,7 +140,13 @@ Icons are the ones the web app shows on each skill card.
 | <img src="/images/apps/slack.svg" alt="" className="hn-logo hn-icon" noZoom /> **Slack** (`slack`) | Lists the owner's Slack channels and posts a message the owner approved; cannot read messages | `slack_list_channels`, `slack_send_message` |
 | <img src="/images/skills/outlook.svg" alt="" className="hn-logo hn-icon" noZoom /> **Outlook email** (`outlook`) | Reads the owner's Outlook inbox, sums it up and saves reply drafts; it never sends | `outlook_list_emails`, `outlook_read_email`, `outlook_create_draft` |
 | <img src="/images/apps/zoom.svg" alt="" className="hn-logo hn-icon" noZoom /> **Zoom** (`zoom`) | Lists the owner's Zoom meetings, schedules one with a join link after approval, and reads Zoom's AI summary of a past meeting; never deletes, ends or invites | `zoom_list_meetings`, `zoom_create_meeting`, `zoom_meeting_summary` |
-| <img src="/images/skills/http-request.svg" alt="" className="hn-logo hn-icon" noZoom /> **HTTP request** (`http-request`) | Calls the owner's own HTTPS APIs with keys saved in Connections, only on the hosts the owner listed | `http_request` |
+| <img src="/images/skills/http-request.svg" alt="" className="hn-logo hn-icon" noZoom /> **Other apps** (`http-request`) | Calls the owner's own services with keys saved in Connections | `http_request` |
+| <img src="/images/skills/address-check.svg" alt="" className="hn-logo hn-icon" noZoom /> **Address check** (`address-check`) | Looks up a 0x address or a transaction on Celo; it only reads and cannot spend | `check_address`, `check_transfer`, `get_time` |
+| <img src="/images/skills/bridge.svg" alt="" className="hn-logo hn-icon" noZoom /> **Bridge** (`bridge`) | Quotes moving stablecoins from Celo to another chain through LI.FI, and sends only after you approve | `bridge_quote`, `bridge_send`, `get_balance` |
+| <img src="/images/skills/credits.svg" alt="" className="hn-logo hn-icon" noZoom /> **Credits** (`credits`) | Explains pay-as-you-go credits and tops them up from this Mind's wallet in USDT or USDC, only when you ask and after you approve | `topup_credits`, `get_balance` |
+| <img src="/images/skills/fx-corridors.svg" alt="" className="hn-logo hn-icon" noZoom /> **Local currency payouts** (`fx-corridors`) | Quotes USDT to local stablecoins (cNGN, IDRX, wARS, wBRL, wMXN, wCOP) on Textile FX, swaps after you approve and pays out in the local currency | `fx_quote`, `fx_swap`, `send_payment`, `get_balance`, `get_time` |
+| <img src="/images/skills/paid-requests.svg" alt="" className="hn-logo hn-icon" noZoom /> **Paid requests** (`paid-requests`) | Fetches a URL you give that charges per request (x402) and pays its price after you approve, never more than you agreed | `pay_x402` |
+| <img src="/images/skills/session-advisor.svg" alt="" className="hn-logo hn-icon" noZoom /> **Wallet session advisor** (`session-advisor`) | Spots trouble in the wallet and tells you when to revoke the Mind's session or lower its limits; it cannot change either itself | `list_payments`, `get_balance`, `get_time` |
 
 </div>
 
@@ -156,7 +156,7 @@ Plus the built-in **HelloFugu guide**, loaded by every Mind, so it can answer qu
 
 Assertions are on what the engine guarantees (events, approval gating, what was sent), not on wording:
 - **Unit:** every SKILL.md parses and uses only registered tools; every list tool returns a `count`; amounts in BigInt; signature checks.
-- **Live prompt tests** against real NEAR AI Cloud and local Postgres, with stand-ins for the wallet, Composio and 1Click: `engine/test/skills-*.test.ts` (payments, recipient guard, split bill, mail, Sheets, Notion, calendar, Zoom, cross-chain quotes and more).
+- **Live prompt tests** against real NEAR AI Cloud and local Postgres, with stand-ins for the wallet and Composio: `engine/test/skills-*.test.ts` (wallet, commerce, mail, Sheets, Notion, calendar, Docs, Zoom and more).
 - **Secrets:** tests scan every table in the `mastra` schema for a test secret and the wallet token.
 - **Load tests** with k6: `engine/load/chat.js`, `engine/load/workflow.js`.
 

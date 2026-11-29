@@ -10,35 +10,41 @@ Every error is JSON: `{ "error": "<code>", ...details }` with an HTTP status. Th
 | Status | Meaning |
 |---|---|
 | `400` | The request is wrong: `invalid_json`, `invalid_body`, an unknown skill, an unknown time zone |
-| `401` | `unauthorized` (no session or an expired one), `invalid_signature`, `invalid_nonce` (wallet sign-in) |
+| `401` | `unauthorized` (no session or an expired one), `invalid_message`, `invalid_signature`, `invalid_nonce` (wallet sign-in) |
+| `402` | The owner's credits cannot pay for a run: `insufficient_credits`, `daily_cap_reached` |
 | `403` | Not allowed: `bad_origin` (a state-changing request from an origin not in `FE_ORIGIN`), `demo_not_allowed` (an owner action from a try-out user) |
 | `404` | Not found. **Another user's Mind or run answers `404`, never `403`**, so ids cannot be probed |
-| `409` | A conflict with the current state, such as `not_awaiting_approval`, `not_running`, `thread_busy`, `wallet_not_empty`, `already_connected` |
+| `409` | A conflict with the current state, such as `not_awaiting_approval`, `not_running`, `thread_busy`, `session_expired`, `session_revoked`, `session_still_on_chain`, `already_connected` |
 | `413` | `body_too_large` (bodies are at most 256 KB) |
 | `422` | `not_a_quote` (TEE Explorer upload of anything but a hex quote) |
-| `429` | A rate limit: `demo_run_limit`, `demo_rate_limited`, `run_rate_limited` (runs per user per hour or day), `daily_capacity_reached` (runs per day for everyone), `auth_rate_limited`, `relay_rate_limited`, `mail_rate_limited` |
+| `429` | A rate limit: `demo_run_limit`, `demo_rate_limited`, `run_rate_limited` (runs per user per hour or day), `daily_capacity_reached` (runs per day for everyone), `auth_rate_limited`, `mail_rate_limited` |
 | `503` | A service HelloFugu depends on failed |
 
 ## Why 503 and never 502
 
-When OutLayer, Composio, the engine or the NEAR RPC fails, the answer is **`503`**, never `502`. Behind Cloudflare a `502` or `504` body is replaced by Cloudflare's own HTML page, so the caller would lose the error. Two families:
+When the Celo RPC, Composio, Self, Textile, LI.FI or the engine fails, the answer is **`503`**, never `502`. Behind Cloudflare a `502` or `504` body is replaced by Cloudflare's own HTML page, so the caller would lose the error. Two families:
 
-- `…_error`: the service answered with a failure; details carry its status (for example `outlayerStatus`, `composioStatus`).
+- `…_error`: the service answered with a failure; details carry its status (for example `composioStatus`).
 - `…_unreachable` and `engine_unavailable`: no answer; details carry `reason` (`timeout` or a network code such as `ECONNREFUSED`).
 
 Every 5xx is logged on the server as one line with the route, code and details, never keys.
 
 ## Payment results
 
-A payment refused by the wallet is not an HTTP error of your request; it is the tool's result inside the run:
+A money move refused by the wallet is not an HTTP error of your request; it is the tool's result inside the run:
 
 | Result | Meaning |
 |---|---|
-| `policy_denied` | Over the per-payment or daily limit, or to an address not on the list. Refused in the TEE before signing, so there is **no transaction** |
-| `wallet_frozen` | The owner froze the wallet. No transaction |
-| `pending_approval` | The wallet's own approval threshold applies; it resolves to `success` with a `tx_hash`, or `failed` |
+| `sent` | Sent from the owner's Altana wallet; carries `txHash` and an `explorer` link |
+| `limit_exceeded` | Over the session's daily cap for that stablecoin. The wallet refused it; no money moved |
+| `not_allowed` | A call to a contract that is not on the session's allowlist. The wallet refused it; no money moved |
+| `failed` | It did not go through (for example the relay did not answer); no money moved |
 
-Never show a transaction link, or "rejected on-chain", for a refused payment.
+A Mind without a connected wallet answers that it has no wallet yet (`404 no_wallet` on the internal routes); an expired or revoked session answers `409 session_expired` or `session_revoked`.
+
+## Credits
+
+Before a run, `402 insufficient_credits` (`balanceUsd`, `pendingUsd`, `minRunUsd`) or `402 daily_cap_reached` (`dailyCapUsd`) means the owner's credits cannot pay for it. Top up or raise the daily cap on the Credits screen. See [Pay as you go](/credits).
 
 ## Run errors
 
