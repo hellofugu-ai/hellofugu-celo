@@ -120,9 +120,16 @@ test('every approval tool the app details also has details on Telegram, in the s
     note: 'Changes only these properties of this row. The old value is what the Mind read; if the row holds something else when you approve, nothing is changed.',
   })
   assert.equal(approvalDetails('mail_send_to_owner', { subject: 'Today', text: 'hello' })!.title, 'Email you "Today"')
-  assert.deepEqual(approvalDetails('sell_offer', { title: 'Weather data', priceNear: '0.01', item: 'Forecast for Jakarta' }), {
-    title: 'Sell "Weather data" for 0.01 NEAR', lines: [{ label: 'Item', value: 'Forecast for Jakarta' }], note: "Other Minds can buy it; they pay into this Mind's own wallet.",
+  assert.equal(approvalDetails('sell_offer', { title: 'gone' }), null)
+  assert.deepEqual(approvalDetails('market_hire', { id: 'instagram.profile', input: { username: 'celoorg' }, maxUsd: '0.01' }), {
+    title: 'Pay up to 0.01 USD to hire instagram.profile',
+    lines: [{ label: 'Agent', value: 'instagram.profile' }, { label: 'At most', value: '0.01 USD' }, { label: 'Request', value: '{"username":"celoorg"}' }],
+    note: 'Paid in a stablecoin from your wallet over x402, for this one request. If the agent asks more, nothing is paid. Its answer comes from another agent.',
   })
+  assert.equal(approvalDetails('pay_x402', { url: 'https://api.example.com/x', maxAmount: '0.05' })!.title, 'Pay up to 0.05 USD to api.example.com')
+  assert.equal(approvalDetails('fx_swap', { sell: 'USDT', buy: 'IDRX', amount: '10' })!.title, 'Convert 10.00 USDT to IDRX')
+  assert.deepEqual(approvalDetails('bridge_send', { token: 'USDT', amount: '5', toChain: 'base' })!.lines, [{ label: 'Arrives as', value: 'USDT' }, { label: 'To', value: 'Your same wallet on Base' }])
+  assert.equal(approvalDetails('topup_credits', { amount: '5', token: 'USDC' })!.title, 'Add 5.00 USDC to your credits')
   assert.equal(approvalDetails('unknown_tool', {}), null)
 })
 

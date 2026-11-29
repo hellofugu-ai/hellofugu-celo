@@ -99,6 +99,26 @@ export function paymentOf(tool: string, args: unknown): Payment | null {
   return typeof a.to === 'string' && typeof a.amount === 'string' ? { to: a.to, amount: a.amount, token: typeof a.token === 'string' ? a.token : 'USDT' } : null
 }
 
+// Same helpers as apps/fe (lib/format.ts formatPaymentAmount, shortAddress; runs/data/steps.ts chainName).
+function formatPaymentAmount(amount: string): string {
+  const match = /^(\d+)(?:\.(\d*))?$/.exec(amount.trim())
+  if (!match) return amount
+  const digits = (match[2] ?? '').padEnd(4, '0').slice(0, 4)
+  const shown = digits.slice(2) === '00' ? digits.slice(0, 2) : digits.replace(/0+$/, '')
+  return `${Number(match[1].replace(/^0+(?=\d)/, '')).toLocaleString('en-US')}.${shown}`
+}
+const shortAddress = (address: string) => (/^0x[0-9a-fA-F]{40}$/.test(address) ? `${address.slice(0, 6)}…${address.slice(-4)}` : address)
+const CHAIN_NAMES: Record<string, string> = {
+  celo: 'Celo', ethereum: 'Ethereum', eth: 'Ethereum', arbitrum: 'Arbitrum', arb: 'Arbitrum', base: 'Base', optimism: 'Optimism',
+  op: 'Optimism', polygon: 'Polygon', pol: 'Polygon', bnb: 'BNB Chain', bsc: 'BNB Chain', avalanche: 'Avalanche', avax: 'Avalanche',
+  gnosis: 'Gnosis', scroll: 'Scroll', linea: 'Linea',
+  '1': 'Ethereum', '10': 'Optimism', '56': 'BNB Chain', '100': 'Gnosis', '137': 'Polygon', '8453': 'Base', '42161': 'Arbitrum',
+  '42220': 'Celo', '43114': 'Avalanche', '534352': 'Scroll', '59144': 'Linea',
+}
+const chainName = (chain: unknown) => (typeof chain === 'string' || typeof chain === 'number' ? CHAIN_NAMES[String(chain).toLowerCase()] ?? String(chain) : null)
+const money = (amount: unknown, token: unknown, fallback = 'USDT') => `${str(amount) ? formatPaymentAmount(str(amount)!) : '?'} ${str(token) ?? fallback}`
+const hostOf = (url: unknown) => { try { return new URL(String(url)).hostname } catch { return str(url) } }
+
 export type ApprovalDetails = { title: string; lines: { label: string; value: string }[]; note?: string }
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
@@ -259,11 +279,57 @@ export function approvalDetails(tool: string, args: unknown, timeZone?: string):
         note: 'Creates the meeting in your Zoom with a join link. Nobody is emailed; share the link yourself.',
       }
     }
-    case 'sell_offer':
+    // Paying from the owner's Altana wallet on Celo, ported word for word from apps/fe runs/data/approvalDetails.ts.
+    case 'market_hire': {
+      const input = a.input && typeof a.input === 'object' ? JSON.stringify(a.input) : ''
+      const lines: ApprovalDetails['lines'] = [
+        { label: 'Agent', value: str(a.id) ?? 'Not given' },
+        { label: 'At most', value: `${str(a.maxUsd) ? formatPaymentAmount(str(a.maxUsd)!) : '?'} USD` },
+      ]
+      if (input && input !== '{}') lines.push({ label: 'Request', value: input.length > 300 ? `${input.slice(0, 300)}…` : input })
       return {
-        title: `Sell "${str(a.title) ?? 'an offer'}" for ${str(a.priceNear) ?? '?'} NEAR`,
-        lines: [{ label: 'Item', value: clip(str(a.item) ?? '') }],
-        note: "Other Minds can buy it; they pay into this Mind's own wallet.",
+        title: `Pay up to ${str(a.maxUsd) ? formatPaymentAmount(str(a.maxUsd)!) : '?'} USD to hire ${str(a.id) ?? 'an agent'}`,
+        lines,
+        note: 'Paid in a stablecoin from your wallet over x402, for this one request. If the agent asks more, nothing is paid. Its answer comes from another agent.',
+      }
+    }
+    case 'pay_x402': {
+      const lines: ApprovalDetails['lines'] = [
+        { label: 'Website', value: str(a.url) ?? 'Not given' },
+        { label: 'At most', value: `${str(a.maxAmount) ? formatPaymentAmount(str(a.maxAmount)!) : '?'} USD` },
+      ]
+      if (str(a.body)) lines.push({ label: 'Sends', value: `${str(a.body)!.length.toLocaleString('en')} characters` })
+      return {
+        title: `Pay up to ${str(a.maxAmount) ? formatPaymentAmount(str(a.maxAmount)!) : '?'} USD to ${hostOf(a.url) ?? 'a website'}`,
+        lines,
+        note: 'Paid in a stablecoin from your wallet over x402, for this one request. If the website asks more, nothing is paid.',
+      }
+    }
+    case 'fx_swap':
+      return {
+        title: `Convert ${money(a.amount, a.sell)} to ${str(a.buy) ?? 'another stablecoin'}`,
+        lines: [
+          { label: 'Sell', value: money(a.amount, a.sell) },
+          { label: 'Buy', value: str(a.buy) ?? 'Not given' },
+        ],
+        note: 'One transaction from your wallet through Textile FX, at the rate quoted when it runs.',
+      }
+    case 'bridge_send': {
+      const chain = chainName(a.toChain) ?? 'another chain'
+      return {
+        title: `Move ${money(a.amount, a.token)} to ${chain}`,
+        lines: [
+          { label: 'Arrives as', value: str(a.toToken) ?? str(a.token) ?? 'USDT' },
+          { label: 'To', value: str(a.recipient) ? shortAddress(str(a.recipient)!) : `Your same wallet on ${chain}` },
+        ],
+        note: 'Sent from your wallet through LI.FI. The quote shows the fees and how long it takes to arrive.',
+      }
+    }
+    case 'topup_credits':
+      return {
+        title: `Add ${money(a.amount, a.token)} to your credits`,
+        lines: [],
+        note: 'Paid from your wallet to HelloFugu. Credits pay for each reply.',
       }
     default:
       return null
