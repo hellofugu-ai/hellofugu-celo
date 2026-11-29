@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { MailIcon, StoreIcon, WalletIcon } from "lucide-react"
+import { MailIcon, WalletIcon } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import { Spinner } from "@/components/elements/Spinner"
@@ -9,22 +9,24 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 import { isApiCode } from "@/lib/api"
 import { mindsApi, type ApiMind, type AutoApprove } from "@/modules/minds/api"
 import { mindKeys } from "@/modules/minds/hooks/useMinds"
 import { useSkillCatalog } from "@/modules/skills/hooks/useSkills"
 import type { ApiWallet } from "@/modules/wallet/api"
-import { isValidMaxNear, NO_RULES, overWalletLimit, rulesFor, sameRules } from "@/modules/settings/data/autoApprove"
+import { checkRecipients, isValidMaxAmount, MAX_RECIPIENTS, NO_RULES, overDailyCap, rulesFor, sameRules } from "@/modules/settings/data/autoApprove"
 import { SaveBar, SettingsGroup, SettingsRow } from "@/modules/settings/components/SettingsParts"
 import { APPS } from "@/modules/connections/data/apps"
 
-const DEFAULT_MAX_NEAR = "0.1"
+const DEFAULT_MAX_AMOUNT = "5"
 
 /**
  * Approvals, "what {name} may do without asking" (#167; laid out as rows in its own tab, Ancung, 11 Nov): one switch per approval action the Mind's skills have, and a payment
- * rule (up to an amount, only to the wallet's listed accounts). All off by default. Saved on its own with
- * `PATCH /minds/{id}` `{ autoApprove }`, apart from the name and voice bar. The engine decides per call; the wallet's
- * policy still checks every payment in its TEE. Try-outs see it locked.
+ * rule (up to an amount of a dollar stablecoin, only to 0x addresses the owner lists). All off by default. Saved on its
+ * own with `PATCH /minds/{id}` `{ autoApprove: { tools, payment: { maxAmount, recipients } | null } }`, apart from the
+ * name and voice bar. The engine decides per call; the wallet session's daily caps still bound every payment on chain.
+ * Try-outs see it locked.
  */
 export function AutoApproveSection({ mind, name, wallet, tryOut }: { mind: ApiMind; name: string; wallet: ApiWallet | null | undefined; tryOut: boolean }) {
   const queryClient = useQueryClient()
@@ -32,17 +34,20 @@ export function AutoApproveSection({ mind, name, wallet, tryOut }: { mind: ApiMi
   const saved = mind.autoApprove ?? NO_RULES
   const [draft, setDraft] = useState<AutoApprove | null>(null)
   const [maxInput, setMaxInput] = useState<string | null>(null)
+  const [recipientsInput, setRecipientsInput] = useState<string | null>(null)
   const rules = draft ?? saved
-  const maxNear = maxInput ?? saved.payment?.maxNear ?? DEFAULT_MAX_NEAR
+  const maxAmount = maxInput ?? saved.payment?.maxAmount ?? DEFAULT_MAX_AMOUNT
+  const recipientsText = recipientsInput ?? (saved.payment?.recipients ?? []).join("\n")
+  const recipients = checkRecipients(recipientsText.split(/[\s,]+/))
 
   const equipped = new Set((catalog ?? []).filter((s) => mind.skills.includes(s.skillId)).flatMap((s) => s.tools))
   const actions = rulesFor(equipped)
   const pays = equipped.has("send_payment")
-  const listed = wallet?.policy?.whitelist ?? []
-  const limit = wallet?.policy?.perTransactionNear ?? null
+  const caps = wallet?.session.spendCaps ?? []
 
-  const next: AutoApprove = { tools: rules.tools, payment: rules.payment ? { maxNear: maxNear.trim() } : null }
-  const amountOk = !next.payment || isValidMaxNear(next.payment.maxNear)
+  const next: AutoApprove = { tools: rules.tools, payment: rules.payment ? { maxAmount: maxAmount.trim(), recipients: recipients.recipients } : null }
+  const amountOk = !next.payment || isValidMaxAmount(next.payment.maxAmount)
+  const recipientsOk = !next.payment || recipients.error === null
   const changed = !sameRules(next, saved)
 
   const onCount = actions.filter((a) => rules.tools.includes(a.tool)).length
@@ -63,6 +68,7 @@ export function AutoApproveSection({ mind, name, wallet, tryOut }: { mind: ApiMi
       queryClient.setQueryData(mindKeys.full(mind.id), updated)
       setDraft(null)
       setMaxInput(null)
+      setRecipientsInput(null)
       toast.success("Rules saved")
     },
     onError: (err) =>
@@ -91,17 +97,13 @@ export function AutoApproveSection({ mind, name, wallet, tryOut }: { mind: ApiMi
             icon={<WalletIcon />}
             label="Send payments without asking"
             htmlFor="auto-pay"
-            description={
-              listed.length
-                ? `Only to the ${listed.length === 1 ? "account" : `${listed.length} accounts`} on your wallet's list. Anything else still asks.`
-                : "Your wallet has no list of accounts yet, so every payment still asks. Add accounts in Wallet."
-            }
+            description="Only to the addresses you list here, up to the amount you set. Anything else still asks."
             control={
               <Switch
                 id="auto-pay"
                 checked={Boolean(rules.payment)}
                 disabled={tryOut}
-                onCheckedChange={(on) => setDraft({ ...rules, payment: on ? { maxNear } : null })}
+                onCheckedChange={(on) => setDraft({ ...rules, payment: on ? { maxAmount, recipients: recipients.recipients } : null })}
               />
             }
             below={
@@ -112,19 +114,31 @@ export function AutoApproveSection({ mind, name, wallet, tryOut }: { mind: ApiMi
                     <Input
                       className="w-28"
                       inputMode="decimal"
-                      value={maxNear}
+                      value={maxAmount}
                       aria-invalid={!amountOk}
-                      aria-label="Most NEAR per payment without asking"
+                      aria-label="Most USD per payment without asking"
                       onChange={(e) => setMaxInput(e.target.value)}
                     />
-                    NEAR per payment
+                    USDT or USDC per payment
                   </label>
-                  {!amountOk && <p className="text-xs text-danger">Enter an amount above 0 and at most 10 NEAR.</p>}
-                  {listed.length > 0 && <p className="text-xs text-muted-foreground">To {listed.slice(0, 3).join(", ")}{listed.length > 3 ? ` and ${listed.length - 3} more` : ""}.</p>}
-                  {overWalletLimit(maxNear, limit) && (
-                    <p className="text-xs text-warning">Your wallet limit is {limit} NEAR per payment, so anything above it is still refused before signing.</p>
+                  {!amountOk && <p className="text-xs text-danger">Enter an amount above 0 and at most 100.</p>}
+                  <label htmlFor="auto-pay-recipients" className="text-sm text-foreground">
+                    Only to these addresses, one per line (up to {MAX_RECIPIENTS})
+                  </label>
+                  <Textarea
+                    id="auto-pay-recipients"
+                    rows={3}
+                    className="font-mono text-[13px]"
+                    placeholder="0x..."
+                    value={recipientsText}
+                    aria-invalid={!recipientsOk}
+                    onChange={(e) => setRecipientsInput(e.target.value)}
+                  />
+                  {!recipientsOk && <p className="text-xs text-danger">{recipients.error}</p>}
+                  {overDailyCap(maxAmount, caps) && (
+                    <p className="text-xs text-warning">That is above the wallet session&apos;s daily limit, so anything over it is still refused on chain.</p>
                   )}
-                  <p className="text-xs text-muted-foreground">Your wallet&apos;s limits still check every payment before it is signed.</p>
+                  <p className="text-xs text-muted-foreground">The wallet session&apos;s daily limits still apply to every payment, on chain.</p>
                 </div>
               )
             }
@@ -166,10 +180,10 @@ export function AutoApproveSection({ mind, name, wallet, tryOut }: { mind: ApiMi
 
       {changed && (
         <SaveBar message="You changed what can happen without asking.">
-          <Button variant="ghost" disabled={save.isPending} onClick={() => { setDraft(null); setMaxInput(null) }}>
+          <Button variant="ghost" disabled={save.isPending} onClick={() => { setDraft(null); setMaxInput(null); setRecipientsInput(null) }}>
             Discard
           </Button>
-          <Button disabled={!amountOk || save.isPending || tryOut} onClick={() => save.mutate()}>
+          <Button disabled={!amountOk || !recipientsOk || save.isPending || tryOut} onClick={() => save.mutate()}>
             {save.isPending && <Spinner />}
             Save rules
           </Button>
@@ -182,7 +196,6 @@ export function AutoApproveSection({ mind, name, wallet, tryOut }: { mind: ApiMi
 /** Each action's app logo (the same as Connections), so the list can be scanned by app. */
 function actionIcon(tool: string): ReactNode {
   if (tool === "mail_send" || tool === "mail_send_to_owner") return <MailIcon />
-  if (tool === "sell_offer") return <StoreIcon />
   const app = APPS.find((x) => tool.startsWith(`${x.toolkit}_`))
   return app?.logo ?? null
 }
