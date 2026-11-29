@@ -5,7 +5,7 @@ import type { Canvas, CanvasNode } from "@/modules/autopilot/api"
 import { scheduleText, zoneName } from "@/modules/autopilot/data/schedule"
 import { accountWho, promptParts, type PromptPart, type Self } from "@/modules/builder/data/draft"
 import { HTTP_FIELDS, toolInfo } from "@/modules/builder/data/tools"
-import { shortAddress } from "@/modules/wallet/data/address"
+import { shortAddress } from "@/lib/format"
 
 export type JobStep = {
   id: string

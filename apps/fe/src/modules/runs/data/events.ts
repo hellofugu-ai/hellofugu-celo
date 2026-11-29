@@ -1,6 +1,8 @@
 // HelloFugu run events (docs/api-contract.md §3) and how one run reads in the chat.
 // The same fold serves a live stream and a run read back from GET /runs/{runId}.
 
+import { formatPaymentAmount } from "@/lib/format"
+
 export type RunEvent = {
   v: 1
   type: string
@@ -24,8 +26,16 @@ export type RunEvent = {
   approvedBy?: string
 }
 
-/** `stopped`: still running when the owner pressed Stop (#121); it never got a result. */
-export type ToolStatus = "running" | "ok" | "error" | "policy_denied" | "wallet_frozen" | "awaiting_approval" | "declined" | "stopped"
+/**
+ * `stopped`: still running when the owner pressed Stop (#121); it never got a result. `limit_exceeded` and
+ * `not_allowed`: the wallet session refused it on chain (over a daily spend cap, a contract the owner did not
+ * allow); nothing left the wallet, so there is never a tx link for one.
+ */
+export type ToolStatus = "running" | "ok" | "error" | "limit_exceeded" | "not_allowed" | "awaiting_approval" | "declined" | "stopped"
+
+/** The wallet session's refusals: nothing was sent. */
+export const isRefusal = (status: string | undefined): status is "limit_exceeded" | "not_allowed" =>
+  status === "limit_exceeded" || status === "not_allowed"
 
 /** A step waiting for the owner, made from an approval request (Approvals, the live view, answers). */
 export const pendingStep = (a: { toolCallId: string; tool: string; args: unknown }): ToolStep => ({
@@ -84,7 +94,7 @@ export type RunView = {
   workMs: number
 }
 
-const ERROR_STATUSES: ToolStatus[] = ["error", "policy_denied", "wallet_frozen"]
+const ERROR_STATUSES: ToolStatus[] = ["error", "limit_exceeded", "not_allowed"]
 
 /**
  * Events that only come once a paused run goes on after approve or decline. The paused stream
@@ -198,7 +208,7 @@ export function foldRun(events: RunEvent[]): RunView {
           step.error = typeof r.message === "string" ? r.message : undefined
         }
         // The backend answers some payments that never went out with a result whose status is `failed` (a try-out's
-        // demo limit, OutLayer erroring): a card reading "Sent" for one was wrong (seen 11 Nov in a split bill).
+        // demo limit, the chain erroring): a card reading "Sent" for one was wrong (seen 11 Nov in a split bill).
         if (e.type === "tool.result" && step.tool === "send_payment" && (e.result as { status?: unknown } | null)?.status === "failed") {
           step.status = "error"
           const message = (e.result as { message?: unknown }).message
@@ -246,21 +256,27 @@ export function foldRun(events: RunEvent[]): RunView {
   return view
 }
 
-/** `send_payment` reports a refusal as a result whose own status says so (§3, #42). */
+/** A payment the wallet session refused comes as a result whose own status says so (§3). */
 function paymentRefused(result: unknown): ToolStatus | null {
   const status = (result as { status?: unknown } | null)?.status
-  return status === "policy_denied" || status === "wallet_frozen" ? status : null
+  return typeof status === "string" && isRefusal(status) ? status : null
 }
 
-export type Payment = { to: string; amountNear: string; txHash?: string; status?: string; message?: string }
+/** A stablecoin payment: `send_payment` args `{ to, amount, token, purpose? }`, results add paymentId, status, txHash, explorer. */
+export type Payment = { to: string; amount: string; token: string; txHash?: string; explorer?: string; status?: string; message?: string }
+
+const str = (v: unknown) => (typeof v === "string" && v ? v : undefined)
 
 /** The payment a `send_payment` step asked for or made, from its result or else its args. */
 export function paymentOf(step: ToolStep): Payment | null {
   if (step.tool !== "send_payment") return null
-  const r = (step.result ?? {}) as Partial<Payment>
-  const a = (step.args ?? {}) as Partial<Payment>
-  const to = r.to ?? a.to
-  const amountNear = r.amountNear ?? a.amountNear
-  if (typeof to !== "string" || typeof amountNear !== "string") return null
-  return { to, amountNear, txHash: r.txHash, status: r.status, message: r.message }
+  const r = (step.result ?? {}) as Record<string, unknown>
+  const a = (step.args ?? {}) as Record<string, unknown>
+  const to = str(r.to) ?? str(a.to)
+  const amount = str(r.amount) ?? str(a.amount)
+  if (!to || !amount) return null
+  return { to, amount, token: str(r.token) ?? str(a.token) ?? "USDT", txHash: str(r.txHash), explorer: str(r.explorer), status: str(r.status), message: str(r.message) }
 }
+
+/** "1.50 USDT": how a payment amount reads on cards and toasts. */
+export const paymentText = (p: { amount: string; token: string }) => `${formatPaymentAmount(p.amount)} ${p.token}`

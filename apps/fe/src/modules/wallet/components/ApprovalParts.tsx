@@ -1,18 +1,19 @@
 "use client"
 
 import Link from "next/link"
-import { CheckIcon, PlusIcon, SnowflakeIcon, XIcon } from "lucide-react"
+import { CheckIcon, XIcon } from "lucide-react"
 import { cn } from "cn"
 import { Spinner } from "@/components/elements/Spinner"
 import { Button } from "@/components/ui/button"
 import { mindHref } from "@/components/layout/nav"
+import { formatPaymentAmount } from "@/lib/format"
 import type { ApprovalDetails } from "@/modules/runs/data/approvalDetails"
 import type { Check, NextStep } from "@/modules/wallet/data/checks"
 
 // The pieces every approval card shares (the chat's card, Approvals, the Attack Playground), so
 // they read the same checks and offer the same next step. Each place keeps its own frame.
 
-/** What OutLayer will check before signing, said in advance (`approvalChecks`). */
+/** What the wallet session will check on chain, said in advance (`approvalChecks`). */
 export function ApprovalCheckList({ checks, large = false }: { checks: Check[]; large?: boolean }) {
   if (checks.length === 0) return null
   const icon = large ? "size-4" : "size-3.5"
@@ -29,9 +30,9 @@ export function ApprovalCheckList({ checks, large = false }: { checks: Check[]; 
 }
 
 /**
- * Decline, and Approve only when nothing would refuse it; otherwise the button leads to the fix
- * (A1): Unfreeze opens the freeze dialog when there is one (`onUnfreeze`), the limits and the
- * address list are changed in Wallet, which needs the owner's signature.
+ * Decline, and Approve only when nothing would refuse it; otherwise the button leads to the fix in
+ * Wallet (A1): a new session (with other limits) needs the owner's passkey, and funds are sent to
+ * the wallet's address from any wallet.
  */
 export function ApprovalActions({
   mindId,
@@ -41,8 +42,6 @@ export function ApprovalActions({
   small = false,
   onApprove,
   onDecline,
-  onUnfreeze,
-  onFund,
   className,
 }: {
   mindId: string
@@ -53,10 +52,6 @@ export function ApprovalActions({
   small?: boolean
   onApprove: () => void
   onDecline: () => void
-  /** Opens the freeze dialog; without it, Unfreeze links to Wallet (a shared demo wallet). */
-  onUnfreeze?: () => void
-  /** Opens Add funds; without it, the button links to Wallet (a shared demo wallet). */
-  onFund?: () => void
   className?: string
 }) {
   const size = small ? "sm" : "default"
@@ -71,21 +66,11 @@ export function ApprovalActions({
           {sending === "approve" ? <Spinner /> : <CheckIcon />}
           {sending === "approve" ? "Sending" : "Approve"}
         </Button>
-      ) : next === "unfreeze" && onUnfreeze ? (
-        <Button size={size} onClick={onUnfreeze} disabled={busy}>
-          <SnowflakeIcon />
-          Unfreeze first
-        </Button>
-      ) : next === "fund" && onFund ? (
-        <Button size={size} onClick={onFund} disabled={busy}>
-          <PlusIcon />
-          Add funds first
-        </Button>
       ) : (
-        // Approving would be refused before signing, so send the owner to fix it (a change that
-        // needs their signature) instead of offering a button that can't work.
+        // Approving would be refused on chain, so send the owner to fix it in Wallet instead of
+        // offering a button that can't work.
         <Button size={size} disabled={busy} nativeButton={false} render={<Link href={mindHref(mindId, "wallet")} />}>
-          {next === "unfreeze" ? "Unfreeze first" : next === "add_address" ? "Add the address first" : next === "fund" ? "Add funds first" : "Change limits first"}
+          {next === "renew_session" ? "Grant a new session first" : next === "fund" ? "Add funds first" : "Change limits first"}
         </Button>
       )}
     </div>
@@ -93,12 +78,12 @@ export function ApprovalActions({
 }
 
 /** A payment's amount, large, and where it goes (Approvals, the Attack Playground). */
-export function PaymentAmount({ amountNear, to, toClassName }: { amountNear: string; to: string; toClassName?: string }) {
+export function PaymentAmount({ amount, token, to, toClassName }: { amount: string; token: string; to: string; toClassName?: string }) {
   return (
     <>
       <p className="flex items-end gap-2">
-        <span className="text-4xl leading-9 font-medium tracking-[-1.5px] text-foreground">{amountNear}</span>
-        <span className="text-base font-medium text-muted-foreground">NEAR</span>
+        <span className="text-4xl leading-9 font-medium tracking-[-1.5px] text-foreground">{formatPaymentAmount(amount)}</span>
+        <span className="text-base font-medium text-muted-foreground">{token}</span>
       </p>
       <span className={cn("max-w-full truncate rounded-sm px-3 font-mono text-[13px] text-foreground", toClassName)}>{to}</span>
     </>

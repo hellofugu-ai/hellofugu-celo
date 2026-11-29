@@ -7,7 +7,7 @@
 
 import type { Canvas, CanvasNode } from "@/modules/autopilot/api"
 import { HTTP_FIELDS, NEAR_ACCOUNT, toolInfo, type BuilderTool } from "@/modules/builder/data/tools"
-import { shortAddress } from "@/modules/wallet/data/address"
+import { shortAddress } from "@/lib/format"
 
 export type Repeat = "daily" | "weekdays" | "weekly"
 export type Op = "eq" | "ne" | "lt" | "lte" | "gt" | "gte"

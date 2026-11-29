@@ -6,7 +6,7 @@ import { PromptPreview } from "@/modules/builder/components/PromptText"
 import { KIND_META } from "@/modules/builder/data/blocks"
 import { promptParts, type Result, type Step } from "@/modules/builder/data/draft"
 import { toolInfo } from "@/modules/builder/data/tools"
-import { shortAddress } from "@/modules/wallet/data/address"
+import { shortAddress } from "@/lib/format"
 
 /** A step's card: an Ask's prompt, a website's host, or a tool with what it looks at. */
 export function StepCard({
