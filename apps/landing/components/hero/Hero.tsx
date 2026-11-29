@@ -6,15 +6,12 @@ import type { MindClip } from "./MindStage";
 // three.js is loaded on its own, only on screens wide enough for the 3D Mind (phones never fetch it).
 const MindStage = dynamic(() => import("./MindStage").then((m) => m.MindStage), { ssr: false });
 import { GrassSlope } from "./GrassSlope";
+import { PARTNERS, PartnerLogo } from "../PoweredBy";
 
-// The stack under the hero buttons (#290). h = logo height in px, tuned so they look the same size.
-const STACK = [
-  { file: "near.svg", name: "NEAR", h: 18 },
-  { file: "near-ai.svg", name: "NEAR AI Cloud", h: 16 },
-  { file: "meteor-wallet-mark.svg", name: "Meteor Wallet", h: 18, label: "Meteor" },
-  { file: "composio.svg", name: "Composio", h: 16 },
-  { file: "zai.svg", name: "GLM by Z.ai", h: 18, label: "GLM" },
-];
+// The stack under the hero buttons (#290; the Celo port, 29 Nov): the same partner files as PoweredBy's
+// "Built on" (public/partners), smaller. h = logo height in px, tuned so they look the same size.
+const STACK_NAMES: Record<string, number> = { Celo: 12, Altana: 15, Self: 19, "NEAR AI Cloud": 12 };
+const STACK = PARTNERS.filter((p) => p.name in STACK_NAMES).map((p) => ({ ...p, h: STACK_NAMES[p.name] }));
 
 // Layout: copy on the left over the sky, a big Mind peeking over the grass on the right.
 // Everything is placed on a 1440 px wide stage, centred.
@@ -195,7 +192,7 @@ function HeroCopy() {
               A Mind that can&apos;t spend more than you allow.
             </h1>
             <p className="max-w-[400px] text-[16px] leading-[1.5] text-[#2E3A46] max-lg:mx-auto">
-              An AI helper with its own wallet. You set the limits, it can&apos;t change them.
+              An AI helper that pays from your own wallet on Celo. You set the limits on chain, it can&apos;t change them.
             </p>
             {/* Buttons and the app row share one width, so both edges line up. */}
           <div className="mt-1 flex w-full flex-col gap-4 lg:w-fit">
@@ -225,21 +222,13 @@ function HeroCopy() {
             </div>
             {/* What HelloFugu is built on (#290, Axel and Ancung: the stack, not the apps; the apps are
                 listed lower down). Quiet on purpose: small logos at the brands' own colours, no pill
-                backgrounds, so the buttons lead. Meteor and Z.ai have no usable wordmark (white text,
-                a lone tile), so their mark sits beside the name, as in PoweredBy. */}
+                backgrounds, so the buttons lead. */}
             <ul className="hero-stack flex items-center gap-4 whitespace-nowrap text-[13px] text-[#3E4A55]/80">
-              {/* Phones: the label on a line of its own, the five logos on one line under it. */}
-              <li className="max-lg:basis-full">Built with</li>
-              {STACK.map((l) => (
-                <li key={l.file} className="flex items-center gap-1.5">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/brands/powered/${l.file}`} alt={l.label ? "" : l.name} className="w-auto max-w-none" style={{ height: `calc(${l.h}px * var(--stack-k, 1))` }} />
-                  {l.label && (
-                    <span className="font-semibold text-[#1F2A33]">
-                      {l.label}
-                      <span className="sr-only"> ({l.name})</span>
-                    </span>
-                  )}
+              {/* Phones: the label on a line of its own, the four logos on one line under it. */}
+              <li className="max-lg:basis-full">Built on</li>
+              {STACK.map((p) => (
+                <li key={p.name} className="flex items-center gap-1.5">
+                  <PartnerLogo p={p} k="var(--stack-k, 1)" labelClass="font-semibold text-[#1F2A33]" />
                 </li>
               ))}
             </ul>
