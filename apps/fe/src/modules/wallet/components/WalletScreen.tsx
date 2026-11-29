@@ -1,129 +1,80 @@
 "use client"
 
-import { CheckIcon, CircleSlashIcon, CopyIcon, FileDownIcon, FileSpreadsheetIcon, HourglassIcon, LockIcon, PlusIcon, SnowflakeIcon, WalletIcon, XIcon } from "lucide-react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { BadgeCheckIcon, CheckIcon, CircleSlashIcon, ExternalLinkIcon, FileDownIcon, FileSpreadsheetIcon, FingerprintIcon, HourglassIcon, ShieldCheckIcon, WalletIcon, XIcon } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { toast } from "sonner"
+import type { Hex } from "viem"
 import { cn } from "cn"
-import { ErrorRetry } from "@/components/elements/ErrorRetry"
+import { CopyButton } from "@/components/elements/CopyButton"
 import { EmptyState } from "@/components/elements/EmptyState"
+import { ErrorRetry } from "@/components/elements/ErrorRetry"
 import { PageTitle } from "@/components/elements/PageTitle"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { apiUrl } from "@/lib/api"
-import { formatNear, formatNearAmount } from "@/lib/format"
-import { TryOutLockedDialog, useTryOutLock, type LockedAction } from "@/modules/auth/components/TryOutLockedDialog"
+import { formatAmount, shortAddress } from "@/lib/format"
+import { mindKeys } from "@/lib/queryKeys"
+import { useChainInfo } from "@/providers/WalletProvider"
+import { TryOutLockedDialog, useTryOutLock } from "@/modules/auth/components/TryOutLockedDialog"
 import { useIsTryOut } from "@/modules/auth/hooks/useSession"
-import type { ApiWallet } from "@/modules/wallet/api"
 import { useMind, useMindWallet, usePayments } from "@/modules/minds/hooks/useMinds"
-import { activityLine, filterActivity, spentToday, utcMidnightLocal, type ActivityFilter } from "@/modules/wallet/data/activity"
-import { shortAddress } from "@/modules/wallet/data/address"
-import { AddFundsDialog } from "@/modules/wallet/components/AddFundsDialog"
-import { FreezeDialog } from "@/modules/wallet/components/FreezeDialog"
-import { LimitsDialog } from "@/modules/wallet/components/LimitsDialog"
-
-type Open = "limits" | "funds" | "freeze" | null
+import { recoverPasskeyWallet, revokeMindSession } from "@/modules/wallet/altana"
+import { identityApi, walletApi, type ApiWallet } from "@/modules/wallet/api"
+import { ConnectWalletDialog } from "@/modules/wallet/components/ConnectWalletDialog"
+import { activityLine, filterActivity, spentToday, type ActivityFilter } from "@/modules/wallet/data/activity"
 
 /**
- * Wallet (design "5 · Money", W1): the balance, what was spent today, recent activity, and the
- * limits next to the money they protect. States: normal (W1.1), empty (W1.2, Add funds leads),
- * frozen (W1.4), loading (W1.5), no wallet yet (W1.6). Owner actions open W2 (limits),
- * W4 (add funds) and W3 (freeze); try-out users and the shared demo wallet only read.
+ * Wallet (design "5 · Money", W1): the Mind's Altana smart wallet (the owner holds it with a passkey), its balances,
+ * the session the Mind acts under (daily spend caps, the contracts it may call, when it ends) with Revoke, the Mind's
+ * agent identities (ERC-8004, Self Agent ID), and recent activity. Try-out users only read.
  */
 export function WalletScreen({ mindId }: { mindId: string }) {
   const mind = useMind(mindId).data
   const walletQuery = useMindWallet(mindId)
   const wallet = walletQuery.data
   const demo = useIsTryOut()
-  const [open, setOpen] = useState<Open>(null)
-  // A new key per opening, so each dialog starts from what is saved.
-  const [opened, setOpened] = useState(0)
-  const show = (which: Open) => {
-    setOpened((n) => n + 1)
-    setOpen(which)
-  }
-  // A try-out sees the owner's buttons, and each one says why it needs a wallet (T1.4).
   const locked = useTryOutLock()
-  const LOCK: Record<Exclude<Open, null>, LockedAction> = { limits: "limits", funds: "add-funds", freeze: "freeze" }
-  const act = (which: Exclude<Open, null>) => (demo ? locked.lock(wallet ? LOCK[which] : "wallet") : show(which))
-
+  const [connect, setConnect] = useState(false)
   const name = mind?.name ?? "Your Mind"
-  const readOnly = demo || Boolean(wallet?.shared)
-  const empty = wallet ? Number(wallet.balanceNear) === 0 : false
-  const noLimits = Boolean(wallet && !wallet.policy?.perTransactionNear)
-
-  const header = (
-    <PageTitle
-      title="Wallet"
-      description={wallet === null ? `${name} has no wallet, so it can't pay for anything yet.` : `${name}'s own wallet. It can only spend inside the limits you set.`}
-      actions={
-        wallet && (!readOnly || demo) ? (
-          <>
-            <Button variant={empty && !demo ? "default" : "outline"} onClick={() => act("funds")}>
-              <PlusIcon />
-              Add funds
-            </Button>
-            <Button variant={wallet.frozen ? "outline" : "destructive"} onClick={() => act("freeze")}>
-              <SnowflakeIcon />
-              {wallet.frozen ? "Unfreeze" : "Freeze wallet"}
-            </Button>
-          </>
-        ) : undefined
-      }
-    />
-  )
+  const sessionLive = Boolean(wallet && !wallet.session.revoked && !wallet.session.expired)
+  const start = () => (demo ? locked.lock("wallet") : setConnect(true))
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6 xl:p-8">
-      {header}
+      <PageTitle
+        title="Wallet"
+        description={wallet ? `${name} acts from your Altana wallet, only inside the session you granted.` : `${name} has no wallet, so it can't pay for anything yet.`}
+        actions={wallet && !sessionLive ? <Button onClick={start}>Grant a new session</Button> : undefined}
+      />
 
       {walletQuery.isPending ? (
         <Loading />
       ) : walletQuery.isError ? (
         <Card>
-          <ErrorRetry message="Could not reach the wallet service. Please try again later." onRetry={() => void walletQuery.refetch()} />
+          <ErrorRetry message="Could not read the wallet. Please try again later." onRetry={() => void walletQuery.refetch()} />
         </Card>
-      ) : wallet === null || wallet === undefined ? (
-        <NoWallet name={name} onSetUp={() => act("limits")} />
+      ) : !wallet ? (
+        <EmptyState icon={<WalletIcon />} title={`${name} doesn't have a wallet yet`} description={`${name} can chat and plan without one. To let it pay, convert currencies and top up your credits, connect an Altana wallet you hold with a passkey and grant ${name} a session with limits.`}>
+          <Button onClick={start}><FingerprintIcon /> Connect a wallet</Button>
+        </EmptyState>
       ) : (
-        <>
-          {wallet.frozen && (
-            <div role="status" className="flex items-center gap-3 rounded-md bg-danger-soft px-4 py-2.5 text-sm text-foreground">
-              <SnowflakeIcon className="size-4 shrink-0 text-danger" />
-              <p className="min-w-0 flex-1">{name}&apos;s wallet is frozen. {name} and its skills can&apos;t send anything.</p>
-              {(!readOnly || demo) && (
-                <button type="button" onClick={() => act("freeze")} className="shrink-0 rounded-sm font-semibold text-danger outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">
-                  Unfreeze
-                </button>
-              )}
-            </div>
-          )}
-
-          <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-            <div className="flex min-w-0 flex-1 flex-col gap-6">
-              <Balance mindId={mindId} name={name} wallet={wallet} />
-              <Activity mindId={mindId} name={name} />
-            </div>
-            {/* The limits stay in view beside the activity on desktop (Ancung, 9 Nov). */}
-            <aside className="flex flex-col gap-6 xl:sticky xl:top-8 xl:w-[380px] xl:shrink-0">
-              <LimitsCard name={name} wallet={wallet} readOnly={readOnly} demo={demo} noLimits={noLimits} onEdit={() => act("limits")} />
-            </aside>
+        <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+          <div className="flex min-w-0 flex-1 flex-col gap-6">
+            <Balance wallet={wallet} />
+            <Activity mindId={mindId} name={name} />
           </div>
-        </>
+          <aside className="flex flex-col gap-6 xl:sticky xl:top-8 xl:w-[380px] xl:shrink-0">
+            <SessionCard mindId={mindId} name={name} wallet={wallet} readOnly={demo} onRegrant={start} />
+            <IdentityCard mindId={mindId} name={name} readOnly={demo} />
+          </aside>
+        </div>
       )}
 
       <TryOutLockedDialog action={locked.action} name={name} onClose={locked.close} />
-      {/* Mounted only when there is something to act on; the key resets each opening. */}
-      {!readOnly && wallet !== undefined && (
-        <LimitsDialog key={`l${opened}`} mindId={mindId} name={name} wallet={wallet ?? null} open={open === "limits"} onOpenChange={(o) => setOpen(o ? "limits" : null)} />
-      )}
-      {!readOnly && wallet && (
-        <>
-          <AddFundsDialog key={`f${opened}`} mindId={mindId} name={name} wallet={wallet} open={open === "funds"} onOpenChange={(o) => setOpen(o ? "funds" : null)} />
-          <FreezeDialog key={`z${opened}`} mindId={mindId} name={name} freeze={!wallet.frozen} open={open === "freeze"} onOpenChange={(o) => setOpen(o ? "freeze" : null)} />
-        </>
-      )}
+      {!demo ? <ConnectWalletDialog mindId={mindId} mindName={name} open={connect} onOpenChange={setConnect} /> : null}
     </div>
   )
 }
@@ -132,63 +83,144 @@ function Card({ children, className }: { children: ReactNode; className?: string
   return <section className={cn("flex flex-col gap-4 rounded-lg border border-border bg-surface p-5", className)}>{children}</section>
 }
 
-function Balance({ mindId, name, wallet }: { mindId: string; name: string; wallet: ApiWallet }) {
+function Balance({ wallet }: { wallet: ApiWallet }) {
+  return (
+    <Card>
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span className="font-mono">{shortAddress(wallet.address)}</span>
+        <CopyButton text={wallet.address} label="Copy address" />
+        <a className="inline-flex items-center gap-1 hover:underline" href={wallet.explorer} target="_blank" rel="noreferrer">Explorer <ExternalLinkIcon className="size-3" /></a>
+        {wallet.altanaExplorer ? <a className="inline-flex items-center gap-1 hover:underline" href={wallet.altanaExplorer} target="_blank" rel="noreferrer">Altana <ExternalLinkIcon className="size-3" /></a> : null}
+      </div>
+      {wallet.balances === null ? (
+        <p className="text-sm text-muted-foreground">The balances could not be read right now.</p>
+      ) : (
+        <div className="flex flex-wrap gap-6">
+          {wallet.balances.map((b) => (
+            <div key={b.symbol} className="flex flex-col">
+              <span className="text-[28px] font-medium tracking-tight">{formatAmount(b.amount)}</span>
+              <span className="text-xs text-muted-foreground">{b.symbol}</span>
+            </div>
+          ))}
+          {wallet.native ? (
+            <div className="flex flex-col">
+              <span className="text-[28px] font-medium tracking-tight text-muted-foreground">{formatAmount(wallet.native.amount)}</span>
+              <span className="text-xs text-muted-foreground">{wallet.native.symbol} for fees</span>
+            </div>
+          ) : null}
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">To add funds, send stablecoins to this address from any wallet. The wallet is yours: deleting the Mind never locks it.</p>
+    </Card>
+  )
+}
+
+function SessionCard({ mindId, name, wallet, readOnly, onRegrant }: { mindId: string; name: string; wallet: ApiWallet; readOnly: boolean; onRegrant: () => void }) {
+  const info = useChainInfo()
+  const queryClient = useQueryClient()
   const payments = usePayments(mindId, 50).data
-  const today = payments ? spentToday(payments) : null
-  const daily = wallet.policy?.dailyNear ?? null
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
+  const today = payments ? spentToday(payments) : []
+  const [busy, setBusy] = useState(false)
+  const s = wallet.session
+  const ends = new Date(s.expiresAt)
+
+  const revoke = async () => {
+    if (!info) return
+    setBusy(true)
     try {
-      await navigator.clipboard.writeText(wallet.address)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // Clipboard can be blocked; the full address is in the button's title.
+      const owner = await recoverPasskeyWallet(info)
+      if (owner.address.toLowerCase() !== wallet.address.toLowerCase()) throw new Error("That passkey holds another wallet. Pick the passkey you made for this Mind.")
+      await revokeMindSession(info, owner, s.publicKey as Hex)
+      await walletApi.revoked(mindId)
+      await queryClient.invalidateQueries({ queryKey: mindKeys.wallet(mindId) })
+      toast.success("Session revoked", { description: `${name} can no longer spend from the wallet.` })
+    } catch (err) {
+      toast.error("Could not revoke the session", { description: err instanceof Error ? err.message.split("\n")[0].slice(0, 160) : undefined })
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
     <Card>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] text-muted-foreground">Balance</span>
-          <p className={cn("flex items-end gap-2 transition-opacity duration-200", wallet.frozen && "opacity-60")}>
-            <span className="text-5xl leading-[48px] font-medium tracking-[-1.5px] text-foreground">{formatNear(wallet.balanceNear)}</span>
-            <span className="text-base font-medium text-muted-foreground">NEAR</span>
-          </p>
-        </div>
-        <button
-          type="button"
-          title={wallet.address}
-          onClick={() => void copy()}
-          aria-label={copied ? "Address copied" : `Copy ${name}'s address`}
-          className="flex items-center gap-2 rounded-sm bg-muted px-3 py-2 font-mono text-[13px] text-foreground outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus"
-        >
-          {shortAddress(wallet.address)}
-          {copied ? <CheckIcon className="size-3.5 text-success" /> : <CopyIcon className="size-3.5 text-muted-foreground" />}
-        </button>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[15px] font-semibold">{name}&apos;s session</h2>
+        {s.revoked ? <Badge variant="destructive">Revoked</Badge> : s.expired ? <Badge variant="warning">Ended</Badge> : <Badge variant="success">Active</Badge>}
       </div>
-      {wallet.frozen ? (
-        <div className="rounded-md bg-muted px-3 py-2.5">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-            <SnowflakeIcon className="size-3.5" />
-            Frozen
-          </p>
-          <p className="text-xs text-muted-foreground">Nothing can be sent until you unfreeze.</p>
-        </div>
-      ) : (today && today.count > 0) || daily ? (
-        <div className="rounded-md bg-muted px-3 py-2.5">
-          {/* OutLayer's own counter when the backend sends it (#149), else the sent payments since 00:00 UTC. */}
-          <p className="text-sm font-semibold text-foreground">
-            Spent today: {formatNearAmount(wallet.spentTodayNear ?? today?.total ?? "0")}
-            {daily ? ` of ${daily}` : ""} NEAR
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {today ? `${today.count} ${today.count === 1 ? "payment" : "payments"} since 00:00 UTC (${utcMidnightLocal()} your time). ` : ""}
-            {daily ? "Above the daily limit, payments are blocked until the next UTC day." : "There is no daily limit."}
-          </p>
-        </div>
+      <div className="flex flex-col gap-2 text-sm">
+        <p className="font-medium">Most it may spend per day</p>
+        {s.spendCaps.length === 0 ? <p className="text-muted-foreground">Nothing: this session cannot spend.</p> : null}
+        {s.spendCaps.map((c) => {
+          const spent = today.find((t) => t.token === c.symbol)
+          return (
+            <div key={`${c.symbol}${c.period}`} className="flex justify-between">
+              <span>{formatAmount(c.limit)} {c.symbol} a {c.period}</span>
+              <span className="text-muted-foreground">{spent ? `${formatAmount(spent.total)} sent today` : "none sent today"}</span>
+            </div>
+          )
+        })}
+        <p className="mt-2 font-medium">It may only call</p>
+        <ul className="list-disc pl-5 text-muted-foreground">{s.allowedContracts.map((c, i) => <li key={`${c.to}${i}`}>{c.label ?? (c.to ? shortAddress(c.to) : c.signature)}</li>)}</ul>
+        <p className="mt-2 text-muted-foreground">{s.revoked ? "Revoked." : s.expired ? `Ended ${ends.toLocaleDateString()}.` : `Ends ${ends.toLocaleDateString()}.`} The wallet enforces these limits on chain, so not even a fooled Mind can go past them.</p>
+      </div>
+      {!readOnly ? (
+        s.revoked || s.expired ? <Button onClick={onRegrant}>Grant a new session</Button> : <Button variant="destructive" disabled={busy} onClick={() => void revoke()}><CircleSlashIcon /> {busy ? "Waiting for your passkey…" : "Revoke session"}</Button>
       ) : null}
+    </Card>
+  )
+}
+
+function IdentityCard({ mindId, name, readOnly }: { mindId: string; name: string; readOnly: boolean }) {
+  const queryClient = useQueryClient()
+  const key = ["minds", mindId, "identity"]
+  const q = useQuery({ queryKey: key, queryFn: () => identityApi.get(mindId), refetchInterval: (query) => (query.state.data?.self?.status === "pending" ? 5000 : false) })
+  const [starting, setStarting] = useState(false)
+  const id = q.data
+  const startSelf = async () => {
+    setStarting(true)
+    try {
+      await identityApi.startSelf(mindId)
+      await queryClient.invalidateQueries({ queryKey: key })
+    } catch (err) {
+      toast.error("Could not start Self verification", { description: err instanceof Error ? err.message : undefined })
+    } finally {
+      setStarting(false)
+    }
+  }
+  return (
+    <Card>
+      <h2 className="text-[15px] font-semibold">{name}&apos;s identity</h2>
+      {!id ? <Skeleton className="h-20 w-full" /> : (
+        <div className="flex flex-col gap-4 text-sm">
+          <div className="flex items-start gap-3">
+            <BadgeCheckIcon className={cn("mt-0.5 size-4 shrink-0", id.erc8004 ? "text-success" : "text-muted-foreground")} />
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">ERC-8004 agent {id.erc8004 ? `#${id.erc8004.agentId}` : ""}</p>
+              <p className="text-muted-foreground">{id.erc8004 ? <>Held by {name}&apos;s wallet, which you hold. {id.erc8004.url ? <a className="underline" href={id.erc8004.url} target="_blank" rel="noreferrer">View</a> : null}</> : "Registered when you connect the wallet."}</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <ShieldCheckIcon className={cn("mt-0.5 size-4 shrink-0", id.self?.status === "verified" ? "text-success" : "text-muted-foreground")} />
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Self Agent ID {id.self?.agentId ? `#${id.self.agentId}` : ""}</p>
+              {id.self?.status === "verified" ? <p className="text-muted-foreground">A real, unique person (you) stands behind {name}, proven with your passport in the Self app. Your wallet holds it; nothing personal is shared.</p>
+                : id.self?.status === "pending" && id.self.scanUrl ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-muted-foreground">Scan this with the Self app{id.mockPassport ? " (on testnet, use a mock passport: Settings, Manage ID documents, Generate Mock Document)" : ""}.</p>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Self serves the QR code as a PNG */}
+                    <img src={id.self.scanUrl} alt="Self registration QR code" className="size-44 rounded-md bg-white p-2" />
+                    {id.self.deepLink ? <a className="underline" href={id.self.deepLink}>Open in the Self app</a> : null}
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-muted-foreground">{id.self?.status === "failed" ? "The last verification did not finish. " : ""}Prove a real person stands behind {name}, so services that only serve human-backed agents accept it.</p>
+                    {!readOnly && id.selfAvailable ? <Button className="mt-2" variant="outline" size="sm" disabled={starting} onClick={() => void startSelf()}>Verify with Self</Button> : null}
+                  </>
+                )}
+            </div>
+          </div>
+        </div>
+      )}
     </Card>
   )
 }
@@ -212,46 +244,30 @@ async function downloadPayments(mindId: string, kind: "csv" | "xlsx") {
     a.click()
     URL.revokeObjectURL(url)
   } catch (e) {
-    // A network failure is a TypeError ("Failed to fetch"); only our own messages are shown as they are.
     toast.error(e instanceof Error && e.name !== "TypeError" ? e.message : failed)
   }
 }
 
 function Activity({ mindId, name }: { mindId: string; name: string }) {
+  const info = useChainInfo()
   const { data: payments, isPending, isError } = usePayments(mindId, 50)
   const [filter, setFilter] = useState<ActivityFilter>("all")
-  const list = payments ? filterActivity(payments, filter).slice(0, 8) : []
-
+  const list = payments ? filterActivity(payments, filter).slice(0, 10) : []
   return (
     <Card>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold text-foreground">Recent activity</h2>
-        {/* Every payment as a CSV an accountant can open (GET …/payments.csv, and …/payments.xlsx for Excel). Fetched and saved as a blob,
-            not a plain link: on the hosted site the API is another origin, where browsers ignore `download`,
-            and an expired session would open the JSON error in the tab (Ancung, #297 review). */}
+        <h2 className="text-[15px] font-semibold">Recent activity</h2>
         {payments?.length ? (
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={() => void downloadPayments(mindId, "csv")}>
-              <FileDownIcon className="size-4" />
-              Download CSV
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => void downloadPayments(mindId, "xlsx")}>
-              <FileSpreadsheetIcon className="size-4" />
-              Excel
-            </Button>
+            <Button variant="outline" size="sm" onClick={() => void downloadPayments(mindId, "csv")}><FileDownIcon className="size-4" /> Download CSV</Button>
+            <Button variant="outline" size="sm" onClick={() => void downloadPayments(mindId, "xlsx")}><FileSpreadsheetIcon className="size-4" /> Excel</Button>
           </div>
         ) : null}
       </div>
-      {isPending ? (
-        <Skeleton className="h-40 w-full" />
-      ) : isError ? (
-        <p className="text-[13px] text-muted-foreground">Could not load the activity.</p>
-      ) : !payments?.length ? (
+      {isPending ? <Skeleton className="h-40 w-full" /> : isError ? <p className="text-[13px] text-muted-foreground">Could not load the activity.</p> : !payments?.length ? (
         <div className="flex flex-col items-center gap-2 py-6 text-center">
-          <p className="text-[15px] font-semibold text-foreground">No transactions yet</p>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            When {name} pays someone, or your limits stop a payment, it shows up here.
-          </p>
+          <p className="text-[15px] font-semibold">No transactions yet</p>
+          <p className="max-w-sm text-sm text-muted-foreground">When {name} pays someone, buys from an agent, or your limits stop a payment, it shows up here.</p>
         </div>
       ) : (
         <>
@@ -262,24 +278,19 @@ function Activity({ mindId, name }: { mindId: string; name: string }) {
               <TabsTrigger value="blocked">Blocked</TabsTrigger>
             </TabsList>
           </Tabs>
-          {list.length === 0 ? (
-            <p className="py-4 text-center text-[13px] text-muted-foreground">
-              {filter === "blocked" ? "No blocked payments. Payments stopped by your limits appear here." : "No payments sent yet."}
-            </p>
-          ) : (
+          {list.length === 0 ? <p className="py-4 text-center text-[13px] text-muted-foreground">{filter === "blocked" ? "No blocked payments." : "No payments sent yet."}</p> : (
             <ul className="flex flex-col">
               {list.map((p) => {
                 const line = activityLine(p)
                 const tone = TONE[line.tone]
                 const Icon = tone.icon
+                const href = p.explorer ?? (p.txHash && info ? `${info.explorer}/tx/${p.txHash}` : undefined)
                 return (
                   <li key={p.paymentId} className="flex items-start gap-3 py-3">
-                    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", tone.dot)}>
-                      <Icon className="size-4" />
-                    </span>
+                    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", tone.dot)}><Icon className="size-4" /></span>
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <p className="truncate text-sm font-medium text-foreground">{line.title}</p>
-                      <p className="text-xs text-muted-foreground">{line.note}</p>
+                      <p className="truncate text-sm font-medium">{line.title}</p>
+                      <p className="text-xs text-muted-foreground">{line.note}{href ? <> <a className="underline" href={href} target="_blank" rel="noreferrer">tx</a></> : null}</p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <span className={cn("text-sm font-semibold", tone.amount)}>{line.amount}</span>
@@ -296,97 +307,6 @@ function Activity({ mindId, name }: { mindId: string; name: string }) {
   )
 }
 
-function LimitsCard({
-  name,
-  wallet,
-  readOnly,
-  demo,
-  noLimits,
-  onEdit,
-}: {
-  name: string
-  wallet: ApiWallet
-  readOnly: boolean
-  demo: boolean
-  noLimits: boolean
-  onEdit: () => void
-}) {
-  const limit = wallet.policy?.perTransactionNear
-  const count = wallet.policy?.whitelist?.length ?? 0
-  return (
-    <Card className="gap-4">
-      <h2 className="text-[15px] font-semibold text-foreground">Your limits</h2>
-      {noLimits ? (
-        <>
-          <p className="text-[13px] text-muted-foreground">
-            {name} has no limits yet, so it can&apos;t pay anyone. Set them, and Meteor asks for your signature.
-          </p>
-          {(!readOnly || demo) && (
-            <Button className="w-fit" onClick={onEdit}>
-              Set limits
-            </Button>
-          )}
-        </>
-      ) : (
-        <>
-          {/* One Edit for both: the design's Manage opened the same dialog (Ancung, 9 Nov). No divider lines. */}
-          <div className="flex items-center justify-between gap-3">
-            <Row label="Per payment" value={`Up to ${limit} NEAR`} />
-            {demo ? (
-              // T1.4: the try-out's limits are HelloFugu's; this says why instead of hiding Edit.
-              <Button variant="ghost" size="sm" onClick={onEdit} className="text-muted-foreground">
-                <LockIcon />
-                Locked
-              </Button>
-            ) : (
-              !readOnly && (
-                <Button variant="outline" size="sm" onClick={onEdit}>
-                  Edit
-                </Button>
-              )
-            )}
-          </div>
-          {wallet.policy?.dailyNear && <Row label="Per day" value={`Up to ${wallet.policy.dailyNear} NEAR, from 00:00 UTC`} />}
-          <Row
-            label={`Who ${name} can pay`}
-            value={demo ? "Approved test addresses" : count === 1 ? "1 address you added" : `${count} addresses you added`}
-          />
-          <p className="text-xs text-muted-foreground">
-            {demo
-              ? "Guest limits are set by HelloFugu. Connect a wallet to set your own."
-              : readOnly
-                ? "This wallet is shared. Its limits are set by HelloFugu."
-                : `Saved where ${name} can't change them. Changes need your signature.`}
-          </p>
-        </>
-      )}
-    </Card>
-  )
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex min-w-0 flex-col">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="truncate text-sm font-semibold text-foreground">{value}</span>
-    </div>
-  )
-}
-
-/** W1.6: a Mind made without a wallet. It can chat and plan; paying needs a wallet, limits first. */
-function NoWallet({ name, onSetUp }: { name: string; onSetUp: () => void }) {
-  return (
-    <EmptyState
-      icon={<WalletIcon />}
-      title={`${name} doesn't have a wallet yet`}
-      description={`${name} can chat and plan without one. To let it pay for things, set up a wallet; you choose its limits first.`}
-    >
-      <Button onClick={onSetUp}>Set up a wallet</Button>
-    </EmptyState>
-  )
-}
-
-/** W1.5: same blocks, grey shapes, no numbers until they are real. */
 function Loading() {
   return (
     <div aria-busy="true" className="flex flex-col gap-6 xl:flex-row xl:items-start">
