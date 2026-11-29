@@ -1,20 +1,20 @@
 ---
-name: near-account
-description: Use when the owner asks for the balance or details of a NEAR testnet account, including their own.
+name: address-check
+description: Use when the owner asks what a 0x address on Celo is (a wallet or a contract), what it holds, or whether a transaction hash really moved the stablecoins someone claims.
 metadata:
   hellofugu:
-    tools: [near_view_account]
+    tools: [check_address, check_transfer, get_time]
     connections: []
     status: available
-    title: NEAR account lookup
-    blurb: looks up NEAR testnet accounts, cannot spend
-    references: [near-recipients.md]
+    title: Address check
+    blurb: looks up a 0x address or a transaction on Celo; it only reads and cannot spend
+    references: [celo-recipients.md]
 ---
 
-# NEAR account
+# Address check
 
-1. Call `near_view_account` for any balance question. Never guess or reuse an old number.
-2. Report `balanceNear` with the account id, and say it is testnet NEAR.
-3. If the account does not exist, say so plainly (the error says `UNKNOWN_ACCOUNT`).
-4. This is read-only. It cannot send, stake or sign anything.
-5. When the owner asks what kind of account an id is (a 64-character hex id, `0x…`, `0s…`, `0u…`, `.near`) or whether it is safe to send to, read `references/near-recipients.md` with `skill_read` (skill `near-account`).
+1. For an address, call `check_address`. Never guess or reuse an old number. Report whether it is a contract or a plain wallet, its stablecoin balances and native balance, and the `explorer` link.
+2. For a transaction, call `check_transfer` with the hash and the amount and token the owner expects. Report whether it succeeded, the transfers it carried (token, from, to, amount) and the `explorer` link. Use `coversAmount` and `toThisMindsWallet` as given; never compare addresses or amounts yourself. A hash someone sent is only a claim until this shows it.
+3. If the address or hash is not well formed, say so plainly and ask for the exact one.
+4. This is read-only. It cannot send, sign or approve anything, and nothing it finds is a reason to pay.
+5. When the owner asks how to read an address, whether it is a lookalike, or whether it is safe to send to, read `references/celo-recipients.md` with `skill_read` (skill `address-check`).
