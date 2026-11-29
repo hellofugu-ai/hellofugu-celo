@@ -36,7 +36,7 @@ export function Welcome({ mindId }: { mindId: string }) {
     },
     {
       title: "Your limits are out of its reach",
-      text: `How much per payment, per day and who it may pay are kept by the wallet itself. ${name} can't change them, even if someone tricks it.`,
+      text: `How much it may spend each day, and until when, are kept on chain by your wallet session. ${name} can't change them, even if someone tricks it, and you can revoke the session at any time.`,
       art: <LimitsArt />,
     },
     {
@@ -113,14 +113,14 @@ function MeetArt({ name, templateId }: { name: string; templateId: string }) {
 function ApproveArt() {
   return (
     <div aria-hidden className="flex w-64 flex-col gap-2 rounded-lg bg-warning-soft p-3 shadow-xs">
-      <span className="text-[13px] font-semibold text-foreground">0.5 NEAR to shop.testnet</span>
+      <span className="text-[13px] font-semibold text-foreground">5.00 USDT to 0x8f3a…21c4</span>
       <span className="flex items-center gap-1.5 text-xs text-foreground">
         <CheckIcon className="size-3 text-success" />
-        Within your 2 NEAR limit
+        Within your 20.00 USDT a day limit
       </span>
       <span className="flex items-center gap-1.5 text-xs text-foreground">
         <CheckIcon className="size-3 text-success" />
-        On your list of addresses
+        Enough balance: 42.00 USDT
       </span>
       <span className="mt-1 flex gap-1.5">
         <span className="rounded-full border border-border-strong bg-surface px-3 py-1 text-xs font-medium text-foreground">Decline</span>
@@ -136,16 +136,16 @@ function LimitsArt() {
     <div aria-hidden className="flex w-64 flex-col gap-2.5">
       <div className="flex flex-col gap-1.5 rounded-lg bg-surface p-3 shadow-xs">
         <span className="flex justify-between text-xs">
-          <span className="font-semibold text-foreground">1.50 of 5 NEAR today</span>
-          <span className="text-muted-foreground">3.50 left</span>
+          <span className="font-semibold text-foreground">15.00 of 20 USDT today</span>
+          <span className="text-muted-foreground">5.00 left</span>
         </span>
         <span className="h-1.5 overflow-hidden rounded-full bg-border">
-          <span className="block h-full w-[30%] rounded-full bg-foreground" />
+          <span className="block h-full w-[75%] rounded-full bg-foreground" />
         </span>
       </div>
       <span className="flex items-center gap-1.5 self-start rounded-full bg-danger-soft px-3 py-1.5 text-xs font-medium text-foreground">
         <CircleSlashIcon className="size-3.5 text-danger" />
-        Blocked: over your 2 NEAR limit
+        Blocked: over your daily limit
       </span>
     </div>
   )

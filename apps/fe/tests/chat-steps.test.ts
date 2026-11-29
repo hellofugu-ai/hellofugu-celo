@@ -53,9 +53,9 @@ describe("payment steps on Celo", () => {
 
 describe("lines (step details, no code font)", () => {
   it("turns fields into readable lines and cuts long values", () => {
-    expect(lines({ balanceNear: "4.79", to_account: "x.testnet" })).toEqual([
-      ["Balance NEAR", "4.79"],
-      ["To account", "x.testnet"],
+    expect(lines({ isContract: "false", to_account: "0x1234" })).toEqual([
+      ["Is contract", "false"],
+      ["To account", "0x1234"],
     ])
     expect(lines({ emails: [{}, {}, {}] })).toEqual([["Emails", "3 items"]])
     expect(lines({ attendees: ["budi@example.com"] })).toEqual([["Attendees", "budi@example.com"]])

@@ -10,7 +10,6 @@ export type ApiMind = {
   soul: { identity: string; invariants: string[]; priors: string[] }
   model: string
   skills: string[]
-  outlayerWalletId: string | null
   /** What the Mind may do without asking (#167). Missing from an older backend: treat as all off. */
   autoApprove?: AutoApprove
   /** Memory switches (#209): working memory and search of past chats. Both on by default. */
@@ -19,7 +18,7 @@ export type ApiMind = {
   updatedAt: string
 }
 
-/** Auto-approve rules (#167): approval tools that run without a card, and payments up to `maxNear` to listed accounts. */
+/** Auto-approve rules (#167): approval tools that run without a card, and payments up to `maxAmount` to listed 0x addresses. */
 /** `payment`: up to `maxAmount` of a dollar stablecoin (more than 0, at most 100), only to the 0x `recipients` listed (1 to 20). */
 export type AutoApprove = { tools: string[]; payment: { maxAmount: string; recipients: string[] } | null }
 

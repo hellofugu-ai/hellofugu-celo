@@ -48,5 +48,3 @@ export const graphKeys = { events: (mindId: string) => ["mind-events", mindId] a
 
 export const attackKeys = { list: ["attacks"] as const }
 
-/** The owner's own NEAR balance from the RPC (Add funds). */
-export const ownerKeys = { balance: (account: string | null) => ["owner-balance", account] as const }

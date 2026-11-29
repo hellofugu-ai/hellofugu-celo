@@ -1,7 +1,7 @@
 // Whether the current page was reached with the browser's Back or Forward, so a page from an
 // earlier session (another account, a try-out that ended) can go home instead of showing a 404.
 // Two ways to get here: a popstate inside the app, or a full page load from history (after the
-// reload that "Connect Meteor" does).
+// reload that "Connect wallet" does).
 
 let lastPopAt = Number.NEGATIVE_INFINITY
 let firstPath: string | null = null

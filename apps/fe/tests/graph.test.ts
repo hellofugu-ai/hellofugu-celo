@@ -5,7 +5,7 @@ import { stepSim, syncSim } from "@/modules/graph/data/sim"
 import type { ApiSkill } from "@/modules/skills/api"
 
 const catalog: ApiSkill[] = [
-  { skillId: "payments", description: "", status: "available", connections: ["near-wallet"], tools: ["send_payment", "get_balance", "list_payments"] },
+  { skillId: "payments", description: "", status: "available", connections: ["wallet"], tools: ["send_payment", "get_balance", "list_payments"] },
   { skillId: "daily-planner", description: "", status: "available", connections: ["googlecalendar", "googlemeet"], tools: ["get_time", "googlecalendar_list_events", "googlecalendar_create_meeting"] },
   { skillId: "blocked-one", description: "", status: "blocked", connections: [], tools: ["nope"] },
 ]
@@ -19,7 +19,7 @@ describe("Mind Graph (#17)", () => {
     expect(nodeIdFor("m1", "gmail_list_emails")).toBe("app:gmail")
     expect(nodeIdFor("m1", "mail_send")).toBe("app:mail")
     expect(nodeIdFor("m1", "skill_read", { skillName: "payments" })).toBe("skill:payments")
-    expect(nodeIdFor("m1", "near_view_account")).toBe("tool:near_view_account")
+    expect(nodeIdFor("m1", "check_address")).toBe("tool:check_address")
   })
 
   it("puts the Mind, its skills and what they reach on the graph, never blocked skills", () => {
@@ -49,7 +49,7 @@ describe("Mind Graph (#17)", () => {
   it("shows a refused payment as blocked, and a tool from no skill hangs off the Mind", () => {
     const events = [
       ev("tool.called", { tool: "send_payment", toolCallId: "p", nodeId: "wallet:m1" }),
-      ev("tool.error", { toolCallId: "p", status: "policy_denied" }),
+      ev("tool.error", { toolCallId: "p", status: "limit_exceeded" }),
       ev("tool.called", { tool: "http_request", toolCallId: "h" }),
     ]
     const g = buildGraph({ mindId: "m1", name: "Omaga", skills: ["payments"], catalog, events })
@@ -109,7 +109,7 @@ describe("Mind Graph (#17)", () => {
       ...catalog,
       { skillId: "email-triage", description: "", status: "available", connections: ["gmail"], tools: ["gmail_list_emails", "gmail_read_email", "get_time"] },
       { skillId: "email-address", description: "", status: "available", connections: [], tools: ["mail_send", "mail_list"] },
-      { skillId: "near-account", description: "", status: "available", connections: [], tools: ["near_view_account"] },
+      { skillId: "address-check", description: "", status: "available", connections: [], tools: ["check_address"] },
       { skillId: "http-request", description: "", status: "available", connections: [], tools: ["http_request"] },
     ]
     const g = buildGraph({ mindId: "m1", name: "Omaga", skills: busy.map((b) => b.skillId), catalog: busy, events: [] })
@@ -148,13 +148,13 @@ describe("Mind Graph (#17)", () => {
     const events = [
       ev("tool.called", { tool: "get_balance", toolCallId: "a", nodeId: "wallet:m1", args: {} }),
       ev("tool.result", { toolCallId: "a", status: "ok", result: { balanceNear: "5.39" } }),
-      ev("tool.called", { tool: "send_payment", toolCallId: "b", nodeId: "wallet:m1", args: { to: "x.testnet", amountNear: "9" } }),
-      ev("tool.error", { toolCallId: "b", status: "policy_denied", result: { status: "policy_denied" } }),
+      ev("tool.called", { tool: "send_payment", toolCallId: "b", nodeId: "wallet:m1", args: { to: "0x1111111111111111111111111111111111111111", amount: "9", token: "USDT" } }),
+      ev("tool.error", { toolCallId: "b", status: "limit_exceeded", result: { status: "limit_exceeded" } }),
       ev("tool.called", { tool: "get_time", toolCallId: "c" }),
     ]
     const calls = callsOf(new Set(["wallet:m1"]), events, "m1")
     expect(calls.map((c) => [c.toolCallId, c.status])).toEqual([
-      ["b", "policy_denied"],
+      ["b", "limit_exceeded"],
       ["a", "ok"],
     ])
     expect(calls[1].result).toEqual({ balanceNear: "5.39" })

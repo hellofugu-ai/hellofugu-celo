@@ -71,8 +71,8 @@ function labelOf(id: string, mindName: string): string {
 const STATE_OF: Record<string, NodeState> = {
   ok: "ok",
   error: "error",
-  policy_denied: "denied",
-  wallet_frozen: "denied",
+  limit_exceeded: "denied",
+  not_allowed: "denied",
   awaiting_approval: "waiting",
   declined: "error",
 }
@@ -227,7 +227,7 @@ export function callsOf(ids: Set<string>, events: RunEvent[], mindId: string, ma
     else if (e.type === "tool.result" || e.type === "tool.error") {
       const own = (e.result as { status?: unknown } | null)?.status
       const status = (typeof e.status === "string" ? e.status : typeof own === "string" ? own : e.type === "tool.error" ? "error" : "ok") as ToolStatus
-      step.status = (["ok", "error", "policy_denied", "wallet_frozen", "declined"] as string[]).includes(status) ? status : e.type === "tool.error" ? "error" : "ok"
+      step.status = (["ok", "error", "limit_exceeded", "not_allowed", "declined"] as string[]).includes(status) ? status : e.type === "tool.error" ? "error" : "ok"
       step.result = e.result ?? null
       if (typeof e.error === "string") step.error = e.error
       step.endedAt = e.ts

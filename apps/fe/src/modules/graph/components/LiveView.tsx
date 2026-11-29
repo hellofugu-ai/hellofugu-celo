@@ -8,9 +8,9 @@ import { cn } from "cn"
 import { graphKeys } from "@/lib/queryKeys"
 import { mindHref } from "@/components/layout/nav"
 import { api } from "@/lib/api"
-import { shortWhen, clockTime } from "@/lib/format"
+import { shortAddress, shortWhen, clockTime } from "@/lib/format"
 import { StepRow } from "@/modules/runs/components/ReplySteps"
-import { pendingStep, type RunEvent } from "@/modules/runs/data/events"
+import { paymentOf, paymentText, pendingStep, type RunEvent } from "@/modules/runs/data/events"
 import { stepText } from "@/modules/runs/data/steps"
 import { TOOLS } from "@/modules/runs/data/tools"
 import type { ActiveRun } from "@/modules/chat/hooks/ChatRunProvider"
@@ -52,7 +52,7 @@ function describe(n: GraphNode, mind: string): string {
     case "skill":
       return skillCopy(rest).blurb
     case "wallet":
-      return `${mind}'s NEAR wallet. Payments wait for you unless a rule you set covers them, and your limits are enforced in a TEE before anything is signed.`
+      return `${mind}'s wallet session on your Altana wallet. Payments wait for you unless a rule you set covers them, and the session's daily limits are enforced on chain.`
     case "memory":
       return `What ${mind} remembers between chats.`
     case "workflow":
@@ -244,7 +244,7 @@ export function LiveView({ mindId, active, className }: { mindId: string; active
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-muted-foreground">Waiting for you</span>
             {approvals.map((a) => {
-              const p = a.tool === "send_payment" ? (a.args as { to?: string; amountNear?: string } | null) : null
+              const p = paymentOf(pendingStep(a))
               return (
                 <Link
                   key={a.toolCallId}
@@ -256,7 +256,7 @@ export function LiveView({ mindId, active, className }: { mindId: string; active
                   </span>
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-[13px] text-foreground">
-                      {p?.amountNear && p.to ? `${p.amountNear} NEAR to ${p.to}` : stepText(pendingStep(a)).label.replace(/\.\.\.$/, "")}
+                      {p ? `${paymentText(p)} to ${shortAddress(p.to)}` : stepText(pendingStep(a)).label.replace(/\.\.\.$/, "")}
                     </span>
                     <span className="text-xs text-muted-foreground">Waiting for your OK</span>
                   </span>

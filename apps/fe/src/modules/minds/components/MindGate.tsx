@@ -14,7 +14,7 @@ import { useMinds } from "@/modules/minds/hooks/useMinds"
  * so the web app's server can't see it.
  * - no session: back to sign in (`/`);
  * - not the user's, reached with Back or Forward, or a Mind of a session that ended in this tab
- *   (sign out, leaving a try-out, Connect Meteor): to `/`, which opens the current account's
+ *   (sign out, leaving a try-out, Connect wallet): to `/`, which opens the current account's
  *   newest Mind (Ancung, 9 Nov: Back from Choose a Mind showed a 404);
  * - not one of the user's Minds (unknown, deleted, someone else's): the not-found page (E1.3).
  */

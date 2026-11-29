@@ -11,7 +11,7 @@ import { duration, stepDuration, stepOrb, stepText } from "@/modules/runs/data/s
 // row per tool and per stretch of reasoning. Running rows shimmer; finished rows open to show
 // what went in and came out. Secrets in events are already "••••" (docs/api-contract.md §3).
 
-/** One tool call: "Checking the balance..." while it runs, then "Checked the balance 4.79 NEAR". */
+/** One tool call: "Checking the balance..." while it runs, then "Checked the balance 12.50 USDT". */
 export function StepRow({ step }: { step: ToolStep }) {
   const { label, detail, tone } = stepText(step)
   const took = tone === "doing" ? null : stepDuration(step)
@@ -186,12 +186,11 @@ export function lines(value: unknown): [string | null, string][] {
   return Object.entries(value as Record<string, unknown>).map(([k, v]) => [label(k), show(v)])
 }
 
-/** "balanceNear" -> "Balance NEAR", "to_account" -> "To account". */
+/** "isContract" -> "Is contract", "to_account" -> "To account". */
 function label(key: string): string {
   const words = key
     .replace(/_/g, " ")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .toLowerCase()
-    .replace(/\bnear\b/g, "NEAR")
   return words.charAt(0).toUpperCase() + words.slice(1)
 }

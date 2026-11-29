@@ -1,4 +1,4 @@
-// Minds of a session that ended in this tab (sign out, leaving a try-out, Connect Meteor). The
+// Minds of a session that ended in this tab (sign out, leaving a try-out, Connect wallet). The
 // browser's Back can still open their pages; those then go to `/` (the current account's newest
 // Mind, or sign-in) instead of the not-found page (Ancung, 9 Nov). Only ids, per tab, like the
 // history they come from.

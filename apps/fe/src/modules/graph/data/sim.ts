@@ -143,7 +143,7 @@ export function stepSim(sim: Sim, kinds: Map<string, NodeKind>): boolean {
     b.y += b.vy
   }
   // Each bubble with its label is a box; boxes that overlap are pushed apart along the shorter
-  // overlap (Ancung, 10 Nov: "NEAR account lookup" sat on the wallet).
+  // overlap (Ancung, 10 Nov: "Address check" sat on the wallet).
   const push = Math.min(1, a * 6) * 0.5
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {

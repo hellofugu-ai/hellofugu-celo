@@ -9,7 +9,7 @@ export function PageTitle({ title, description, actions }: { title: string; desc
         <h1 className="text-[26px] font-medium tracking-[-0.8px] md:text-[32px]">{title}</h1>
         {description && <p className="text-sm text-muted-foreground md:text-[15px]">{description}</p>}
       </div>
-      {/* Wraps on narrow phones (320 px: Add funds and Freeze wallet ran 12 px past the edge). */}
+      {/* Wraps on narrow phones (320 px: two action buttons ran 12 px past the edge). */}
       {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
     </div>
   )
