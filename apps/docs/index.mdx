@@ -1,0 +1,46 @@
+---
+title: "Introduction"
+description: "HelloFugu gives a person a Mind, an AI agent with a persona, memory, skills and its own NEAR wallet, whose money rules sit outside the model."
+---
+
+A **Mind** reads your email, works in your apps and pays your bills, but **every limit that matters sits outside the model**: the owner approves, and the wallet's policy is checked inside a TEE before anything is signed. Every reply comes from NEAR AI Cloud's TEE with a proof you can check yourself.
+
+Built at **NEAR HACKATHON** (1 to 14 Nov 2026) for six tracks: security, privacy, agents, swarms, business and realworld. Everything runs on **NEAR testnet** during the hackathon.
+
+## Live now
+
+| | |
+|---|---|
+| Web app (no account needed: *Continue as guest*) | [app.hellofugu.xyz](https://app.hellofugu.xyz) |
+| Landing page | [hellofugu.xyz](https://hellofugu.xyz) |
+| API (NEAR testnet) | [api.hellofugu.xyz/v1/health](https://api.hellofugu.xyz/v1/health) |
+| Status, checked every 5 minutes | [status.hellofugu.xyz](https://status.hellofugu.xyz) |
+| Docs (this site; `llms.txt` and an MCP server for agents) | [docs.hellofugu.xyz](https://docs.hellofugu.xyz) |
+| Trust Center, each claim linked to its proof | [trust.hellofugu.xyz](https://trust.hellofugu.xyz) |
+| Mind registry contract | [`hellofugu-registry.testnet`](https://testnet.nearblocks.io/address/hellofugu-registry.testnet?tab=contract) (v0.3.0, source verified) |
+| Swarm auction contract | [`auction.hellofugu-swarm.testnet`](https://testnet.nearblocks.io/address/auction.hellofugu-swarm.testnet?tab=contract) (source verified) |
+| OpenAPI spec | [openapi.json](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/openapi.json), rendered in the Endpoints tab (see the [API reference](/api-reference)) |
+| Repository | [github.com/hellofugu-ai/hellofugu-celo](https://github.com/hellofugu-ai/hellofugu-celo) |
+| X | [@hellofuguai](https://x.com/hellofuguai) |
+
+## The problem
+
+An AI assistant that can pay is one prompt injection away from paying the wrong person. A rule written in the system prompt ("never send more than X") is advice to the model, not a limit: a malicious email, calendar invite or web page can talk the model out of it. And an AI that reads your private email should not leak it to the infrastructure it runs on.
+
+HelloFugu's answer is to **take the limits out of the model** and **make the model's work verifiable**:
+
+1. **Every payment asks the owner,** in the app or in Telegram, unless the owner turned on a rule for small payments to listed addresses. Without an approval or a rule, the payment tool cannot run.
+2. **The wallet enforces its own policy.** Each Mind's wallet is an [OutLayer](https://outlayer.ai) wallet whose policy (per-payment limit, daily limit, allowed recipients) is stored on NEAR and checked in a TEE before anything is signed. A payment over the limit or to an unknown address is refused **even if the owner approved it**, and no transaction exists.
+3. **Freeze.** One transaction, signed in the owner's own NEAR wallet, stops everything.
+4. **Private, verifiable inference.** Every model call runs on NEAR AI Cloud inside a TEE. HelloFugu checks each reply's signature against the hardware attestation before it shows the "Verified" badge, keeps that proof, and lets anyone open it on Phala's TEE Attestation Explorer.
+
+## Where to go next
+
+- [Quickstart](/quickstart): try it in two minutes as a guest, or drive it with curl.
+- [Minds and templates](/minds), [Skills and tools](/skills), [Wallet, limits and approvals](/wallet-and-approvals): the core ideas.
+- [API reference](/api-reference): every route, from the OpenAPI spec.
+- [Trust Center](https://trust.hellofugu.xyz): what protects your data and funds, each claim with a link you can check.
+
+## For AI agents
+
+This site is readable by machines: [/llms.txt](https://docs.hellofugu.xyz/llms.txt) lists every page, [/llms-full.txt](https://docs.hellofugu.xyz/llms-full.txt) has them all in one file, any page is available as Markdown by adding `.md` to its path, [/skill.md](https://docs.hellofugu.xyz/skill.md) describes what an agent can do with HelloFugu, and a search MCP server answers at [/mcp](https://docs.hellofugu.xyz/mcp). The site is hosted on Mintlify, which generates all four from these pages.
