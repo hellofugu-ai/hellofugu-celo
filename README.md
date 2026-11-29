@@ -22,7 +22,7 @@ An agent that works for someone has to pay for things: data, compute, a supplier
 | Verifiable AI | Replies come from NEAR AI Cloud private TEE models; each carries a TEE signature and attestation (`engine/src/verify.ts`). |
 | Credited on Celo | Every transaction carries the ERC-8021 attribution tag `celo_3c136e002892` (`apps/be/src/chain.ts`, Altana `appCode`, the web app's `dataSuffix`). |
 
-## Proof (Celo Sepolia, 29 Nov 2026)
+## Proof (Celo Sepolia, 29–30 Nov 2026)
 
 | What | Transaction |
 |---|---|
@@ -31,9 +31,25 @@ An agent that works for someone has to pay for things: data, compute, a supplier
 | Three replies settled in one batched charge (one `Credits.charge` per account for many replies: one charge's gas on mainnet outweighs a short reply), tagged; balance down by exactly their sum | [`0x4c466596…a96d`](https://sepolia.celoscan.io/tx/0x4c46659671edeb4b4c2158e05563228ef0aa7ae48377af3d2b54a548bddca96d) |
 | An Altana session granted (USDC fee token, 3 USDC/day) | [`0x8523d599…4602`](https://sepolia.celoscan.io/tx/0x8523d59922fd7d990597a360281c314132dd88e672e465838b8f88a8a9304602) |
 | The agent topped up its owner's credits through that session (approve + deposit, one intent), tagged `altana,hellofugu,celo_3c136e002892`; a 5 USDC transfer over the cap was refused | [`0x62db89ce…b75b`](https://sepolia.celoscan.io/tx/0x62db89ced027f1a375381ca28c12e2b90b3b5bccfa59edef432df7fd1ed9b75b) |
+| From the web app with the owner's passkey: an Altana wallet funded with "Send from your wallet" and a session granted with the KeyStore record (2 × 0.189 CELO registrations, 0.52 USDC relay fee) | [`0xd6e46271…e5c1`](https://sepolia.celoscan.io/tx/0xd6e46271977c80b58f3ff0b834a27231e0f4d4de743d6c3a1dee2b68a8f0e5c1) |
+| The Mind's ERC-8004 identity registered from that wallet (agent #1219, held by the Altana wallet) | [`0x1fdc8fd1…9d28`](https://sepolia.celoscan.io/tx/0x1fdc8fd18b678a62b8b8df209135dd0ba54d4dc590838bf757c3f82984b99d28) |
+| The Mind's Self Agent ID (#107, linked mode, mock passport, NFT held by the owner) | [`0x51cc02d4…deeb`](https://sepolia.celoscan.io/tx/0x51cc02d46dbb759599067282deb5ec12dea08f047b9787d0838dbb84d8e9deeb) |
 | From a chat, a Mind hired a buy marketplace agent (`instagram.profile`) after the owner approved, and paid 0.005 USDC over x402 from the Altana wallet | [`0xd6ded1a1…42ce`](https://sepolia.celoscan.io/tx/0xd6ded1a18280be9da8192fde5bf0f99f72a42cc974661edba69e52e34ada42ce) |
 
-Celo mainnet: not deployed yet.
+## Status: testnet first, then Celo mainnet
+
+**Today everything runs on Celo Sepolia (testnet, no real money).** Celo mainnet is deployed only after the whole team has tested the product end to end on testnet and every check below passes; the hackathon is scored on mainnet, so mainnet gets the version that passed.
+
+Team test on testnet (each person reports what passed and what broke, with screenshots or tx links):
+
+| Who | What |
+|---|---|
+| James | Composio set up for the hosted build (project key, auth configs, callback origin) and every connector connecting; the Celo build deployed to its own server and domain (never the BNB entry's box or names); Telegram webhooks on the server |
+| Ancung | The web app from a fresh wallet: sign-in, 5 free prompts, insufficient credits, top-up (USDC and USDT), Connect a wallet (fund, grant), ERC-8004 registration, Verify with Self; every skill and connector (Gmail, Calendar, Meet, Docs, Sheets, Drive, Notion, Outlook, Slack, Zoom) and Telegram, including approvals there; writes down what each one does in plain words |
+| Nabil | Logo, characters, landing and the demo video, recorded on the Celo deploy |
+| Axel | Contracts, wallet and identity flows, Textile FX proof, then the mainnet release |
+
+Then, with Axel's approval: deploy `Credits` and `MindRegistry` to Celo mainnet (UUPS proxies, verified), switch `CHAIN=celo`, register the Mind's ERC-8004 identity on mainnet, Self Agent ID with a real passport (mock passports work on testnet only), and send the first tagged mainnet transactions.
 
 ## Try it (local)
 
@@ -51,8 +67,9 @@ cp apps/be/.env.example apps/be/.env      # ENGINE_API_KEY (same), SECRETS_MASTE
 
 1. Open http://localhost:3000, **Connect wallet** (MetaMask, Rabby, MiniPay) and sign the Sign-In with Ethereum message → pick **Payments Mind**, name it, ask *"How do you pay for things on Celo?"* → a reply with the **Verified via NEAR AI TEE gateway** badge, and "4 of 5 free prompts left" above the chat.
 2. After 5 prompts the next one is refused: *"You have insufficient credits"* with **Top up here** → pick the network (Celo Sepolia; others marked Coming soon), USDC or USDT, an amount → two signatures (approve, deposit) → credits added; each later reply shows under **Credits** as a charge with its model, tokens and Celoscan link.
-3. **Wallet** → **Connect a wallet**: create an Altana wallet with a passkey, fund it (~0.8 CELO for the first grant on Sepolia, plus some USDC), set the daily caps, **Grant with passkey** → the session, its caps and the Mind's ERC-8004 id show; **Verify with Self** shows a QR for the Self app (mock passport on testnet).
-4. In the chat: *"Use the agent marketplace to fetch the Instagram profile of celoorg, pay at most 0.01 USD"* → an approval card → **Approve** → paid over x402, the answer and the payment in Wallet.
+3. **Wallet** → **Connect a wallet**: create an Altana wallet with a passkey; **Send from your wallet** funds it from the wallet you signed in with, a stablecoin first (the relay fee is paid in one), then the CELO the quote names (a first grant with the KeyStore record: about 0.38 CELO + 1 USDC quoted, less spent); set the daily caps per asset, **Grant with passkey** → the session and its caps show.
+4. **Register its identity** (next in the dialog, or **Register now** on Wallet): the ERC-8004 record is stored on chain, so it costs a relay fee (about 0.4–0.8 USDC on Sepolia); the app asks for what is missing, then one passkey approval → "ERC-8004 agent #…". **Verify with Self** → scan the QR with the Self app (on testnet a mock passport: Settings, Manage ID documents, Generate Mock Document, aged 18+ and not on the OFAC list) → "Self Agent ID #…".
+5. In the chat: *"Use the agent marketplace to fetch the Instagram profile of celoorg, pay at most 0.01 USD"* → an approval card → **Approve** → paid over x402, the answer and the payment in Wallet.
 
 Headless checks against a running stack: `apps/be/scripts/e2e-credits.ts` (sign in, chat, on-chain charge) and `apps/be/scripts/e2e-market.ts` (hire from the marketplace with approval); the Altana wallet paths: `apps/be/spikes/02-altana/`.
 
@@ -69,7 +86,7 @@ Headless checks against a running stack: `apps/be/scripts/e2e-credits.ts` (sign 
 
 ## How it was built
 
-In small commits, one logical step each (conventional prefixes with a scope, each body says why and which tests ran): 353 commits on `main` as of 29 Nov 2026. Every folder has a `CLAUDE.md` describing how it works, kept current with the code.
+In small commits, one logical step each (conventional prefixes with a scope, each body says why and which tests ran): 367 commits on `main` as of 30 Nov 2026. Every folder has a `CLAUDE.md` describing how it works, kept current with the code.
 
 ## Layout
 
