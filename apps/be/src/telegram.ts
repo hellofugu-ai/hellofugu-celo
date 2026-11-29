@@ -277,12 +277,12 @@ export async function askOwner(r: Row, threadId: string, asked: Asked) {
   const lines: string[] = []
   let next: ReturnType<typeof approvalChecks>['next'] = 'approve'
   if (payment) {
-    title = `Pay ${payment.amountNear} NEAR to ${payment.to}`
+    title = `Pay ${payment.amount} ${payment.token} to ${payment.to}`
     const checked = approvalChecks(payment, await walletOf(mindId))
     next = checked.next
     lines.push(...checked.checks.map((c) => `${mark(c.ok)} ${c.text}`))
-    if (next === 'fund') lines.push('', "Approving now would fail: the wallet doesn't hold enough NEAR. Add NEAR in Wallet first.")
-    else if (next !== 'approve') lines.push('', 'Approving now would be refused by the wallet policy before signing. Fix it in Wallet first.')
+    if (next === 'fund') lines.push('', `Approving now would fail: the wallet doesn't hold enough ${payment.token}. Add funds in Wallet first.`)
+    else if (next !== 'approve') lines.push('', 'Approving now would be refused by the wallet on chain. Fix it in Wallet first.')
   } else {
     // Telegram sends no time zone, so times are shown in UTC and say so.
     const details = approvalDetails(asked.tool, asked.args, 'UTC')
@@ -302,8 +302,8 @@ export async function askOwner(r: Row, threadId: string, asked: Asked) {
   await deliver(r, 'sendMessage', { chat_id: r.owner_chat_id }, card(title, ...(lines.length ? ['', ...lines] : []), '', 'Waiting for you.'), keyboard)
 }
 
-// The edited message after a press: what happened, in the app's words. A payment the wallet refused says so, never
-// "rejected on-chain" and never with a tx link (there is no tx: OutLayer refuses before signing).
+// The edited message after a press: what happened, in the app's words. A payment the wallet session refused says so,
+// with what it broke; nothing left the wallet.
 async function resultOf(mindId: string, title: string, action: 'approve' | 'decline', tool: string, args: unknown, outcome: ToolOutcome | undefined): Promise<{ text: string; keyboard: Keyboard }> {
   const payment = paymentOf(tool, args)
   const done = (line: string, keyboard: Keyboard = []) => ({ text: card(title, '', ...line.split('\n')), keyboard })
@@ -313,15 +313,14 @@ async function resultOf(mindId: string, title: string, action: 'approve' | 'decl
     if (!outcome) return done('Approved.')
     return outcome.type === 'tool.result' ? done('Approved. Done.') : done(`Approved, but it didn't go through (${why(outcome.error ?? outcome.status) || 'error'}).`)
   }
-  const result = (outcome?.result ?? {}) as { status?: string; txHash?: string; message?: string; to?: string; amountNear?: string }
+  const result = (outcome?.result ?? {}) as { status?: string; txHash?: string; message?: string; to?: string; amount?: string; token?: string }
   const status = result.status ?? outcome?.status
   if (status === 'sent' && typeof result.txHash === 'string') {
-    return done(`Sent ${result.amountNear ?? payment.amountNear} NEAR to ${result.to ?? payment.to}.`, [[{ text: 'See it on NearBlocks', url: explorerTxUrl(result.txHash) }]])
+    return done(`Sent ${result.amount ?? payment.amount} ${result.token ?? payment.token} to ${result.to ?? payment.to}.`, [[{ text: 'See it on the explorer', url: explorerTxUrl(result.txHash) }]])
   }
-  if (status === 'wallet_frozen') return done('Not sent: the wallet is frozen, so it was refused before signing. Nothing left your wallet.')
-  if (status === 'policy_denied') {
+  if (status === 'limit_exceeded' || status === 'not_allowed') {
     const reasons = refusalReasons(payment, await walletOf(mindId))
-    return done(['Not sent: refused by the wallet policy before signing. Nothing left your wallet.', ...reasons.map((x) => `${mark(false)} ${x}`)].join('\n'))
+    return done([`Not sent: the wallet session refused it (${status === 'limit_exceeded' ? 'over the spend limit' : 'not allowed'}). Nothing left your wallet.`, ...reasons.map((x) => `${mark(false)} ${x}`)].join('\n'))
   }
   if (status === 'pending') return done(`Not confirmed yet: ${why(result.message) || 'waiting for the wallet'}.`)
   return done(`Not sent: it didn't go through (${why(result.message ?? outcome?.error) || 'no answer from the wallet'}).`)

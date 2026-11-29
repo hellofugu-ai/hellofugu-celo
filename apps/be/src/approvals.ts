@@ -4,28 +4,28 @@
 // checks mirror what OutLayer enforces in its TEE; they don't replace it, they say in advance what it will do.
 // Keep the words in step with those two files.
 
+import { explorerTx } from './chain.ts'
+
 export type Check = { ok: boolean; text: string }
 // What the main button does: approve, or fix what would block it first (the app's "fix first" rule). `fund`: the wallet
-// holds less than the payment, so it would fail even if approved (an unfunded wallet's account isn't on chain yet, #228).
-export type NextStep = 'approve' | 'add_address' | 'change_limits' | 'unfreeze' | 'fund'
-export type Payment = { to: string; amountNear: string }
+// holds less than the payment; `renew_session`: the Mind's wallet session expired or was revoked; `change_limits`: the
+// amount is over the session's spend cap, which the wallet refuses on chain even if approved.
+export type NextStep = 'approve' | 'change_limits' | 'renew_session' | 'fund'
+export type Payment = { to: string; amount: string; token: string }
 // The parts of `getWallet` (src/wallets.ts) the checks read.
-// `spentTodayNear` and `dailyNear` (#149) are optional so a wallet read without them simply skips the daily check.
 export type WalletView = {
-  balanceNear: string
-  spentTodayNear?: string
-  frozen: boolean
-  policy: null | { perTransactionNear: string | null; dailyNear?: string | null; whitelist: string[] | null }
+  balances: { symbol: string; amount: string }[] | null
+  session: { expired: boolean; revoked: boolean; spendCaps: { symbol: string; limit: string; period: string }[] }
 }
 
 const DECIMAL = /^\d+(\.\d+)?$/
 
-// -1, 0 or 1 like a sort comparator; null when either side isn't a plain decimal. No floats, so 24 decimals stay exact.
-export function compareNear(a: string, b: string): -1 | 0 | 1 | null {
+// -1, 0 or 1 like a sort comparator; null when either side isn't a plain decimal. No floats, so 18 decimals stay exact.
+export function compareAmount(a: string, b: string): -1 | 0 | 1 | null {
   if (!DECIMAL.test(a.trim()) || !DECIMAL.test(b.trim())) return null
   const parts = (v: string) => {
     const [whole = '', frac = ''] = v.trim().split('.')
-    return [whole.replace(/^0+/, ''), frac.padEnd(24, '0').slice(0, 24)] as const
+    return [whole.replace(/^0+/, ''), frac.padEnd(18, '0').slice(0, 18)] as const
   }
   const [aw, af] = parts(a)
   const [bw, bf] = parts(b)
@@ -34,32 +34,8 @@ export function compareNear(a: string, b: string): -1 | 0 | 1 | null {
   return af === bf ? 0 : af > bf ? 1 : -1
 }
 
-// Exact sum and difference of decimal NEAR strings (24 decimals), like the app's `addNear` / `subNear`; a difference
-// below 0 is "0". Callers check DECIMAL first.
-const toYocto = (v: string) => {
-  const [whole = '0', frac = ''] = v.trim().split('.')
-  return BigInt(whole + frac.padEnd(24, '0').slice(0, 24))
-}
-const fromYocto = (y: bigint) => {
-  const digits = (y < 0n ? 0n : y).toString().padStart(25, '0')
-  const frac = digits.slice(-24).replace(/0+$/, '')
-  return frac ? `${digits.slice(0, -24)}.${frac}` : digits.slice(0, -24)
-}
-export const addNear = (a: string, b: string) => fromYocto(toYocto(a) + toYocto(b))
-export const subNear = (a: string, b: string) => fromYocto(toYocto(a) - toYocto(b))
-
-// The daily cap (#149): OutLayer refuses when what it counted today plus this payment is over the cap (a payment that
-// lands exactly on it goes through, testnet 10 Nov). Its day starts at 00:00 UTC (testnet 11 Nov). null: no cap set, or
-// a value that isn't a plain decimal, so there is nothing to say in advance.
-export function dailyCheck(payment: Payment, wallet: Pick<WalletView, 'spentTodayNear' | 'policy'> | null): { over: boolean; daily: string; left: string } | null {
-  const daily = wallet?.policy?.dailyNear
-  const spent = wallet?.spentTodayNear
-  if (!daily || spent === undefined || ![daily, spent, payment.amountNear].every((v) => DECIMAL.test(v.trim()))) return null
-  return { over: compareNear(addNear(spent, payment.amountNear), daily) === 1, daily, left: subNear(daily, spent) }
-}
-
 // "1234.5" -> "1,234.50", like the app's balance.
-export function formatNear(amount: string): string {
+export function formatAmount(amount: string): string {
   const match = /^(\d+)(?:\.(\d*))?$/.exec(amount.trim())
   if (!match) return amount
   const whole = match[1].replace(/^0+(?=\d)/, '')
@@ -67,60 +43,52 @@ export function formatNear(amount: string): string {
   return `${Number(whole).toLocaleString('en-US')}.${cents}`
 }
 
+const PERIOD: Record<string, string> = { minute: 'a minute', hour: 'an hour', day: 'a day', week: 'a week', month: 'a month', year: 'a year' }
+
 export function approvalChecks(payment: Payment, wallet: WalletView | null): { checks: Check[]; next: NextStep } {
   const checks: Check[] = []
   let next: NextStep = 'approve'
   if (!wallet) return { checks, next }
 
-  if (wallet.frozen) {
-    checks.push({ ok: false, text: 'Wallet frozen: blocked until you unfreeze it' })
-    next = 'unfreeze'
+  if (wallet.session.revoked || wallet.session.expired) {
+    checks.push({ ok: false, text: `Wallet session ${wallet.session.revoked ? 'revoked' : 'expired'}: grant a new one first` })
+    next = 'renew_session'
   }
 
-  const limit = wallet.policy?.perTransactionNear
-  if (limit) {
-    const over = compareNear(payment.amountNear, limit) === 1
-    checks.push(over ? { ok: false, text: `Over your ${limit} NEAR limit: blocked even if you approve` } : { ok: true, text: `Within your ${limit} NEAR limit` })
+  const cap = wallet.session.spendCaps.find((c) => c.symbol.toLowerCase() === payment.token.toLowerCase())
+  if (!cap) {
+    checks.push({ ok: false, text: `The session has no ${payment.token} allowance: blocked even if you approve` })
+    if (next === 'approve') next = 'change_limits'
+  } else {
+    const over = compareAmount(payment.amount, cap.limit) === 1
+    const period = PERIOD[cap.period] ?? `per ${cap.period}`
+    checks.push(over ? { ok: false, text: `Over your ${cap.limit} ${cap.symbol} ${period} limit: blocked even if you approve` } : { ok: true, text: `Within your ${cap.limit} ${cap.symbol} ${period} limit (checked on chain)` })
     if (over && next === 'approve') next = 'change_limits'
   }
 
-  const day = dailyCheck(payment, wallet)
-  if (day) {
-    checks.push(day.over ? { ok: false, text: `Over today's ${day.daily} NEAR limit (${formatNear(day.left)} left): blocked even if you approve` } : { ok: true, text: `Within today's ${day.daily} NEAR limit` })
-    if (day.over && next === 'approve') next = 'change_limits'
+  const bal = wallet.balances?.find((b) => b.symbol.toLowerCase() === payment.token.toLowerCase())
+  if (bal) {
+    const enough = compareAmount(bal.amount, payment.amount)
+    if (enough !== null) {
+      checks.push(enough >= 0 ? { ok: true, text: `Enough balance: ${formatAmount(bal.amount)} ${bal.symbol}` } : { ok: false, text: `Not enough balance: ${formatAmount(bal.amount)} ${bal.symbol}` })
+      if (enough < 0 && next === 'approve') next = 'fund'
+    }
   }
-
-  const list = wallet.policy?.whitelist
-  if (list) {
-    const listed = list.includes(payment.to.toLowerCase())
-    checks.push(listed ? { ok: true, text: 'On your list of addresses' } : { ok: false, text: 'Not on your list: blocked even if you approve' })
-    if (!listed && next === 'approve') next = 'add_address'
-  }
-
-  // An unfunded wallet reads as balance "0" (OutLayer answers 200 for it, spike 01), so it counts as not enough.
-  const enough = compareNear(wallet.balanceNear, payment.amountNear)
-  if (enough !== null) {
-    const balance = formatNear(wallet.balanceNear)
-    checks.push(enough >= 0 ? { ok: true, text: `Enough balance: ${balance} NEAR` } : { ok: false, text: `Not enough balance: ${balance} NEAR` })
-    if (enough < 0 && next === 'approve') next = 'fund'
-  }
-
   return { checks, next }
 }
 
 // The app's "fix first" button words.
 export const fixFirstLabel = (next: Exclude<NextStep, 'approve'>) =>
-  next === 'unfreeze' ? 'Unfreeze first' : next === 'add_address' ? 'Add the address first' : next === 'fund' ? "Add NEAR to this Mind's wallet first" : 'Change limits first'
+  next === 'renew_session' ? 'Grant a new session first' : next === 'fund' ? "Add funds to this Mind's wallet first" : 'Change limits first'
 
-// Which of the owner's limits a refused payment broke, read against the wallet's stored policy.
-export const NOT_LISTED = 'Not on your list of addresses'
-// A refused payment doesn't count toward today's total, so the daily check still holds after the refusal.
-export function refusalReasons(payment: Payment, wallet: Pick<WalletView, 'spentTodayNear' | 'policy'> | null): string[] {
+// Which of the owner's limits a refused payment broke, read against the wallet session.
+export function refusalReasons(payment: Payment, wallet: WalletView | null): string[] {
+  if (!wallet) return []
   const reasons: string[] = []
-  const policy = wallet?.policy ?? null
-  if (policy?.whitelist && !policy.whitelist.includes(payment.to.toLowerCase())) reasons.push(NOT_LISTED)
-  if (policy?.perTransactionNear && compareNear(payment.amountNear, policy.perTransactionNear) === 1) reasons.push(`Over ${policy.perTransactionNear} NEAR per payment`)
-  if (dailyCheck(payment, wallet)?.over) reasons.push(`Over today's ${policy?.dailyNear} NEAR limit`)
+  if (wallet.session.revoked || wallet.session.expired) reasons.push('The wallet session is no longer valid')
+  const cap = wallet.session.spendCaps.find((c) => c.symbol.toLowerCase() === payment.token.toLowerCase())
+  if (!cap) reasons.push(`No ${payment.token} allowance in the session`)
+  else if (compareAmount(payment.amount, cap.limit) === 1) reasons.push(`Over ${cap.limit} ${cap.symbol} ${PERIOD[cap.period] ?? cap.period}`)
   return reasons
 }
 
@@ -128,7 +96,7 @@ export function refusalReasons(payment: Payment, wallet: Pick<WalletView, 'spent
 export function paymentOf(tool: string, args: unknown): Payment | null {
   if (tool !== 'send_payment') return null
   const a = (args ?? {}) as Record<string, unknown>
-  return typeof a.to === 'string' && typeof a.amountNear === 'string' ? { to: a.to, amountNear: a.amountNear } : null
+  return typeof a.to === 'string' && typeof a.amount === 'string' ? { to: a.to, amount: a.amount, token: typeof a.token === 'string' ? a.token : 'USDT' } : null
 }
 
 export type ApprovalDetails = { title: string; lines: { label: string; value: string }[]; note?: string }
@@ -303,4 +271,4 @@ export function approvalDetails(tool: string, args: unknown, timeZone?: string):
 }
 
 // A testnet transaction on NearBlocks (the explorer docs.near.org links for testnet; the app links the same).
-export const explorerTxUrl = (txHash: string) => `https://testnet.nearblocks.io/txns/${encodeURIComponent(txHash)}`
+export const explorerTxUrl = (txHash: string) => explorerTx(txHash)
