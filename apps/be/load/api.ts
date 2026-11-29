@@ -22,6 +22,8 @@ process.env.SECRETS_MASTER_KEY ??= randomBytes(32).toString('base64')
 await new Promise<void>((r) => telegramServer.listen(0, r))
 process.env.TELEGRAM_API_URL = `http://127.0.0.1:${(telegramServer.address() as AddressInfo).port}`
 process.env.TELEGRAM_WEBHOOK_BASE = 'https://load.hellofugu.test'
+// Pay as you go stays off: with a biller key every run would first read the owner's credits on chain.
+delete process.env.BILLER_PRIVATE_KEY
 
 const { server } = await import('../src/server.ts')
 const { migrate, pool, query } = await import('../src/db.ts')
@@ -38,9 +40,9 @@ const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 async function user() {
   const id = newId('usr')
   const token = randomToken()
-  await query('insert into users (id, near_account_id) values ($1, $2)', [id, `load-${id}.testnet`])
+  await query('insert into users (id, wallet_address) values ($1, $2)', [id, `load-${id}`])
   await query(`insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + interval '1 hour')`, [sha256(token), id])
-  const cookie = `hn_session=${token}`
+  const cookie = `hf_session=${token}`
   const res = await fetch(`${base}/v1/minds`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ templateId: 'general-assistant', name: 'Load' }) })
   const second = await fetch(`${base}/v1/minds`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ templateId: 'payments-mind', name: 'Load approvals' }) })
   // A Mind with its own bot, linked to an owner chat (the one-time /start code from the connect answer).
@@ -150,7 +152,7 @@ console.log(`telegram: ${latencies.telegramFullReply.length} replies streamed; n
 console.log(`approvals: ${approvals.runs} runs answered twice at once; not exactly one 200 + one 409: ${doubleAnswers}; runs resumed other than once: ${approvals.wrong}`)
 
 // Clean up the load users (cascades to minds, runs, events, sessions).
-await query(`delete from users where near_account_id like 'load-%'`)
+await query(`delete from users where wallet_address like 'load-%'`)
 server.close()
 engine.close()
 telegramServer.close()

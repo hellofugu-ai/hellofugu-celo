@@ -9,17 +9,15 @@
     "dev": "node --env-file=.env --import tsx src/server.ts",
     "migrate": "node --env-file=.env --import tsx src/migrate.ts",
     "test": "node --env-file-if-exists=.env --import tsx --test --test-concurrency=1 test/*.test.ts",
-    "test:unit": "node --import tsx --test test/crypto.test.ts test/sse.test.ts test/telegram-format.test.ts test/approvals.test.ts test/relay.test.ts test/status-math.test.ts",
+    "test:unit": "node --import tsx --test test/crypto.test.ts test/sse.test.ts test/telegram-format.test.ts test/approvals.test.ts test/status-math.test.ts",
     "load": "node --env-file-if-exists=.env --import tsx load/api.ts",
-    "load:shop": "node --env-file-if-exists=.env --import tsx load/shop.ts",
+    "load:payments": "node --env-file-if-exists=.env --import tsx load/payments.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@altananetwork/sdk": "1.2.0",
     "@celo/attribution-tags": "0.7.0",
     "@selfxyz/agent-sdk": "0.3.1",
-    "borsh": "2.0.0",
-    "near-api-js": "7.4.0",
     "pg": "8.23.1",
     "viem": "2.58.8",
     "zod": "4.6.7"
