@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </p>
               <nav className="hero-links" aria-label="Related documents">
                 <a href={`${DOCS_URL}/privacy`}>Privacy</a>
-                <a href={`${REPO_URL}#security-model`}>Security model</a>
+                <a href={`${DOCS_URL}/security`}>Security model</a>
                 <a href={`${DOCS_URL}/contracts`}>Transaction receipts</a>
               </nav>
             </div>
@@ -54,7 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <TrustTabs />
           <main className="trust-main">{children}</main>
           <footer className="trust-foot muted small">
-            Everything here runs on NEAR testnet during NEAR HACKATHON (1 to 14 Nov 2026). Every page is also Markdown: add{" "}
+            Everything here runs on Celo Sepolia (testnet) during the Celo "Agents Open for Business" hackathon; Celo mainnet is not deployed yet. Every page is also Markdown: add{" "}
             <code>.md</code> to its path, or read <a href="/llms.txt">llms.txt</a>.
           </footer>
         </div>

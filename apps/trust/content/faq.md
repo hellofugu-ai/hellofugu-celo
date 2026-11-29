@@ -6,16 +6,16 @@ description: Answers about security, data processing, model training, wallets an
 ## Security
 
 ### Can the AI pay someone the owner did not approve?
-No payment tool runs without the owner's approval, unless the owner turned on a rule for small payments to listed addresses. Even after approval, OutLayer checks the wallet policy in a TEE before signing and refuses a payment over the limit or to an address not on the list. See [Wallet, limits and approvals](https://docs.hellofugu.xyz/wallet-and-approvals).
+No money tool runs without the owner's approval, unless the owner set a payment rule (up to an amount, to addresses the owner listed); swaps, bridges, top-ups and paid requests always ask. Even after approval, the Mind spends through a session key whose daily caps per stablecoin, contract allowlist and expiry are held by the owner's Altana wallet on chain, so a payment over the cap or to a contract off the list is refused. See [Wallet, limits and approvals](https://docs.hellofugu.xyz/wallet-and-approvals).
 
 ### How are API keys stored?
 Encrypted with AES-256-GCM, bound to the owner and the key's name. They are never returned by the API, never put in prompts, and filled in only by the tool for the hosts the owner listed. See [Connections and keys](https://docs.hellofugu.xyz/connections).
 
 ### How are sessions stored?
-Only the SHA-256 hash of the session token is stored. The cookie `hn_session` is `HttpOnly`, `SameSite=Lax` and `Secure` on the hosted demo. State-changing requests from an origin HelloFugu does not list are refused (`403 bad_origin`).
+Only the SHA-256 hash of the session token is stored. The cookie `hf_session` is `HttpOnly`, `SameSite=Lax` and `Secure` on the hosted demo. State-changing requests from an origin HelloFugu does not list are refused (`403 bad_origin`).
 
 ### Has the repository been checked for leaked keys?
-Yes. On 13 Nov 2026 the full git history (all branches) was scanned for key-shaped strings. None were real: the matches are a 1Click quote signature in a test fixture and placeholder Telegram tokens in tests. Postgres credentials in the repository are for local development only.
+Yes. On 13 Nov 2026 the full git history (all branches) was scanned for key-shaped strings. None were real: the matches were test fixtures and placeholder Telegram tokens. Postgres credentials in the repository are for local development only.
 
 ### Can someone else read my Mind or my runs?
 Every route checks that the signed-in user owns the Mind or run. Another user's Mind answers `404`, never `403`, so ids cannot be probed.
@@ -45,16 +45,19 @@ No. HelloFugu does not train or fine-tune any model. Replies come from models on
 ## Wallet & funds
 
 ### Is real money involved?
-No. During the hackathon everything runs on NEAR testnet, whose tokens have no value. Cross-chain payments and Agent Market hiring are only quoted, since they need mainnet. See [Hackathon phase](https://docs.hellofugu.xyz/hackathon-phase).
+No. During the hackathon everything runs on Celo Sepolia (testnet), whose tokens have no value, and HelloFugu's contracts are deployed there only; Celo mainnet is not deployed yet. Textile FX swaps and LI.FI bridge sends need Celo mainnet, so on testnet they are only quoted. See [Hackathon phase](https://docs.hellofugu.xyz/hackathon-phase).
 
 ### Who holds the Mind's wallet?
-Each Mind's wallet is an OutLayer wallet. HelloFugu stores its key encrypted, one wallet per Mind. The owner's own NEAR wallet signs the policy and Freeze, so those changes are transactions anyone can see.
+The owner. A Mind spends from its owner's Altana smart agentic wallet, whose admin is the owner's passkey. HelloFugu stores only the session key the owner granted, encrypted, so it cannot raise a cap, add a contract or move funds outside the session. The owner can revoke the session in one transaction. See [`apps/be/src/wallets.ts`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/apps/be/src/wallets.ts).
 
 ### What happens to funds when a Mind is deleted?
-Deleting a Mind deletes the only copy of its wallet key, so HelloFugu refuses (`409 wallet_not_empty`) while the wallet holds more than 0.001 NEAR, until the owner confirms they have seen the balance.
+Nothing: the wallet and its funds stay the owner's. The session HelloFugu kept for that Mind is deleted with it.
+
+### How is a reply paid for?
+The owner tops up prepaid credits with USD₮ or USDC into the Credits contract. After each reply, the backend charges what the engine measured (tokens times NEAR AI's price for that model) plus a markup, with a ref that works once, so a retry never charges twice. Each charge is capped at $2, each account at its daily cap ($20 by default, set by the owner), and unused credits can be withdrawn at any time, even while the contract is paused. See [`sc/src/Credits.sol`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/sc/src/Credits.sol) and a [live charge](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c).
 
 ### Is a refused payment on chain?
-No. OutLayer refuses it in the TEE before signing, so there is no transaction. HelloFugu never shows a transaction link for one.
+A payment HelloFugu refuses before sending (no approval, over the most the owner agreed to pay for an x402 request, a contract the session does not allow) has no transaction. HelloFugu never shows a transaction link for one.
 
 ## Other
 

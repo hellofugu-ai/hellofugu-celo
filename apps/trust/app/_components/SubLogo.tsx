@@ -4,13 +4,9 @@
 type Logo = { src: string; dark?: string; invert?: boolean; mark?: boolean; wide?: boolean };
 const LOGOS: Record<string, Logo> = {
   "NEAR AI Cloud": { src: "near-ai.svg", dark: "near-ai-black.svg", invert: true },
-  OutLayer: { src: "outlayer.png" },
   Composio: { src: "composio.svg", dark: "composio-white.svg" },
   AgentMail: { src: "agentmail.svg", dark: "agentmail-white.svg" },
-  "NEAR AI Agent Market": { src: "agent-market.svg", mark: true },
   Telegram: { src: "telegram.svg", mark: true },
-  "NEAR Intents (1Click)": { src: "near-intents.svg", mark: true },
-  "FastNear RPC": { src: "fastnear.png", dark: "fastnear-white.png", wide: true },
   "Phala TEE Attestation Explorer": { src: "phala.png", mark: true },
   Vercel: { src: "vercel.svg", dark: "vercel-white.svg", mark: true },
   Cloudflare: { src: "cloudflare.svg", wide: true },
