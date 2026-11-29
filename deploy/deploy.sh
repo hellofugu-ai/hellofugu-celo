@@ -20,7 +20,7 @@ set -euo pipefail
 : "${DEPLOY_HOST:?set DEPLOY_HOST, e.g. root@proxmox-node}"
 : "${DEPLOY_CT:?set DEPLOY_CT, the LXC vmid}"
 cd "$(git rev-parse --show-toplevel)"
-[ -z "$(git status --porcelain -- engine apps/be apps/fe apps/landing deploy)" ] || { echo "commit engine/, apps/be/, apps/fe/, apps/landing/ and deploy/ first" >&2; exit 1; }
+[ -z "$(git status --porcelain -- engine apps/be apps/fe apps/landing deploy chains sc/deployments)" ] || { echo "commit engine/, apps/be/, apps/fe/, apps/landing/, deploy/, chains/ and sc/deployments/ first" >&2; exit 1; }
 # Only what is merged: HEAD must be origin/main (DEPLOY_ALLOW_BRANCH=1 to deploy a branch, e.g. to try a fix; ask first).
 git fetch -q origin main
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ] && [ "${DEPLOY_ALLOW_BRANCH:-}" != 1 ]; then
@@ -29,7 +29,7 @@ fi
 rev=$(git rev-parse --short HEAD)
 ct() { ssh -o BatchMode=yes "$DEPLOY_HOST" "pct exec $DEPLOY_CT -- $*"; }
 stop() { echo "STOP: $*" >&2; exit 3; }
-PATHS=(engine apps/be apps/fe apps/landing deploy)
+PATHS=(engine apps/be apps/fe apps/landing deploy chains sc/deployments)
 FE_API_URL=${DEPLOY_FE_API_URL:-https://api.hellofugu.xyz}
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
