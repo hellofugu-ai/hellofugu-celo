@@ -20,4 +20,4 @@ Hosted demo: engine, backend, web app and landing page run natively in one Debia
 
 ## Status
 
-Not deployed for the Celo version yet.
+Not deployed for the Celo version yet. The Celo build gets **its own server and domain names**; the box and the `hellofugu.xyz` names in `README.md` belong to the BNB entry until its results are out. `deploy.sh` therefore has no default API origin: `DEPLOY_FE_API_URL` is required and `api.`/`app.hellofugu.xyz` are refused; `autodeploy.sh` needs `AUTODEPLOY_HEALTH_URL`. `deploy.sh` reaches the box through Proxmox (`pct exec`); a plain VPS needs that transport changed (ssh straight to the host) before it can be used.

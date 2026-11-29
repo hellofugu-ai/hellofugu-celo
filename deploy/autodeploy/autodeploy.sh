@@ -12,7 +12,7 @@ set -euo pipefail
 : "${DEPLOY_CT:?set DEPLOY_CT, the LXC vmid}"
 REPO=${AUTODEPLOY_REPO:-hellofugu-ai/hellofugu-celo}
 DIR=${AUTODEPLOY_DIR:-$HOME/.local/share/hellofugu-autodeploy}
-HEALTH_URL=${AUTODEPLOY_HEALTH_URL:-https://api.hellofugu.xyz/v1/health}
+HEALTH_URL=${AUTODEPLOY_HEALTH_URL:?set AUTODEPLOY_HEALTH_URL, the /v1/health of this deploy}
 NOTIFY=${AUTODEPLOY_NOTIFY:-}   # e.g. "@someone": mentioned when a deploy needs a person
 
 mkdir -p "$DIR/state" "$DIR/logs"

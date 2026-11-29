@@ -13,7 +13,7 @@
 #   - the services are not healthy after the swap                       -> rolls back to release-old, exit 4
 # DEPLOY_CHECK_ONLY=1 runs the checks and exits (0 if a deploy would go ahead).
 # Overrides, only with Axel's approval for that deploy: DEPLOY_ALLOW_HAND_EDITS=1, DEPLOY_ALLOW_DESTRUCTIVE=1.
-# FE build: DEPLOY_FE_API_URL (default the hosted API) becomes NEXT_PUBLIC_API_URL; bun and node are taken from
+# FE build: DEPLOY_FE_API_URL (required: the Celo API's public origin; hellofugu.xyz names belong to the BNB entry) becomes NEXT_PUBLIC_API_URL; bun and node are taken from
 # PATH, then /opt/node/bin and ~/.bun/bin. Landing build: DEPLOY_LANDING_VIDEO_URL (optional) becomes
 # NEXT_PUBLIC_DEMO_VIDEO_URL; without it the demo section shows its placeholder (the video is not in git).
 set -euo pipefail
@@ -30,7 +30,9 @@ rev=$(git rev-parse --short HEAD)
 ct() { ssh -o BatchMode=yes "$DEPLOY_HOST" "pct exec $DEPLOY_CT -- $*"; }
 stop() { echo "STOP: $*" >&2; exit 3; }
 PATHS=(engine apps/be apps/fe apps/landing deploy chains sc/deployments)
-FE_API_URL=${DEPLOY_FE_API_URL:-https://api.hellofugu.xyz}
+: "${DEPLOY_FE_API_URL:?set DEPLOY_FE_API_URL, the public origin of the API this deploy serves}"
+FE_API_URL=$DEPLOY_FE_API_URL
+case "$FE_API_URL" in https://api.hellofugu.xyz*|https://app.hellofugu.xyz*) stop "$FE_API_URL belongs to the BNB entry; use an API name of the Celo deploy";; esac
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
 # 1. Hand edits: the live release must be exactly git at the revision it was deployed from. Only the folders
