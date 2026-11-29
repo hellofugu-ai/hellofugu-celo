@@ -26,12 +26,15 @@ async function row(mindId: string): Promise<Row | null> {
 
 // Self sessions in progress, by Mind (the token rotates on every poll, so the live object is kept here).
 const live = new Map<string, { session: RegistrationSession; scanUrl: string; deepLink: string; expiresAt: string; instructions: string[] }>()
+// Last time Self's public API was asked about a pending row with no live session (it shares a 20/min per-IP limit).
+const lastLookup = new Map<string, number>()
 
 export async function getIdentity(mindId: string, ownerAddress: string) {
   const r = await row(mindId)
   const selfLive = live.get(mindId)
   // After a restart the session object is gone: ask Self's public API whether the agent was minted for this owner.
-  if (r?.self_status === 'pending' && !selfLive && r.self_agent_address && chain.self && ownerAddress.startsWith('0x')) {
+  if (r?.self_status === 'pending' && !selfLive && r.self_agent_address && chain.self && ownerAddress.startsWith('0x') && Date.now() - (lastLookup.get(mindId) ?? 0) > 60_000) {
+    lastLookup.set(mindId, Date.now())
     const agents = await getAgentsForHuman(ownerAddress, { network: chain.self.network }).catch(() => null)
     const found = (agents as { agents?: { agentId: number; agentAddress?: string }[] } | null)?.agents?.find((a) => a.agentAddress?.toLowerCase() === r.self_agent_address!.toLowerCase())
     if (found) await query(`update mind_identities set self_agent_id = $2, self_status = 'verified', updated_at = now() where mind_id = $1`, [mindId, String(found.agentId)])
@@ -78,6 +81,12 @@ export async function startSelf(mindId: string, ownerAddress: string) {
   if (!ownerAddress.startsWith('0x')) throw new HttpError(403, 'demo_not_allowed')
   const existing = await row(mindId)
   if (existing?.self_status === 'verified') throw new HttpError(409, 'self_already_verified')
+  // A session still open for this Mind is shown again rather than replaced: a second session used to delete the new
+  // one's live entry and mark it failed when the first one ended (30 Nov 2026, read against Self's docs).
+  const open = live.get(mindId)
+  if (open && existing?.self_status === 'pending' && Date.parse(open.expiresAt) > Date.now()) {
+    return { scanUrl: open.scanUrl, deepLink: open.deepLink, agentAddress: open.session.agentAddress, expiresAt: open.expiresAt, instructions: open.instructions, mockPassport: chain.testnet }
+  }
   let session: RegistrationSession
   try {
     session = await requestRegistration({ mode: 'linked', network: chain.self.network, humanAddress: getAddress(ownerAddress), disclosures: { minimumAge: 18, ofac: true } })
@@ -89,14 +98,19 @@ export async function startSelf(mindId: string, ownerAddress: string) {
     `insert into mind_identities (mind_id, self_agent_address, self_status) values ($1, $2, 'pending')
      on conflict (mind_id) do update set self_agent_address = excluded.self_agent_address, self_agent_id = null, self_status = 'pending', updated_at = now()`,
     [mindId, session.agentAddress.toLowerCase()])
-  // Wait in the background; the FE polls GET …/identity.
+  // Wait in the background; the FE polls GET …/identity. Every update names this session's agent address, so a session
+  // that ends after a newer one started never touches the newer row.
+  const agent = session.agentAddress.toLowerCase()
   void session.waitForCompletion({ timeoutMs: 30 * 60_000 }).then(async (done) => {
-    const key = await session.exportKey().catch(() => null)
-    await query(`update mind_identities set self_agent_id = $2, self_status = 'verified', self_key_ciphertext = $3, updated_at = now() where mind_id = $1`,
-      [mindId, String(done.agentId), key ? encrypt(config.secretsMasterKey, key, `self:${mindId}`) : null])
+    const key = await session.exportKey().catch((e: Error) => { console.log('self key export failed', JSON.stringify({ mindId, reason: e.message.slice(0, 120) })); return null })
+    await query(`update mind_identities set self_agent_id = $2, self_status = 'verified', self_key_ciphertext = $3, updated_at = now() where mind_id = $1 and self_agent_address = $4`,
+      [mindId, String(done.agentId), key ? encrypt(config.secretsMasterKey, key, `self:${mindId}`) : null, agent])
   }, async (e: Error) => {
     console.log('self registration ended', JSON.stringify({ mindId, reason: e.message.slice(0, 120) }))
-    await query(`update mind_identities set self_status = 'failed', updated_at = now() where mind_id = $1 and self_status = 'pending'`, [mindId])
-  }).finally(() => live.delete(mindId))
+    // Self's deep link never expires and a late scan still mints, so a timeout leaves the row pending: GET …/identity
+    // then finds the agent through Self's public API. Anything else marks it failed.
+    if (/did not complete within|time ?out|timed out|expired/i.test(e.message)) return
+    await query(`update mind_identities set self_status = 'failed', updated_at = now() where mind_id = $1 and self_status = 'pending' and self_agent_address = $2`, [mindId, agent])
+  }).finally(() => { if (live.get(mindId)?.session === session) live.delete(mindId) })
   return { scanUrl: session.scanUrl, deepLink: session.deepLink, agentAddress: session.agentAddress, expiresAt: session.expiresAt, instructions: session.humanInstructions, mockPassport: chain.testnet }
 }
