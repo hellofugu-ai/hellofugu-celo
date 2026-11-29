@@ -4,6 +4,7 @@
 //   fx_quote       a Textile FX quote between USD₮ and a local stablecoin (live mainnet price, no signature)
 //   fx_swap        that conversion, settled from the wallet in one atomic intent (approve + swap), Celo mainnet only
 //   topup_credits  top up the owner's pay-as-you-go credits from the wallet (approve + Credits.deposit)
+//   bridge_quote   a LI.FI route to another chain; bridge_send sends it (approve + LI.FI call), where the chain has it
 // The session's on-chain allowlist and spend caps bound all of them; the engine asks the owner first (approval).
 import type { IncomingMessage } from 'node:http'
 import { lookup } from 'node:dns/promises'
@@ -189,6 +190,69 @@ async function fxSwap(ctx: Ctx, req: IncomingMessage): Promise<Out> {
   return { status: 200, body: { status: 'swapped', sell: { token: sell.symbol, amount: fromUnits(d.quote.sellAmount, sell.decimals) }, buy: { token: buy.symbol, amount: fromUnits(d.quote.buyAmount, buy.decimals) }, txHash: out.txHash, explorer: explorerTx(out.txHash) } }
 }
 
+// ---------------------------------------------------------------- bridge (LI.FI)
+
+// Destination chains by name, for the model's words. LI.FI takes numeric chain ids.
+const DEST_CHAINS: Record<string, number> = { ethereum: 1, base: 8453, arbitrum: 42161, optimism: 10, polygon: 137, bnb: 56, bsc: 56, avalanche: 43114, celo: 42220, gnosis: 100, linea: 59144, scroll: 534352 }
+const bridgeSchema = z.object({
+  token: z.string().min(2).max(10).default('USDT'),
+  amount: z.string().regex(/^\d{1,9}(\.\d{1,6})?$/),
+  toChain: z.string().min(2).max(20),
+  toToken: z.string().min(2).max(10).optional(),
+  recipient: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
+})
+
+async function lifiQuote(b: z.infer<typeof bridgeSchema>, fromAddress: Address) {
+  const bridge = chain.bridge
+  if (!bridge) throw new HttpError(409, 'bridge_not_on_this_chain')
+  const fromChain = bridge.contract ? chain.chainId : 42220
+  const from = (bridge.contract ? chain.stablecoinList : mainnetTokens()).find((t) => t.symbol.toLowerCase() === b.token.toLowerCase())
+  if (!from) throw new HttpError(400, 'unknown_token')
+  const toChain = DEST_CHAINS[b.toChain.trim().toLowerCase()] ?? Number(b.toChain)
+  if (!Number.isInteger(toChain) || toChain <= 0) throw new HttpError(400, 'unknown_chain', { known: Object.keys(DEST_CHAINS) })
+  const q = new URLSearchParams({ fromChain: String(fromChain), toChain: String(toChain), fromToken: from.address, toToken: b.toToken ?? (b.token.toUpperCase() === 'USDT' ? 'USDT' : 'USDC'), fromAmount: toUnits(b.amount, from.decimals).toString(), fromAddress, toAddress: b.recipient ?? fromAddress, integrator: 'hellofugu' })
+  const res = await fetch(`${bridge.apiUrl}/quote?${q}`, { signal: AbortSignal.timeout(30_000) }).catch(() => { throw new HttpError(UPSTREAM_ERROR, 'bridge_unreachable') })
+  const d = await res.json().catch(() => ({})) as any
+  if (!res.ok || !d.estimate) return { ok: false as const, reason: String(d.message ?? `LI.FI answered ${res.status}`).slice(0, 200) }
+  const toDecimals = Number(d.action?.toToken?.decimals ?? 6)
+  return {
+    ok: true as const, from, fromChain, toChain, d,
+    summary: {
+      from: { chain: fromChain === 42220 ? 'Celo' : chain.name, token: from.symbol, amount: b.amount },
+      to: { chainId: toChain, token: String(d.action?.toToken?.symbol ?? b.toToken ?? ''), amount: fromUnits(d.estimate.toAmount, toDecimals), minAmount: fromUnits(d.estimate.toAmountMin, toDecimals), recipient: b.recipient ?? fromAddress },
+      via: String(d.toolDetails?.name ?? d.tool ?? 'LI.FI'),
+      seconds: Number(d.estimate.executionDuration ?? 0),
+      feesUsd: [...(d.estimate.feeCosts ?? []), ...(d.estimate.gasCosts ?? [])].reduce((a: number, f: { amountUSD?: string }) => a + Number(f.amountUSD ?? 0), 0).toFixed(4),
+    },
+  }
+}
+
+async function bridgeQuote(ctx: Ctx, req: IncomingMessage): Promise<Out> {
+  const b = await readBody(req, bridgeSchema)
+  const { address } = await sessionOf(ctx.mindId)
+  const q = await lifiQuote(b, address)
+  if (!q.ok) return { status: 200, body: { status: 'no_quote', reason: q.reason } }
+  return { status: 200, body: { status: 'quoted', ...q.summary, canSend: !!chain.bridge?.contract, ...(chain.bridge?.contract ? {} : { note: `Price from Celo mainnet: ${chain.name} has no bridge, so nothing can be sent from here.` }) } }
+}
+
+async function bridgeSend(ctx: Ctx, req: IncomingMessage): Promise<Out> {
+  if (!chain.bridge?.contract) throw new HttpError(409, 'bridge_not_on_this_chain')
+  const b = await readBody(req, bridgeSchema)
+  const session = await sessionOf(ctx.mindId)
+  const q = await lifiQuote(b, session.address)
+  if (!q.ok) return { status: 200, body: { status: 'no_quote', reason: q.reason } }
+  const tx = q.d.transactionRequest as { to: Address; data: Hex; value?: string }
+  // Only LI.FI's own contract, which the owner put on the session's allowlist; anything else is refused here first.
+  if (tx.to.toLowerCase() !== chain.bridge.contract.toLowerCase()) return { status: 200, body: { status: 'not_allowed', message: 'the bridge route uses a contract this wallet does not allow' } }
+  const units = toUnits(b.amount, q.from.decimals)
+  const out = await agentWallet().execute(session, [
+    { to: q.from.address, data: encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [tx.to, units] }) },
+    { to: tx.to, data: tx.data, value: BigInt(tx.value ?? '0') },
+  ])
+  if (out.status !== 'sent') return { status: 200, body: { status: out.status, message: out.message } }
+  return { status: 200, body: { status: 'sent', ...q.summary, txHash: out.txHash, explorer: explorerTx(out.txHash), track: `https://scan.li.fi/tx/${out.txHash}` } }
+}
+
 // ---------------------------------------------------------------- credits top-up from the Mind's wallet
 
 const topupSchema = z.object({ amount: z.string().regex(/^\d{1,6}(\.\d{1,6})?$/), token: z.string().default('USDT') })
@@ -217,5 +281,7 @@ export async function agentToolRoute(name: string, req: IncomingMessage, ctx: Ct
   if (name === 'fx_quote') return fxQuote(req)
   if (name === 'fx_swap') return fxSwap(ctx, req)
   if (name === 'topup_credits') return topupCredits(ctx, req)
+  if (name === 'bridge_quote') return bridgeQuote(ctx, req)
+  if (name === 'bridge_send') return bridgeSend(ctx, req)
   return null
 }
