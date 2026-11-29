@@ -57,6 +57,11 @@ export const config = {
   billerPrivateKey: process.env.BILLER_PRIVATE_KEY ?? '',
   creditMarkupPercent: count('CREDIT_MARKUP_PERCENT', 10),
   minRunCredits: count('MIN_RUN_CREDITS', 2000),
+  // Batched settlement on chain: one Credits.charge per account once its pending charges reach this many micro-USD
+  // ($0.05) or the oldest is this old; at most settleMaxCredits ($2, the contract's max per charge) in one.
+  settleMinCredits: count('SETTLE_MIN_CREDITS', 50_000),
+  settleMaxAgeMinutes: count('SETTLE_MAX_AGE_MINUTES', 60),
+  settleMaxCredits: count('SETTLE_MAX_CREDITS', 2_000_000),
   creditsRequired: process.env.CREDITS_REQUIRED !== 'false',
   // Free prompts per wallet user before credits are needed (one per run, however many approvals it pauses for).
   freePrompts: count('FREE_PROMPTS', 5),

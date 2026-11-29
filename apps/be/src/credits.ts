@@ -1,8 +1,10 @@
 // Pay as you go on prepaid credits (the OpenRouter model, sc/src/Credits.sol). An owner tops up with a dollar stablecoin
 // from their own wallet (or their Mind's Altana wallet) and gets micro-USD credits on chain. Each finished run costs
 // what the engine measured (tokens × NEAR AI's live price per model, `costUsd`) plus CREDIT_MARKUP_PERCENT; the backend's
-// biller key charges that on chain with a unique ref, so a retry can never charge twice. Before a run, the owner must
-// have at least MIN_RUN_CREDITS left and room under their daily cap (both read on chain).
+// biller key charges that on chain with a unique ref, so a retry can never charge twice. Charges are settled in batches
+// (one Credits.charge per account for many replies, `credit_settlements`), since one charge's gas on Celo mainnet is
+// more than a short reply earns; until then they count as pending against the owner's credits. Before a run, the owner
+// must have at least MIN_RUN_CREDITS left after pending charges and room under their daily cap (both read on chain).
 import { decodeEventLog, keccak256, toHex, getAddress, type Address, type Hex } from 'viem'
 import { z } from 'zod'
 import { abi, chain, explorerTx, rpc, stablecoin, walletFor } from './chain.ts'
@@ -115,28 +117,85 @@ export function processCharges(): Promise<void> {
   return running
 }
 
+type Pending = { id: string; amount_micro: string; created_at: Date }
+
+/**
+ * Which of an account's pending charges (oldest first) go into one settlement: as many as fit under `max`, but only
+ * when their total reaches `min` or the oldest is older than `maxAgeMs`. A single charge over `max` goes alone (the
+ * contract then refuses it, and it shows as failed rather than blocking the rest). Pure, for tests.
+ */
+export function pickBatch(rows: Pending[], opts: { min: number; max: number; maxAgeMs: number; now: number }): Pending[] {
+  if (!rows.length) return []
+  const picked: Pending[] = []
+  let total = 0
+  for (const r of rows) {
+    const micro = Number(r.amount_micro)
+    if (picked.length && total + micro > opts.max) break
+    picked.push(r)
+    total += micro
+    if (total >= opts.max) break
+  }
+  const old = opts.now - new Date(rows[0].created_at).getTime() >= opts.maxAgeMs
+  return total >= opts.min || old || picked.length < rows.length ? picked : []
+}
+
+/** The on-chain ref of a settlement: keccak256("hellofugu:settle:<settlementId>"), fixed before the first try. */
+export const settlementRef = (id: string): Hex => keccak256(toHex(`hellofugu:settle:${id}`))
+
+/**
+ * Groups pending charges into settlements (database only): per account, oldest first, `pickBatch`. Rows get the
+ * settlement id in the same statement that creates it, so a retry always resends the same rows with the same ref.
+ */
+export async function planSettlements(now = Date.now()): Promise<string[]> {
+  const accounts = await query<{ account: string }>(`select distinct account from credit_charges where status = 'pending' and settlement_id is null`)
+  const made: string[] = []
+  for (const { account } of accounts) {
+    for (;;) {
+      const rows = await query<Pending>(
+        `select id, amount_micro::text, created_at from credit_charges where account = $1 and status = 'pending' and settlement_id is null order by created_at, id limit 500`, [account])
+      const batch = pickBatch(rows, { min: config.settleMinCredits, max: config.settleMaxCredits, maxAgeMs: config.settleMaxAgeMinutes * 60_000, now })
+      if (!batch.length) break
+      const id = newId('stl')
+      const total = batch.reduce((n, r) => n + BigInt(r.amount_micro), 0n)
+      const claimed = await query(
+        `with s as (insert into credit_settlements (id, account, amount_micro, ref, status) values ($1, $2, $3, $4, 'pending') returning id)
+         update credit_charges set settlement_id = (select id from s), updated_at = now() where id = any($5) and settlement_id is null returning id`,
+        [id, account, total.toString(), settlementRef(id), batch.map((r) => r.id)])
+      if (claimed.length !== batch.length) {
+        // Another process claimed some rows between the read and the write: undo and try again next round.
+        await query('update credit_charges set settlement_id = null where settlement_id = $1', [id])
+        await query('delete from credit_settlements where id = $1', [id])
+        break
+      }
+      made.push(id)
+    }
+  }
+  return made
+}
+
 async function sendPending() {
   if (!creditsEnabled()) return
+  await planSettlements()
   const wallet = walletFor(config.billerPrivateKey as Hex)
   const credits = chain.contracts!.credits
-  for (;;) {
-    const rows = await query<{ id: string; account: string; amount_micro: string; ref: Hex; attempts: number }>(
-      `select id, account, amount_micro, ref, attempts from credit_charges where status in ('pending', 'failed') and attempts < 5 order by created_at limit 10`)
-    if (!rows.length) return
-    for (const r of rows) {
-      try {
-        // A ref already used on chain means an earlier attempt landed: mark it charged, never charge again.
-        const used = await rpc().readContract({ address: credits, abi: abi.credits, functionName: 'refUsed', args: [r.ref] }) as boolean
-        if (used) { await query(`update credit_charges set status = 'charged', updated_at = now() where id = $1`, [r.id]); continue }
-        const hash = await wallet.writeContract({ address: credits, abi: abi.credits, functionName: 'charge', args: [getAddress(r.account), BigInt(r.amount_micro), r.ref] })
+  const rows = await query<{ id: string; account: string; amount_micro: string; ref: Hex; attempts: number }>(
+    `select id, account, amount_micro, ref, attempts from credit_settlements where status in ('pending', 'failed') and attempts < 5 order by created_at limit 50`)
+  for (const r of rows) {
+    try {
+      // A ref already used on chain means an earlier attempt landed: mark it charged, never charge again.
+      const used = await rpc().readContract({ address: credits, abi: abi.credits, functionName: 'refUsed', args: [r.ref] }) as boolean
+      let hash: Hex | null = null
+      if (!used) {
+        hash = await wallet.writeContract({ address: credits, abi: abi.credits, functionName: 'charge', args: [getAddress(r.account), BigInt(r.amount_micro), r.ref] })
         const receipt = await rpc().waitForTransactionReceipt({ hash, timeout: 60_000 })
         if (receipt.status !== 'success') throw new Error('charge reverted')
-        await query(`update credit_charges set status = 'charged', tx_hash = $2, error = null, attempts = attempts + 1, updated_at = now() where id = $1`, [r.id, hash])
-      } catch (e) {
-        const message = (e as { shortMessage?: string }).shortMessage ?? (e as Error).message
-        await query(`update credit_charges set status = 'failed', error = $2, attempts = attempts + 1, updated_at = now() where id = $1`, [r.id, message.slice(0, 300)])
-        console.log('credit charge failed', JSON.stringify({ id: r.id, attempt: r.attempts + 1, error: message.slice(0, 120) }))
       }
+      await query(`update credit_settlements set status = 'charged', tx_hash = coalesce($2, tx_hash), error = null, attempts = attempts + 1, updated_at = now() where id = $1`, [r.id, hash])
+      await query(`update credit_charges set status = 'charged', tx_hash = coalesce($2, tx_hash), error = null, updated_at = now() where settlement_id = $1`, [r.id, hash])
+    } catch (e) {
+      const message = (e as { shortMessage?: string }).shortMessage ?? (e as Error).message
+      await query(`update credit_settlements set status = 'failed', error = $2, attempts = attempts + 1, updated_at = now() where id = $1`, [r.id, message.slice(0, 300)])
+      console.log('credit settlement failed', JSON.stringify({ id: r.id, attempt: r.attempts + 1, error: message.slice(0, 120) }))
     }
   }
 }
