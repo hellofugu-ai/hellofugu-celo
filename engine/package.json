@@ -1,0 +1,32 @@
+{
+  "name": "@hellofugu/engine",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.22.1"
+  },
+  "scripts": {
+    "dev": "node --env-file=.env --import tsx src/server.ts",
+    "test": "node --env-file=.env --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --import tsx --test test/skills.test.ts test/templates.test.ts test/graph.test.ts test/secrets.test.ts test/verify.test.ts test/tools.test.ts test/builder.test.ts test/wallet-tools.test.ts test/email.test.ts test/composio.test.ts test/calendar.test.ts test/apps.test.ts test/titles.test.ts test/mail-tools.test.ts test/mind.test.ts test/attacks.test.ts test/auto-approve-rules.test.ts test/zoom.test.ts test/counted.test.ts test/crosschain.test.ts test/market.test.ts test/embedder-health.test.ts test/probes.test.ts test/autopilot-limits.test.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.82",
+    "@defuse-protocol/one-click-sdk-typescript": "0.1.26",
+    "@mastra/core": "1.81.0",
+    "@mastra/memory": "1.40.0",
+    "@mastra/pg": "1.34.0",
+    "@nearai/inference-sdk": "0.2.1",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  },
+  "packageManager": "bun@1.3.9"
+}
