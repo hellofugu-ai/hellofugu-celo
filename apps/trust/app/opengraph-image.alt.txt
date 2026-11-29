@@ -1,1 +1,1 @@
-HelloFugu Trust Center: how HelloFugu protects user data and funds.
+HelloFugu Trust Center: how HelloFugu protects user data and funds on Celo, with a reference for each control.
