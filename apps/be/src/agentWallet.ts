@@ -37,6 +37,8 @@ function altana() {
   return client
 }
 
+const feeTokens = () => chain.stablecoinList.filter((t) => t.currency === 'USD').map((t) => t.address)
+
 const live = (s: StoredSession): Session => deserializeSession(s.serialized, signerFromPrivateKey(s.privateKey))
 
 /** Turns Altana's relay and revert answers into words the owner understands, without leaking internals. */
@@ -58,7 +60,9 @@ export const altanaProvider: AgentWalletProvider = {
   },
   async execute(session, calls) {
     try {
-      const r = await altana().execute({ session: live(session), calls: calls.map((c) => ({ to: c.to, data: c.data, value: c.value ?? 0n })) })
+      // The relay fee is paid from the session's own caps, in the first dollar stablecoin the wallet holds
+      // (proven on Celo Sepolia 29 Nov: without feeToken a session that may only spend stablecoins cannot pay it).
+      const r = await altana().execute({ session: live(session), feeToken: feeTokens(), calls: calls.map((c) => ({ to: c.to, data: c.data, value: c.value ?? 0n })) })
       if (r.status === 'CONFIRMED' && r.transactionHash) return { status: 'sent', txHash: r.transactionHash }
       const message = `wallet relay answered ${r.status}${r.statusCode ? ` (${r.statusCode})` : ''}`
       return { status: r.statusCode && r.statusCode >= 500 ? 'failed' : classify(message), message, ...(r.transactionHash ? { txHash: r.transactionHash } : {}) }

@@ -36,6 +36,10 @@ export type GrantInput = {
   register: boolean
 }
 
+// The session pays its relay fees in a dollar stablecoin it may spend (proven on Celo Sepolia 29 Nov: without it, a
+// session limited to stablecoins cannot pay the relay and every call fails).
+const feeTokensOf = (info: ChainInfo) => info.stablecoins.filter((t) => t.currency === "USD").map((t) => t.address)
+
 const permissionsOf = (input: GrantInput) => ({
   calls: input.calls.map((c) => ({ to: c.to })),
   spend: input.spend.map((s) => ({ token: s.token, limit: s.limit, period: s.period })),
@@ -46,6 +50,7 @@ export async function quoteGrant(info: ChainInfo, wallet: PasskeyWallet, input: 
   return altanaClient(info).quoteGrantSession({
     wallet,
     signer: wallet.signer,
+    feeToken: feeTokensOf(info),
     permissions: permissionsOf(input),
     expiry: Math.floor(Date.now() / 1000) + input.expiryDays * 86_400,
     register: input.register,
@@ -62,6 +67,7 @@ export async function grantMindSession(info: ChainInfo, wallet: PasskeyWallet, i
     wallet,
     signer: wallet.signer,
     sessionSigner: signerFromPrivateKey(sessionPrivateKey),
+    feeToken: feeTokensOf(info),
     permissions: permissionsOf(input),
     expiry: Math.floor(Date.now() / 1000) + input.expiryDays * 86_400,
     register: input.register,
