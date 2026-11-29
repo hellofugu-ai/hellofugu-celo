@@ -15,7 +15,7 @@ for (const [label, req, ver, header] of [['v1', v1, 1, 'X-PAYMENT']] as const) {
   try {
     const signed = await signX402Payment(session, req as any, { x402Version: ver })
     console.log(label, 'payload', JSON.stringify(signed.payload).slice(0, 260))
-    const res = await fetch(url, { ...init, headers: { ...init.headers, [header]: signed.header, ...(ver === 2 ? { 'X-PAYMENT': signed.header } : {}) } })
+    const res = await fetch(url, { ...init, headers: { ...init.headers, [header]: signed.header } })
     const pr = res.headers.get('payment-required')
     console.log(label, 'status', res.status, 'error', pr ? JSON.parse(Buffer.from(pr, 'base64').toString('utf8')).error : (await res.clone().text()).slice(0, 200), 'receipt', res.headers.get('payment-response') ?? res.headers.get('x-payment-response'))
     if (res.ok) { console.log(label, 'BODY', (await res.text()).slice(0, 200)); break }
