@@ -17,6 +17,7 @@ import { connectWallet, connectWalletSchema, getWallet, hasWallet, isDemoMind, m
 import { assertCredits, creditHistory, creditsOf, queueCharge, recordTopup, startChargeWorker, topupSchema } from './credits.ts'
 import { publicChainInfo } from './chain.ts'
 import { agentToolRoute } from './agentTools.ts'
+import { erc8004Schema, getIdentity, linkErc8004, startSelf } from './identity.ts'
 import { listPayments, paymentsCsv, paymentsXlsx, sendPayment, sendPaymentSchema, walletBalance } from './payments.ts'
 import { issueMailToken, issueWalletToken, verifyMailToken, verifyWalletToken } from './walletToken.ts'
 import { EMAIL_SKILL, ensureInbox, inboxOf, listMail, listSends, mailEnabled, messageIdSchema, ownerMailSchema, readMail, releaseInbox, sendMail, sendMailSchema, sendMailToOwner } from './mail.ts'
@@ -217,6 +218,8 @@ export const server = createServer(async (req, res) => {
     const path = url.pathname
     const route = (method: string, pattern: RegExp) => (req.method === method ? path.match(pattern) : null)
 
+    // The active chain (chains/chains.json + our deployment): public, so the web app can build its wallet client.
+    if (route('GET', /^\/v1\/chain$/)) return sendJson(res, 200, { chain: publicChainInfo() })
     if (route('GET', /^\/v1\/health$/)) {
       const engine = await engineFetch('/v1/health').then((r) => r.ok, () => false)
       return sendJson(res, 200, { ok: true, engine, revision: REVISION })
@@ -421,6 +424,18 @@ export const server = createServer(async (req, res) => {
       if (sub === '/wallet/revoked' && req.method === 'POST') denyDemo(user, 'revoke_session')
       if (sub === '/wallet/revoked' && req.method === 'POST') { await markRevoked(mind.id); return res.writeHead(204).end() }
       if (sub === '/wallet' && req.method === 'GET') return sendJson(res, 200, { wallet: await getWallet(mind.id) })
+      // The Mind's agent identities (src/identity.ts): its ERC-8004 id (checked on chain) and its Self Agent ID.
+      if (sub === '/identity' && req.method === 'GET') return sendJson(res, 200, { identity: await getIdentity(mind.id, user.address) })
+      if (sub === '/identity/erc8004' && req.method === 'POST') {
+        denyDemo(user, 'erc8004')
+        const wallet = await getWallet(mind.id).then((w) => w.address, () => null)
+        await linkErc8004(mind.id, user.address, wallet, await readBody(req, erc8004Schema))
+        return sendJson(res, 200, { identity: await getIdentity(mind.id, user.address) })
+      }
+      if (sub === '/identity/self' && req.method === 'POST') {
+        denyDemo(user, 'self_agent_id')
+        return sendJson(res, 201, { registration: await startSelf(mind.id, user.address) })
+      }
       if (sub === '/wallet/payments' && req.method === 'GET') return sendJson(res, 200, { payments: await listPayments(mind.id, limitOf(url, 20, 100)) })
       // Every payment as a CSV an accountant can open (realworld track).
       if (sub === '/payments.csv' && req.method === 'GET') {

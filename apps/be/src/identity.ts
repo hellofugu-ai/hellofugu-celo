@@ -1,0 +1,102 @@
+// Each Mind's agent identities, owned by the Mind's owner:
+//  - ERC-8004: the agent identity NFT of the Mind's Altana wallet (Altana registers it on the wallet's first action,
+//    or the owner registers it from the wallet screen). The backend only records an id it has checked on chain:
+//    the registry's ownerOf(agentId) must be the Mind's wallet or the owner's own address.
+//  - Self Agent ID (linked mode): a soulbound NFT that binds a fresh agent key to the owner's passport proof, held by the
+//    owner's wallet. The backend starts the registration with Self's API, the owner scans the QR code in the Self app,
+//    and the backend keeps polling until it is minted, then stores the agent key encrypted (AAD `self:{mindId}`).
+// Both registries come from chains/chains.json, so another chain only needs its entry.
+import { requestRegistration, getAgentsForHuman, type RegistrationSession } from '@selfxyz/agent-sdk'
+import { getAddress, parseAbi, type Address } from 'viem'
+import { z } from 'zod'
+import { chain, rpc } from './chain.ts'
+import { config } from './config.ts'
+import { encrypt } from './crypto.ts'
+import { query } from './db.ts'
+import { HttpError } from './http.ts'
+
+const ERC721 = parseAbi(['function ownerOf(uint256 tokenId) view returns (address)', 'function tokenURI(uint256 tokenId) view returns (string)'])
+
+type Row = { erc8004_agent_id: string | null; erc8004_tx: string | null; self_agent_id: string | null; self_agent_address: string | null; self_status: string | null; updated_at: Date }
+
+async function row(mindId: string): Promise<Row | null> {
+  const [r] = await query<Row>('select erc8004_agent_id, erc8004_tx, self_agent_id, self_agent_address, self_status, updated_at from mind_identities where mind_id = $1', [mindId])
+  return r ?? null
+}
+
+// Self sessions in progress, by Mind (the token rotates on every poll, so the live object is kept here).
+const live = new Map<string, { session: RegistrationSession; scanUrl: string; deepLink: string; expiresAt: string; instructions: string[] }>()
+
+export async function getIdentity(mindId: string, ownerAddress: string) {
+  const r = await row(mindId)
+  const selfLive = live.get(mindId)
+  // After a restart the session object is gone: ask Self's public API whether the agent was minted for this owner.
+  if (r?.self_status === 'pending' && !selfLive && r.self_agent_address && chain.self && ownerAddress.startsWith('0x')) {
+    const agents = await getAgentsForHuman(ownerAddress, { network: chain.self.network }).catch(() => null)
+    const found = (agents as { agents?: { agentId: number; agentAddress?: string }[] } | null)?.agents?.find((a) => a.agentAddress?.toLowerCase() === r.self_agent_address!.toLowerCase())
+    if (found) await query(`update mind_identities set self_agent_id = $2, self_status = 'verified', updated_at = now() where mind_id = $1`, [mindId, String(found.agentId)])
+  }
+  const now = await row(mindId)
+  const erc = chain.erc8004
+  return {
+    chainId: chain.chainId,
+    erc8004: now?.erc8004_agent_id
+      ? { agentId: now.erc8004_agent_id, registry: erc?.identityRegistry ?? null, txHash: now.erc8004_tx, url: erc?.scanSlug ? `${erc.scan}/agents/${erc.scanSlug}/${now.erc8004_agent_id}` : erc ? `${chain.explorer}/nft/${erc.identityRegistry}/${now.erc8004_agent_id}` : null }
+      : null,
+    self: now?.self_status
+      ? {
+          status: now.self_status,
+          agentId: now.self_agent_id,
+          agentAddress: now.self_agent_address,
+          registry: chain.self?.agentRegistry ?? null,
+          ...(now.self_status === 'pending' && selfLive ? { scanUrl: selfLive.scanUrl, deepLink: selfLive.deepLink, expiresAt: selfLive.expiresAt, instructions: selfLive.instructions } : {}),
+        }
+      : null,
+    selfAvailable: !!chain.self,
+    mockPassport: chain.testnet,
+  }
+}
+
+export const erc8004Schema = z.object({ agentId: z.string().regex(/^\d{1,78}$/), txHash: z.string().regex(/^0x[0-9a-fA-F]{64}$/).optional() })
+
+/** Records the Mind's ERC-8004 agent id after checking on chain who owns it. */
+export async function linkErc8004(mindId: string, ownerAddress: string, walletAddress: string | null, body: z.infer<typeof erc8004Schema>) {
+  if (!chain.erc8004) throw new HttpError(409, 'erc8004_not_on_this_chain')
+  const holder = await rpc().readContract({ address: chain.erc8004.identityRegistry, abi: ERC721, functionName: 'ownerOf', args: [BigInt(body.agentId)] }).catch(() => null) as Address | null
+  if (!holder) throw new HttpError(400, 'agent_not_found')
+  const allowed = [ownerAddress, walletAddress].filter((a): a is string => !!a && a.startsWith('0x')).map((a) => a.toLowerCase())
+  if (!allowed.includes(holder.toLowerCase())) throw new HttpError(400, 'agent_not_yours', { holder: getAddress(holder) })
+  await query(
+    `insert into mind_identities (mind_id, erc8004_agent_id, erc8004_tx) values ($1, $2, $3)
+     on conflict (mind_id) do update set erc8004_agent_id = excluded.erc8004_agent_id, erc8004_tx = excluded.erc8004_tx, updated_at = now()`,
+    [mindId, body.agentId, body.txHash ?? null])
+}
+
+/** Starts a Self Agent ID registration (linked mode) for the Mind; the owner scans the QR code in the Self app. */
+export async function startSelf(mindId: string, ownerAddress: string) {
+  if (!chain.self) throw new HttpError(409, 'self_not_on_this_chain')
+  if (!ownerAddress.startsWith('0x')) throw new HttpError(403, 'demo_not_allowed')
+  const existing = await row(mindId)
+  if (existing?.self_status === 'verified') throw new HttpError(409, 'self_already_verified')
+  let session: RegistrationSession
+  try {
+    session = await requestRegistration({ mode: 'linked', network: chain.self.network, humanAddress: getAddress(ownerAddress), disclosures: { minimumAge: 18, ofac: true } })
+  } catch (e) {
+    throw new HttpError(503, 'self_unreachable', { reason: (e as Error).message.slice(0, 120) })
+  }
+  live.set(mindId, { session, scanUrl: session.scanUrl, deepLink: session.deepLink, expiresAt: session.expiresAt, instructions: session.humanInstructions })
+  await query(
+    `insert into mind_identities (mind_id, self_agent_address, self_status) values ($1, $2, 'pending')
+     on conflict (mind_id) do update set self_agent_address = excluded.self_agent_address, self_agent_id = null, self_status = 'pending', updated_at = now()`,
+    [mindId, session.agentAddress.toLowerCase()])
+  // Wait in the background; the FE polls GET …/identity.
+  void session.waitForCompletion({ timeoutMs: 30 * 60_000 }).then(async (done) => {
+    const key = await session.exportKey().catch(() => null)
+    await query(`update mind_identities set self_agent_id = $2, self_status = 'verified', self_key_ciphertext = $3, updated_at = now() where mind_id = $1`,
+      [mindId, String(done.agentId), key ? encrypt(config.secretsMasterKey, key, `self:${mindId}`) : null])
+  }, async (e: Error) => {
+    console.log('self registration ended', JSON.stringify({ mindId, reason: e.message.slice(0, 120) }))
+    await query(`update mind_identities set self_status = 'failed', updated_at = now() where mind_id = $1 and self_status = 'pending'`, [mindId])
+  }).finally(() => live.delete(mindId))
+  return { scanUrl: session.scanUrl, deepLink: session.deepLink, agentAddress: session.agentAddress, expiresAt: session.expiresAt, instructions: session.humanInstructions, mockPassport: chain.testnet }
+}

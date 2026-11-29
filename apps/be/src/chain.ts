@@ -22,7 +22,7 @@ type ChainEntry = {
   attributionRequired: boolean
   stablecoins: Record<string, Omit<Stablecoin, 'symbol'>>
   altana: { network: string; keyStore: Address; explorer: string } | null
-  erc8004: { identityRegistry: Address; reputationRegistry: Address; scan: string } | null
+  erc8004: { identityRegistry: Address; reputationRegistry: Address; scan: string; scanSlug: string | null } | null
   self: { network: 'testnet' | 'mainnet'; agentRegistry: Address } | null
   x402: { facilitatorUrl: string; network: string } | null
   textile: { apiUrl: string; reactor: Address; quoteToken: string; corridors: string[] } | null
