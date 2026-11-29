@@ -1,6 +1,6 @@
 # CLAUDE.md — HelloFugu (repo root)
 
-Guidance for AI coding agents (Claude Code, Codex, Cursor, …) working in this repo. **Every folder has its own `CLAUDE.md`; read the one for the folder you are changing before you start.**
+Guidance for AI coding agents (Claude Code, Codex, Cursor, …) working in this repo. People: start with `CONTRIBUTING.md` (team, branch and PR flow, checks before a PR). **Every folder has its own `CLAUDE.md`; read the one for the folder you are changing before you start.**
 
 ## Keep these files current (required)
 
