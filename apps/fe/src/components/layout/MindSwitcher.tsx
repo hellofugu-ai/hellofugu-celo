@@ -16,15 +16,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { formatNear } from "@/lib/format"
+import { formatAmount } from "@/lib/format"
 import { templateLabel, type Mind } from "@/modules/minds/data/minds"
 import { useMind, useMinds } from "@/modules/minds/hooks/useMinds"
 
 function mindLine(mind: Mind) {
   const template = templateLabel(mind.templateId)
-  if (mind.balanceNear === undefined) return template // wallet could not be read
+  if (mind.balance === undefined) return template // wallet could not be read
   // No "·" separators (Ancung, 9 Nov): a comma reads the same.
-  return mind.balanceNear === null ? `${template}, no wallet yet` : `${template}, ${formatNear(mind.balanceNear)} NEAR`
+  return mind.balance === null ? `${template}, no wallet yet` : `${template}, ${formatAmount(mind.balance.amount)} ${mind.balance.symbol}`
 }
 
 /**

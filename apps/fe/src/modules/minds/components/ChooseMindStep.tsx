@@ -14,7 +14,7 @@ import { useTemplates } from "@/modules/minds/hooks/useMinds"
 import { StepHeader, type StepLeave } from "@/modules/minds/components/StepHeader"
 
 // L2 Choose a Mind (design/hellofugu.pen, "3 · Start"): pick a template, name it, Continue.
-// Nothing is created here (except for try-out users); the Mind is created in step 2.
+// Continue creates the Mind; step 2 offers to connect a wallet, now or later.
 // States: nothing picked (L2.1), picked and named (L2.2), name not allowed (L2.3),
 // loading (L2.4), could not load (L2.5). Cards on desktop (xl), a list on tablet and phone.
 // Desktop screens shorter than the design's 960 px (e.g. a 1920 x 1200 laptop at 150% scaling
@@ -34,7 +34,7 @@ export function ChooseMindStep({
   name: string
   onNameChange: (name: string) => void
   onContinue: () => void
-  /** Try-out users create the Mind right here (no limits step), so Continue can be busy. */
+  /** Continue creates the Mind, so it can be busy. */
   busy: boolean
   leave?: StepLeave
   /** A try-out goes straight to the chat: no step count, and the next line says so. */
@@ -109,7 +109,7 @@ export function ChooseMindStep({
               nameInvalid ? "text-danger" : picked ? "hidden text-muted-foreground md:block" : "hidden text-tertiary-foreground md:block"
             )}
           >
-            {nameInvalid ? NAME_RULE : tryOut ? `Next: start chatting with ${shownName}` : `Next: set what ${shownName} may spend`}
+            {nameInvalid ? NAME_RULE : tryOut ? `Next: start chatting with ${shownName}` : `Next: connect a wallet for ${shownName}, now or later`}
           </p>
           <Button type="submit" disabled={!canContinue} className="w-full md:w-auto">
             {busy ? "Creating" : "Continue"}

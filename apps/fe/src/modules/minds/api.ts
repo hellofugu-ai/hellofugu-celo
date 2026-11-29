@@ -20,7 +20,8 @@ export type ApiMind = {
 }
 
 /** Auto-approve rules (#167): approval tools that run without a card, and payments up to `maxNear` to listed accounts. */
-export type AutoApprove = { tools: string[]; payment: { maxNear: string } | null }
+/** `payment`: up to `maxAmount` of a dollar stablecoin (more than 0, at most 100), only to the 0x `recipients` listed (1 to 20). */
+export type AutoApprove = { tools: string[]; payment: { maxAmount: string; recipients: string[] } | null }
 
 export type ApiTemplate = {
   templateId: string
@@ -51,13 +52,10 @@ export const mindsApi = {
   update: async (mindId: string, body: Partial<Pick<ApiMind, "name" | "soul" | "model" | "skills" | "autoApprove">> & { memory?: { enabled?: boolean; recall?: boolean } }) =>
     (await api<{ mind: ApiMind }>(`/minds/${encodeURIComponent(mindId)}`, { method: "PATCH", body })).mind,
   /**
-   * Delete a Mind, its chats, memory and Autopilot jobs (`204`). While its own wallet holds more
-   * than 0.001 NEAR the backend answers `409 wallet_not_empty` with `balanceNear` (#163): deleting
-   * removes the wallet's only key, so nobody could move that NEAR again. `acknowledgeBalance`
-   * confirms the owner saw that.
+   * Delete a Mind, its chats, memory and Autopilot jobs (`204`). The wallet is the owner's own: only the session key
+   * HelloFugu held for this Mind goes with it.
    */
-  remove: async (mindId: string, acknowledgeBalance = false) =>
-    api<void>(`/minds/${encodeURIComponent(mindId)}${acknowledgeBalance ? "?acknowledgeBalance=true" : ""}`, { method: "DELETE" }),
+  remove: async (mindId: string) => api<void>(`/minds/${encodeURIComponent(mindId)}`, { method: "DELETE" }),
   /** A Mind's runs, newest first (chat runs, builder runs; a resumed run is the same run). */
   runs: async (mindId: string, limit = 20) =>
     (await api<{ runs: { runId: string }[] }>(`/minds/${encodeURIComponent(mindId)}/runs?limit=${limit}`)).runs,

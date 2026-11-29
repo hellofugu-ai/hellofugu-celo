@@ -6,7 +6,7 @@ import { shortWhen } from "@/lib/format"
 import { useSession } from "@/modules/auth/hooks/useSession"
 import { mindsApi } from "@/modules/minds/api"
 import { walletApi } from "@/modules/wallet/api"
-import { cleanThreadTitle, type Mind, type RecentChat } from "@/modules/minds/data/minds"
+import { cleanThreadTitle, mainBalance, type Mind, type RecentChat } from "@/modules/minds/data/minds"
 
 // Every screen reads Minds through these hooks, so the shared React Query cache is the
 // only "global state" (apps/fe/CLAUDE.md). They only run with a backend session; signing
@@ -32,8 +32,8 @@ export function useMinds() {
           templateId: m.templateId,
           skills: m.skills,
           // A wallet that can't be read shouldn't hide the Mind: show it without a balance.
-          balanceNear: await walletApi.wallet(m.id).then(
-            (w) => (w ? w.balanceNear : null),
+          balance: await walletApi.wallet(m.id).then(
+            (w) => (w ? mainBalance(w.balances) : null),
             () => undefined
           ),
         }))
@@ -84,7 +84,7 @@ export function useApprovalsCount(mindId: string) {
   })
 }
 
-/** The Mind's own wallet with its limits (`null`: no wallet yet). Chat uses it for the limit line and Freeze. */
+/** The Mind's wallet and its session (`null`: no wallet yet). Chat uses it for the session banner. */
 export function useMindWallet(mindId: string) {
   return useQuery({
     queryKey: mindKeys.wallet(mindId),
@@ -136,7 +136,7 @@ export function useCreateMind() {
   return useMutation({
     mutationFn: mindsApi.create,
     onSuccess: (mind) => {
-      const created: Mind = { mindId: mind.id, name: mind.name, templateId: mind.templateId, skills: mind.skills, balanceNear: null }
+      const created: Mind = { mindId: mind.id, name: mind.name, templateId: mind.templateId, skills: mind.skills, balance: null }
       queryClient.setQueryData<Mind[]>(mindKeys.all, (old) => [created, ...(old ?? []).filter((m) => m.mindId !== mind.id)])
       void queryClient.invalidateQueries({ queryKey: mindKeys.all })
     },

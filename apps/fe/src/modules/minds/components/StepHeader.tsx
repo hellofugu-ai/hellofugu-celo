@@ -7,7 +7,7 @@ import { Logo, LogoIcon } from "@/components/elements/Logo"
 export type StepLeave = { label: string; onClick?: () => void; href?: string }
 
 // Top row of the Mind set-up steps (L2, L3): the logo or a way back, "Step n of 2", and a way out.
-// A try-out has no limits step, so it shows only the way out.
+// A try-out has no wallet step, so it shows only the way out.
 export function StepHeader({ step, onBack, leave, tryOut }: { step: 1 | 2; onBack?: () => void; leave?: StepLeave; tryOut?: boolean }) {
   return (
     <header className="flex min-h-7 items-center justify-between gap-3">

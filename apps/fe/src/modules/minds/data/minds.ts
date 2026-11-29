@@ -1,6 +1,8 @@
 // What the shell and screens show about a Mind. Built from the backend in hooks/useMinds.ts
 // (GET /v1/minds, each Mind's wallet, approvals and threads; docs/api-contract.md §7).
 
+import { compareAmount } from "@/lib/amount"
+
 /** The three starter templates (engine/templates). Other ids fall back to General Assistant visuals. */
 export type MindTemplate = "general-assistant" | "payments-mind" | "email-manager"
 
@@ -11,10 +13,23 @@ export type Mind = {
   /** Equipped skill ids (`GET /minds`). */
   skills: string[]
   /**
-   * The wallet balance in NEAR; `null` when the Mind has no wallet yet (404 `no_wallet`),
-   * `undefined` when the wallet could not be read (e.g. OutLayer down).
+   * The wallet's main stablecoin balance; `null` when the Mind has no wallet yet (404 `no_wallet`),
+   * `undefined` when the wallet or its balances could not be read.
    */
-  balanceNear: string | null | undefined
+  balance: MindBalance | null | undefined
+}
+
+export type MindBalance = { amount: string; symbol: string }
+
+/**
+ * The stablecoin a wallet holds the most of (the first one when it holds none), for one-line summaries
+ * like the Mind switcher. Undefined when the balances could not be read.
+ */
+export function mainBalance(balances: { symbol: string; amount: string }[] | null | undefined): MindBalance | undefined {
+  if (!balances || balances.length === 0) return undefined
+  let best = balances[0]
+  for (const b of balances) if ((compareAmount(b.amount, best.amount) ?? 0) > 0) best = b
+  return { amount: best.amount, symbol: best.symbol }
 }
 
 export type RecentChat = {
