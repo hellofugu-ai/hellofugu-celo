@@ -1,6 +1,6 @@
 ---
 title: "Pay as you go"
-description: "How an owner pays for their Minds: prepaid credits on Celo, each reply charged on chain at NEAR AI Cloud's model price plus a markup, under a daily cap the owner sets."
+description: "How an owner pays for their Minds: prepaid credits on Celo, each reply priced at NEAR AI Cloud's model price plus a markup and settled on chain in batches, under a daily cap the owner sets."
 ---
 
 HelloFugu has no subscription. The owner tops up **credits** in the [`Credits` contract](/contracts#credits-prepaid-pay-as-you-go) and each reply is paid from them, on chain ([`apps/be/src/credits.ts`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/apps/be/src/credits.ts)).
@@ -9,9 +9,10 @@ HelloFugu has no subscription. The owner tops up **credits** in the [`Credits` c
 
 1. The engine measures each run: input, output and cached tokens, times the model's live price per token from NEAR AI Cloud's model list. That is the provider cost (`costUsd`).
 2. The backend adds the markup (`CREDIT_MARKUP_PERCENT`, 10 by default) and rounds up to a micro-dollar, at least one.
-3. The backend's biller key sends `Credits.charge(owner, amount, ref)`, where `ref` is unique to that run (and to each part of a run paused for an approval). The contract refuses a `ref` it has seen, so a retry can never charge twice. A failed charge is retried every minute, up to five times.
+3. The reply's charge is recorded and counted against the owner's credits at once (pending), so the next run already sees it.
+4. **Settled in batches.** One `Credits.charge` costs about 141k gas; on Celo mainnet at the 200 gwei base fee that is about 0.0285 CELO (about $0.0016 at CELO $0.057, 29 Nov 2026), more than a short reply is billed. So the backend's biller key sends one `Credits.charge(owner, amount, ref)` per account for many replies: when that account's pending charges reach $0.05 (`SETTLE_MIN_CREDITS`) or the oldest is an hour old (`SETTLE_MAX_AGE_MINUTES`), at most $2 in one. The `ref` is fixed for that batch before the first try and the contract refuses a `ref` it has seen, so a retry can never charge twice. A failed settlement is retried every minute, up to five times. Each reply in the history then links to its batch's transaction.
 
-**Example, live on Celo Sepolia, 29 Nov 2026:** a reply from `z-ai/glm-5.3-flash` used 6,768 input and 44 output tokens. NEAR AI Cloud's price for that was $0.00056344; with the 10% markup it was charged **$0.00062** in [`0x0abb9778…d142c`](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c), tagged with the ERC-8021 attribution code `celo_3c136e002892`.
+**Example, live on Celo Sepolia, 29 Nov 2026:** a reply from `z-ai/glm-5.3-flash` used 6,768 input and 44 output tokens. NEAR AI Cloud's price for that was $0.00056344; with the 10% markup it was charged **$0.00062** in [`0x0abb9778…d142c`](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c), tagged with the ERC-8021 attribution code `celo_3c136e002892`. With batching, three replies ($0.000617 + $0.000627 + $0.000633) were settled in one tagged charge, [`0x4c466596…a96d`](https://sepolia.celoscan.io/tx/0x4c46659671edeb4b4c2158e05563228ef0aa7ae48377af3d2b54a548bddca96d) (86,383 gas), and the balance went down by exactly their sum.
 
 ## Limits that protect the owner
 

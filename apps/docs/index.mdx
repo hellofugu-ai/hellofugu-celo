@@ -34,7 +34,7 @@ HelloFugu's answer is to **take the limits out of the model** and **make the mod
 2. **The wallet enforces its own limits.** The Mind acts from the owner's [Altana](https://altana.network) smart agentic wallet through a session key the owner granted with their passkey: a daily cap per stablecoin, an allowlist of contracts and an expiry, all checked on chain. The backend never holds the owner key, so it cannot raise a cap.
 3. **Revoke.** One passkey transaction removes the Mind's session key; the wallet and its funds stay the owner's.
 4. **Private, verifiable inference.** Every model call runs on NEAR AI Cloud inside a TEE. HelloFugu checks each reply's signature against the hardware attestation before it shows the "Verified" badge, keeps that proof, and lets anyone open it on Phala's TEE Attestation Explorer.
-5. **Pay as you go.** Each reply is charged on chain at NEAR AI Cloud's per-model token price plus a markup, from credits the owner topped up in USD₮ or USDC, under a daily cap the owner sets. Unused credits can be withdrawn at any time.
+5. **Pay as you go.** Each reply is priced at NEAR AI Cloud's per-model token price plus a markup and settled on chain in batches, from credits the owner topped up in USD₮ or USDC, under a daily cap the owner sets. Unused credits can be withdrawn at any time.
 
 ## Where to go next
 
