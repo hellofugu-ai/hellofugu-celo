@@ -1,4 +1,5 @@
 import {
+  CoinsIcon,
   MessageCircleIcon,
   PlugIcon,
   PuzzleIcon,
@@ -19,6 +20,7 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { segment: "chat", label: "Chat", icon: MessageCircleIcon },
   { segment: "wallet", label: "Wallet", icon: WalletIcon },
+  { segment: "credits", label: "Credits", icon: CoinsIcon },
   { segment: "skills", label: "Skills", icon: PuzzleIcon },
   { segment: "autopilot", label: "Autopilot", icon: RepeatIcon },
   { segment: "connections", label: "Connections", icon: PlugIcon },
