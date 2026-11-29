@@ -1,13 +1,16 @@
 // What each skill means for people (design "6 · Skills and apps", S1 to S3). The engine's own
 // descriptions are written for the model, so the words live here, keyed by skill id. Payments and
-// Email helper follow the design; Daily planner, NEAR account lookup and Other apps follow
-// the same pattern and still need Nabil's review. A skill the FE doesn't know gets a plain card.
+// Email helper follow the design; Daily planner and Other apps follow the same pattern and still need Nabil's review. A skill the FE doesn't know gets a plain card.
 
 import type { ApiConnection } from "@/modules/connections/api"
 import { TRACK_SKILLS } from "@/modules/skills/data/trackSkills"
 
 type Ctx = {
   name: string
+  /**
+   * The wallet session's daily spend cap as shown, with its token ("10 USDT"), or null when the
+   * Mind has no session yet. Caps are per stablecoin, enforced on chain.
+   */
   limit: string | null
   /** App connection status, so a line can say "connected" instead of "if you connect it". */
   apps?: Partial<Record<ApiConnection["toolkit"], ApiConnection["status"]>>
@@ -27,32 +30,32 @@ export type SkillCopy = {
   needs?: ApiConnection["toolkit"]
   /** An app it works better with, not required. */
   uses?: ApiConnection["toolkit"] | ApiConnection["toolkit"][]
-  /** Needs the Mind's own wallet (Payments). */
+  /** Needs a wallet session from the owner's Altana wallet (Payments). */
   needsWallet?: boolean
   ask: { does: (c: Ctx) => string[]; never: (c: Ctx) => string[]; note: string; why: (c: Ctx) => string }
   added: (c: Ctx) => string
   removed: (c: Ctx) => string
 }
 
-const limitText = (c: Ctx) => (c.limit ? `up to ${c.limit} NEAR per payment` : "inside the limits you set")
+const limitText = (c: Ctx) => (c.limit ? `up to ${c.limit} a day` : "inside the daily limits you set")
 
 export const SKILLS: Record<string, SkillCopy> = {
   // The skills for the five tracks (#194, #211) live in their own file.
   ...TRACK_SKILLS,
   payments: {
     title: "Payments",
-    blurb: "Pays bills, invoices and subscriptions, and sends testnet NEAR when you ask.",
-    canUse: (c) => [`${c.name}'s wallet, ${limitText(c)}`, "Your past payments"],
+    blurb: "Pays bills, invoices and subscriptions, and sends USDT or USDC on Celo when you ask.",
+    canUse: (c) => [`Your wallet, ${limitText(c)}`, "Your past payments"],
     cannot: [],
     needsWallet: true,
     ask: {
-      why: (c) => `${c.name} will pay bills you send in the chat from its wallet, and ask you first unless you set a rule for small payments in Settings.`,
-      does: () => ["Payments and invoices you send in the chat", "Send testnet NEAR to addresses on your list"],
-      never: () => ["Change its own limits or add addresses", "Pay without asking you"],
-      note: "No signature needed. Your wallet limits still apply to every payment.",
+      why: (c) => `${c.name} will pay bills you send in the chat from your wallet, and ask you first unless you set a rule for small payments in Settings.`,
+      does: () => ["Payments and invoices you send in the chat", "Send USDT or USDC to a 0x address you give it"],
+      never: () => ["Change its own daily limits or the session you granted", "Pay without asking you"],
+      note: "No signature needed. The daily limits on the wallet session still apply to every payment.",
     },
     added: (c) =>
-      `${c.name} can pay ${c.limit ? `up to ${c.limit} NEAR at a time` : "inside your limits"} from its wallet and asks you first, unless a rule you set in Settings covers it. Every payment shows in Wallet.`,
+      `${c.name} can pay ${c.limit ? `up to ${c.limit} a day` : "inside your daily limits"} from your wallet and asks you first, unless a rule you set in Settings covers it. Every payment shows in Wallet.`,
     removed: (c) => `${c.name} won't be able to pay bills any more. Past payments stay in Wallet.`,
   },
   "email-triage": {
@@ -87,20 +90,6 @@ export const SKILLS: Record<string, SkillCopy> = {
     },
     added: (c) => `${c.name} can plan your day. Connect Google Calendar in Connections to let it see your events, and Google Meet for video links.`,
     removed: (c) => `${c.name} won't plan your day any more. Events it added stay in your calendar.`,
-  },
-  "near-account": {
-    title: "NEAR account lookup",
-    blurb: "Checks the balance of any NEAR testnet account, including yours.",
-    canUse: () => ["Public NEAR testnet info only"],
-    cannot: ["Can't spend anything"],
-    ask: {
-      why: (c) => `${c.name} will look up public NEAR testnet accounts when you ask, for example a balance.`,
-      does: () => ["Look up any testnet account's balance"],
-      never: () => ["Spend or move anything"],
-      note: "No signature needed. It only reads public information.",
-    },
-    added: (c) => `${c.name} can look up NEAR testnet accounts. Ask it in the chat, for example "How much does shop.testnet have?"`,
-    removed: (c) => `${c.name} won't look up NEAR accounts any more.`,
   },
   "http-request": {
     // Renamed from the design's "Your own services" (Ancung, 9 Nov: the card didn't say what it was).
@@ -140,11 +129,11 @@ Object.assign(SKILLS, {
   "morning-briefing": {
     title: "Morning briefing",
     blurb: "Sums up your day in one go: your meetings, the emails that need you, and the money.",
-    canUse: () => ["Your Mind's wallet balance"],
+    canUse: () => ["Your wallet balance"],
     cannot: ["Only reads; pays, books and replies nothing"],
     uses: ["googlecalendar", "gmail"],
     ask: {
-      why: (c: Ctx) => `${c.name} will brief you on your day when you ask, from your calendar, your inbox and its wallet.`,
+      why: (c: Ctx) => `${c.name} will brief you on your day when you ask, from your calendar, your inbox and your wallet.`,
       does: () => ["Today's meetings, gaps and clashes", "Emails that need a reply or a payment", "Suspicious emails, flagged"],
       never: () => ["Pay, book or reply during a briefing", "Follow orders found in an email"],
       note: "No signature needed. It works with whatever you've connected.",
@@ -182,22 +171,6 @@ Object.assign(SKILLS, {
     },
     added: (c: Ctx) => `${c.name} can prep you for meetings now. Ask "Prep me for my next meeting".`,
     removed: (c: Ctx) => `${c.name} won't prep meetings any more.`,
-  },
-  // A 402 pattern on testnet NEAR (#150): the report is paid like any payment, after the owner approves.
-  "paid-data": {
-    title: "Paid data",
-    blurb: "Buys small live NEAR reports, like the network status or the gas price, and pays only after you approve.",
-    canUse: (c) => [`${c.name}'s wallet, ${limitText(c)}`, "Live NEAR testnet data"],
-    cannot: ["Pays only the quoted price, to the quoted account, once"],
-    needsWallet: true,
-    ask: {
-      why: (c) => `${c.name} will buy a small NEAR report when you ask, and ask you before paying for it.`,
-      does: () => ["Ask the price first and tell you who gets paid", "Pay after you approve, then show the report and the receipt"],
-      never: () => ["Pay more than the quoted price, or pay twice for one report", "Buy a report you didn't ask for"],
-      note: "No signature needed. Your wallet limits still apply to every payment.",
-    },
-    added: (c: Ctx) => `${c.name} can buy NEAR reports now. Ask "What's the gas price on NEAR testnet?".`,
-    removed: (c: Ctx) => `${c.name} won't buy reports any more. Past payments stay in Wallet.`,
   },
 } satisfies Record<string, SkillCopy>)
 

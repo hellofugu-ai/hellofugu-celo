@@ -25,6 +25,7 @@ import { AddSkillDialog } from "@/modules/skills/components/SkillDialogs"
 import { byCategory, CATEGORIES, categoryOf, type CategoryId } from "@/modules/skills/data/categories"
 import { Pager, pageCount } from "@/components/elements/Pager"
 import { prefersReducedMotion } from "@/lib/media"
+import { capsText } from "@/modules/wallet/data/checks"
 
 /** Skills a page: a 3 by 3 grid on desktop. */
 const PER_PAGE = 9
@@ -70,7 +71,7 @@ export function SkillsScreen({ mindId }: { mindId: string }) {
   const equipped = mind?.skills ?? []
   const ctx = {
     name,
-    limit: wallet?.policy?.perTransactionNear ?? null,
+    limit: capsText(wallet),
     apps: Object.fromEntries((connections ?? []).map((c) => [c.toolkit, c.status])),
     tryOut: demo,
   }

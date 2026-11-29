@@ -8,12 +8,12 @@ export const CATEGORIES: { id: CategoryId; label: string; skills: string[] }[] =
   {
     id: "money",
     label: "Money",
-    skills: ["payments", "best-price", "agent-market", "price-watch", "split-bill", "revenue-split", "invoice", "mind-seller", "paid-data", "subscriptions"],
+    skills: ["payments", "agent-market", "paid-requests", "fx-corridors", "bridge", "split-bill", "revenue-split", "invoice", "credits", "subscriptions"],
   },
   {
     id: "safety",
     label: "Safety",
-    skills: ["recipient-guard", "phishing-detector", "freeze-advisor", "spending-audit", "treasury-report"],
+    skills: ["recipient-guard", "address-check", "phishing-detector", "session-advisor", "spending-audit", "treasury-report"],
   },
   { id: "privacy", label: "Privacy", skills: ["confidential-reader", "redact-before-send", "health-journal"] },
   {
@@ -31,7 +31,7 @@ export const CATEGORIES: { id: CategoryId; label: string; skills: string[] }[] =
       "spending-tracker",
     ],
   },
-  { id: "apps", label: "Apps & tools", skills: ["docs", "sheets", "notion", "slack", "zoom", "near-account", "http-request"] },
+  { id: "apps", label: "Apps & tools", skills: ["docs", "sheets", "notion", "slack", "zoom", "http-request"] },
 ]
 
 /** A skill's group; one the FE doesn't place yet goes with Apps & tools. */

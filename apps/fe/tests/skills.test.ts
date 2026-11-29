@@ -12,9 +12,20 @@ describe("skill words (S1)", () => {
     expect(Object.keys(SKILLS).length).toBeGreaterThan(30)
     for (const id of Object.keys(SKILLS)) expect(JSON.stringify(skillCopy(id).blurb)).not.toContain("·")
   })
-  it("puts the wallet limit into Payments when there is one", () => {
-    expect(SKILLS.payments.canUse({ name: "Omaga", limit: "1" })[0]).toBe("Omaga's wallet, up to 1 NEAR per payment")
-    expect(SKILLS.payments.canUse({ name: "Omaga", limit: null })[0]).toBe("Omaga's wallet, inside the limits you set")
+  it("puts the wallet session's daily limit into Payments when there is one", () => {
+    expect(SKILLS.payments.canUse({ name: "Omaga", limit: "10 USDT" })[0]).toBe("Your wallet, up to 10 USDT a day")
+    expect(SKILLS.payments.canUse({ name: "Omaga", limit: null })[0]).toBe("Your wallet, inside the daily limits you set")
+  })
+  it("has no NEAR chain words left, only the NEAR AI model provider", () => {
+    const text = JSON.stringify(
+      Object.keys(SKILLS).map((id) => {
+        const c = skillCopy(id)
+        const ctx = { name: "Omaga", limit: "10 USDT" }
+        return [c.title, c.blurb, c.canUse(ctx), c.cannot, c.ask.why(ctx), c.ask.does(ctx), c.ask.never(ctx), c.ask.note, c.added(ctx), c.removed(ctx)]
+      })
+    )
+    expect(text.replace(/NEAR AI/g, "")).not.toMatch(/\bNEAR\b|\.testnet|yocto|OutLayer|Meteor|NearBlocks|freeze|whitelist|hellonear/i)
+    expect(text).not.toMatch(/[\u2013\u2014]/)
   })
   it("only makes Email helper wait for an app", () => {
     expect(SKILLS["email-triage"].needs).toBe("gmail")
@@ -62,7 +73,7 @@ describe("skillLines", () => {
     expect(on).toContainEqual({ t: "Your Google Calendar, connected", tone: "ok" })
   })
   it("keeps can't lines last", () => {
-    expect(skillLines("near-account", { name: "Omaga", limit: null }).map((l) => l.tone)).toEqual(["ok", "no"])
+    expect(skillLines("address-check", { name: "Omaga", limit: null }).map((l) => l.tone)).toEqual(["ok", "no"])
   })
 })
 
@@ -79,7 +90,7 @@ describe("new skills (9 Nov)", () => {
 
 describe("try-out skill lines", () => {
   it("name the sample inbox and calendar, and never offer to connect", () => {
-    const ctx = { name: "Mpruy", limit: "0.05", tryOut: true }
+    const ctx = { name: "Mpruy", limit: "5 USDT", tryOut: true }
     expect(skillLines("email-triage", ctx)[0].t).toBe("A sample inbox for guests: read mail and save drafts")
     const briefing = skillLines("morning-briefing", ctx)
     expect(briefing.some((l) => l.connect)).toBe(false)
@@ -103,9 +114,19 @@ describe("every engine skill has words on its card (#211)", () => {
     const { skillCopy, skillLines } = await import("@/modules/skills/data/skills")
     expect(skillCopy("split-bill").title).toBe("Split bill")
     expect(skillCopy("docs").needs).toBe("googledocs")
-    const lines = skillLines("docs", { name: "Omaga", limit: "2", apps: { googledrive: "connected" } })
+    const lines = skillLines("docs", { name: "Omaga", limit: "2 USDT", apps: { googledrive: "connected" } })
     expect(lines.map((l) => l.t)).toContain("Your Google Drive, connected")
     expect(skillLines("calendar-conflicts", { name: "Omaga", limit: null, tryOut: true }).map((l) => l.t)).toContain("A sample calendar for guests")
+  })
+})
+
+describe("Celo skills", () => {
+  it("knows the new skills and none of the NEAR-only ones", () => {
+    for (const id of ["address-check", "session-advisor", "fx-corridors", "bridge", "credits", "paid-requests"]) expect(SKILLS[id]).toBeDefined()
+    for (const id of ["near-account", "freeze-advisor", "paid-data", "best-price", "price-watch", "mind-seller"]) expect(SKILLS[id]).toBeUndefined()
+    expect(skillCopy("agent-market").title).toBe("Hire an agent")
+    expect(SKILLS["paid-requests"].needsWallet).toBe(true)
+    expect(SKILLS["address-check"].needsWallet).toBeUndefined()
   })
 })
 

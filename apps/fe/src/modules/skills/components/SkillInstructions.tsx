@@ -12,7 +12,7 @@ import { skillsApi } from "@/modules/skills/api"
 
 /**
  * "What {name} is told" (#220): the SKILL.md body the Mind reads, folded under the people-friendly
- * words. The rules in it are shown on purpose: the wall is the wallet policy enforced in a TEE, not
+ * words. The rules in it are shown on purpose: the wall is the wallet session's limits enforced on chain, not
  * a secret prompt. Read when first opened; a skill the engine doesn't offer (404) shows nothing.
  */
 export function SkillInstructions({ skillId, name }: { skillId: string; name: string }) {

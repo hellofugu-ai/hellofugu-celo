@@ -15,10 +15,11 @@ import { useSession } from "@/modules/auth/hooks/useSession"
 import { RemoveSkillDialog } from "@/modules/skills/components/SkillDialogs"
 import { SKILL_ICON } from "@/modules/skills/data/icons"
 import { SkillInstructions } from "@/modules/skills/components/SkillInstructions"
+import { capsText } from "@/modules/wallet/data/checks"
 
 /**
  * One skill's settings (S3.1): what it does and the rules it follows, then Remove at the bottom.
- * Payments has no limits of its own: they are the Mind's wallet limits, changed in Wallet (#55).
+ * Payments has no limits of its own: they are the wallet session's daily caps, changed in Wallet (#55).
  */
 export function SkillPage({ mindId, skillId }: { mindId: string; skillId: string }) {
   const router = useRouter()
@@ -32,7 +33,7 @@ export function SkillPage({ mindId, skillId }: { mindId: string; skillId: string
   const session = useSession()
   const ctx = {
     name,
-    limit: wallet?.policy?.perTransactionNear ?? null,
+    limit: capsText(wallet),
     apps: Object.fromEntries((connections ?? []).map((c) => [c.toolkit, c.status])),
     tryOut: Boolean(session.data?.demo),
   }
@@ -46,8 +47,8 @@ export function SkillPage({ mindId, skillId }: { mindId: string; skillId: string
     skillId === "payments"
       ? [
           { t: "Asks you before each payment, unless you set a rule in Settings", tone: "ok" },
-          { t: ctx.limit ? `Up to ${ctx.limit} NEAR each, from ${name}'s wallet` : "Only inside the limits you set in Wallet", tone: "ok" },
-          { t: "Only to the addresses on your list", tone: "ok" },
+          { t: ctx.limit ? `Up to ${ctx.limit} a day, from your wallet` : "Only inside the daily limits you set in Wallet", tone: "ok" },
+          { t: "USDT or USDC on Celo, checked on chain by the wallet session", tone: "ok" },
         ]
       : skillLines(skillId, ctx)
 

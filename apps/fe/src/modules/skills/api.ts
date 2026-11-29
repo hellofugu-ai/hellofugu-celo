@@ -7,7 +7,7 @@ export type ApiSkill = {
   skillId: string
   description: string
   status: "available" | "simulated" | "blocked"
-  /** Composio toolkits (`gmail`, `googlecalendar`, `googlemeet`) or `near-wallet`. */
+  /** Composio toolkits (`gmail`, `googlecalendar`, `googlemeet`) `agentmail`, or `wallet` (the Altana wallet session). */
   connections: string[]
   note?: string
   tools: string[]

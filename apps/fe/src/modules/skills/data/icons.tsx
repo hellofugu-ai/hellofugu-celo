@@ -1,4 +1,4 @@
-import { AtSignIcon, BadgePercentIcon, CalendarX2Icon, ChartPieIcon, ClipboardCheckIcon, EyeOffIcon, FileLockIcon, HandshakeIcon, HeartPulseIcon, LandmarkIcon, MailWarningIcon, ReceiptIcon, ReceiptTextIcon, ReplyIcon, ShieldCheckIcon, SnowflakeIcon, SplitIcon, StoreIcon, TagIcon, CalendarDaysIcon, ChartNoAxesColumnIcon, ClipboardListIcon, PlugIcon, RepeatIcon, SearchIcon, SunriseIcon, WalletIcon, type LucideIcon } from "lucide-react"
+import { AtSignIcon, BanknoteIcon, CalendarX2Icon, ChartPieIcon, ClipboardCheckIcon, CoinsIcon, EyeOffIcon, FileLockIcon, GlobeLockIcon, HandshakeIcon, HeartPulseIcon, KeyRoundIcon, LandmarkIcon, MailWarningIcon, ReceiptIcon, ReceiptTextIcon, ReplyIcon, ScanSearchIcon, ShieldCheckIcon, SplitIcon, WaypointsIcon, CalendarDaysIcon, ClipboardListIcon, PlugIcon, RepeatIcon, SunriseIcon, WalletIcon, type LucideIcon } from "lucide-react"
 import type { ComponentType } from "react"
 import { GmailLogo, GoogleDocsLogo, GoogleSheetsLogo, NotionLogo, OutlookLogo, SlackLogo, ZoomLogo } from "@/components/elements/AppLogos"
 
@@ -8,26 +8,27 @@ export const SKILL_ICON: Record<string, LucideIcon | ComponentType<{ className?:
   // The Gmail logo from the design, not a generic envelope (Ancung, 9 Nov).
   "email-triage": GmailLogo,
   "daily-planner": CalendarDaysIcon,
-  "near-account": SearchIcon,
+  "address-check": ScanSearchIcon,
   "http-request": PlugIcon,
   "email-address": AtSignIcon,
   "morning-briefing": SunriseIcon,
   subscriptions: RepeatIcon,
   "meeting-prep": ClipboardListIcon,
-  "paid-data": ChartNoAxesColumnIcon,
   // The skills for the five tracks (#194, #211).
-  "best-price": TagIcon,
-  // NEAR AI Agent Market: hiring another agent for a job.
+  // The agent marketplace on Celo: hiring another agent for a job.
   "agent-market": HandshakeIcon,
-  "price-watch": BadgePercentIcon,
+  "paid-requests": GlobeLockIcon,
+  "fx-corridors": BanknoteIcon,
+  bridge: WaypointsIcon,
+  credits: CoinsIcon,
   "split-bill": SplitIcon,
   "revenue-split": ChartPieIcon,
   invoice: ReceiptTextIcon,
-  "mind-seller": StoreIcon,
   "treasury-report": LandmarkIcon,
   "recipient-guard": ShieldCheckIcon,
   "phishing-detector": MailWarningIcon,
-  "freeze-advisor": SnowflakeIcon,
+  // The wallet session the owner granted with a passkey.
+  "session-advisor": KeyRoundIcon,
   "spending-audit": ClipboardCheckIcon,
   "confidential-reader": FileLockIcon,
   "redact-before-send": EyeOffIcon,
