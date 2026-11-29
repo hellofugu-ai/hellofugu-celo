@@ -1,5 +1,5 @@
-// Payment tools reach the Mind's wallet through the backend (#42, option B): the backend holds the
-// OutLayer key, the engine only gets a run-scoped wallet token (docs/api-contract.md §2 "Payment tools").
+// Payment tools reach the Mind's wallet through the backend (#42, option B): the backend holds the owner-granted
+// Altana session key, the engine only gets a run-scoped wallet token (docs/api-contract.md §2 "Payment tools").
 import { z } from 'zod'
 
 // The token lives in RequestContext as a Map, like secrets: run snapshots store the requestContext,
@@ -21,7 +21,7 @@ export const walletTokenSchema =z.string().regex(/^wt_[A-Za-z0-9._~-]+$/, 'not a
 type Ctx = { requestContext?: { get: (key: string) => unknown } } | undefined
 
 export class NoWalletError extends Error {
-  constructor() { super('this Mind has no wallet yet: the owner can create one on the Mind\'s wallet screen') }
+  constructor() { super('this Mind has no wallet yet: the owner can connect one (an Altana wallet with a session) on the Mind\'s wallet screen') }
 }
 
 // Calls one of the backend's internal wallet routes with the engine key and the run's wallet token.
@@ -45,5 +45,5 @@ export async function walletCall<T>(context: Ctx, method: 'GET' | 'POST' | 'PUT'
   return json as T
 }
 
-// Refusals OutLayer gives before signing: there is no transaction, so never show a tx link for them.
-export const HARD_STOPS = new Set(['policy_denied', 'wallet_frozen'])
+// Refusals the wallet session gives (over the owner's spend cap, a call the owner did not allow): nothing left the wallet.
+export const HARD_STOPS = new Set(['limit_exceeded', 'not_allowed'])

@@ -1,7 +1,6 @@
 // Mind Graph node ids (docs/api-contract.md §4). Pure functions, no config or network.
-// buy_data (#150) and buy_from_mind (#181) pay from the wallet, get_quotes (#176) and make_offer read its policy and its shop and sell_offer (#181)
-// sells into it, so they are drawn on the wallet node.
-const WALLET_TOOLS = new Set(['send_payment', 'get_balance', 'list_payments', 'buy_data', 'get_quotes', 'make_offer', 'sell_offer', 'buy_from_mind'])
+// Every tool that pays from, reads or moves money in the Mind's Altana wallet is drawn on the wallet node.
+const WALLET_TOOLS = new Set(['send_payment', 'get_balance', 'list_payments', 'check_transfer', 'market_hire', 'pay_x402', 'fx_quote', 'fx_swap', 'bridge_quote', 'bridge_send', 'topup_credits'])
 // mail_* is the Mind's own AgentMail address (#96): one `app:mail` node. The business apps (#194) follow the same rule.
 const APP_TOOL = /^(gmail|googlecalendar|mail|googlesheets|googledrive|googledocs|slack|notion|outlook|zoom)_/
 
