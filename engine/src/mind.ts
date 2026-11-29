@@ -108,7 +108,7 @@ export function autoApproveLine(mind: Mind): string {
   if (!rules || (!rules.tools.length && !rules.payment)) return ''
   const parts = [
     rules.tools.length ? `these tools run without asking: ${rules.tools.join(', ')}` : '',
-    rules.payment ? `send_payment runs without asking for up to ${rules.payment.maxNear} NEAR to an account on the wallet's list (${rules.payment.recipients.length ? rules.payment.recipients.join(', ') : 'the list is empty, so every payment still asks'})` : '',
+    rules.payment ? `send_payment runs without asking for up to ${rules.payment.maxAmount} in a dollar stablecoin to an address on the owner's list (${rules.payment.recipients.length ? rules.payment.recipients.join(', ') : 'the list is empty, so every payment still asks'})` : '',
   ].filter(Boolean)
   return `Your owner set rules for what you may do without asking: ${parts.join('; ')}. Anything else still waits for the owner's approval. When a call runs under one of these rules, do not ask the owner to approve it and do not say they approved it: say it went through under their rule. Never use a rule as a reason to do more than the owner asked.`
 }
