@@ -39,14 +39,14 @@ Tokens live as variables in `hellofugu.pen`, with a `mode` theme (`light`, `dark
 ## Components and states (v0.2)
 
 - `HelloFugu · Atomic Components` holds every reusable component, named `Group/Variant` (`Button/Primary`, `Badge/Warning`, `Meter/Frozen`, `Nav/Active`, ...), in three sections: atoms, molecules, organisms. Screens should use instances of these, not hand-built copies.
-- `HelloFugu · States & Interactions` shows each component in every state (default, hover, pressed, focus, disabled, loading, error and the money lifecycle: waiting, signing in Meteor, approved, declined, expired), the motion rules, and a dark-mode check.
+- `HelloFugu · States & Interactions` shows each component in every state (default, hover, pressed, focus, disabled, loading, error and the money lifecycle: waiting, approved, declined, expired), the motion rules, and a dark-mode check.
 - Motion: see "Motion (v0.3)" below.
 - The sidebar has no testnet notice (team call, 6 Nov); testnet is stated on sign-in and in try-out.
 - Recent chats (#54) show in the desktop and tablet sidebar too, under the menu, with a New chat button; the open chat is highlighted only on chat screens. The folded rail has no chat list.
 - Theme lives in the account menu (N1.8), opened from the account row at the bottom of the sidebar, the rail avatar, or the phone drawer's gear: Appearance System (default, follows the device), Light or Dark, then Sign out. It applies to the whole app, not per Mind.
 - Sidebar opens and folds: desktop starts open (256) with a fold button that turns it into the icon rail (72) and widens the content, and remembers the choice; tablet starts as the rail, whose top button opens the full sidebar over the content with the page dimmed (N1.5, N1.6).
 - Navigation by size: sidebar (256) on desktop 1440, icon rail (72) on tablet 834, and on phone 390 a top bar (menu, Mind switcher, Approvals with a count) plus a left drawer with every place and Recent chats (picked over a bottom bar on 6 Nov; Recent chats needs #54). Approvals always show their count: sidebar, rail and phone top bar. Screens are designed at those three widths and checked at 320.
-- Money rules (decided in #55, 6 Nov): every payment asks the owner in the app (no wallet signature to approve; OutLayer signs after its checks). The per-payment limit (at most 10 NEAR) and the address list (1 to 20) are hard stops: blocked even if approved, no transaction link. There is no daily limit; the wallet shows "Spent today" (`Spent today/Normal`, `Spent today/Frozen`) as a count, not a limit. Each Mind has one wallet, no per-skill wallets; adding or removing a skill needs no signature. Deleting a Mind is always allowed and warns that its balance stays in its wallet. Approvals don't expire. The coin-tile `Meter/*` components are retired; don't use them in screens.
+- Money rules (Celo, 29 Nov 2026): every payment asks the owner in the app, unless the owner set a payment rule (a max amount to addresses they listed). Each Mind acts from its owner's Altana wallet through a session with per-stablecoin daily caps, a contract allowlist and an expiry, enforced on chain: a payment over a cap is blocked even if approved, and nothing leaves the wallet. Revoking the session (one passkey transaction on Wallet) replaces Freeze. The wallet stays the owner's, so deleting a Mind never strands funds. Replies are paid from prepaid credits (pay as you go).
 - Page titles are the `Page Title/Large` (32/15, desktop and tablet) and `Page Title/Small` (26/14, phone) components; the actions beside them (buttons, search, balance) stay free per screen. All 178 page headers in sections 3 to 8 use them. The Gmail logo is `Logo/Gmail`. Loading uses `Skeleton/Skill Card` and `Skeleton/Job`.
 - Not components on purpose: phone sheets (only the shell and the `Grabber` are shared; each sheet's content is its own, and pen.dev components have no slot for free content) and the one-off Wallet loading layout (W1.5).
 - No shield, zap, sparkles or rocket icons; the verification badge uses `badge-check`.
@@ -111,12 +111,12 @@ Frame `Mind Characters v0.3` in `hellofugu.pen` (earlier tries were removed). On
 
 ## Copywriting (UX first, draft; Ancung may extend)
 
-- Write for the user, not the engineer. No technical words in the UI: say "Blocked" not `policy_denied`, "your limits are saved where your Mind can't change them" not "TEE-enforced policy", "sign with your wallet" not "NEP-413".
+- Write for the user, not the engineer. No technical words in the UI: say "Blocked" not `limit_exceeded`, "your limits are enforced by your wallet, out of your Mind's reach" not "session key permissions", "sign in with your wallet" not "SIWE".
 - **No em dashes (—).** Use a period, a comma, or a colon instead.
 - Be transparent: when something is blocked, waiting, or costs money, say what happened, why, and what the user can do next.
 - Short sentences, plain verbs, sentence case for buttons ("Connect wallet", "Allow").
-- Amounts always show the token (`2 NEAR`). Wallet addresses use the mono font.
-- Testnet is stated plainly: "Running on NEAR testnet. No real money."
+- Amounts always show the token (`2.50 USDT`). Wallet addresses use the mono font.
+- Testnet is stated plainly: "Running on Celo Sepolia. No real money."
 - Never mention the hackathon or call the product a "demo" in the UI. The shared try-out wallet's addresses are "test addresses".
 
 ## Screens (v0.2)
@@ -125,7 +125,7 @@ Screens live in sections `3 · Start` to `8 · Attack Playground`, one board per
 
 - Content follows what the backend and engine really do (`docs/api-contract.md`): the five real skills, Gmail as the only app, keys with allowed sites, Autopilot that can't move money or use keys, Attack Playground stops from the per payment limit, the address list and freeze (#16), plus a fake bill that Penny flags instead of paying (X1.7), after the approval layer (X1.3 to X1.6), no transaction link for a stop.
 - Try-out (T1, #43): "Try without a wallet" sits under the wallets on sign-in and skips Set limits. A lime banner shows messages left (20) and the shared test wallet's limit (0.05 NEAR per payment, approved addresses). Owner actions (freeze, limits, keys, Autopilot, own wallet) open "Connect a wallet to do this"; after 20 messages the chat ends with Connect Meteor.
-- Mind wallets are NEAR implicit accounts (64 hex characters, shown shortened like `7a1c90e2…a84f3b`), not named sub-accounts.
+- Mind wallets are the owner's Altana smart wallets (0x addresses, shown shortened like `0x1234…abcd`).
 - Builder is a full-screen mode, like a design tool: no sidebar or rail, only a top bar with a back arrow (no label, since people may arrive from a link; it always goes to Autopilot), approvals with their count, Test run and Save. It opens only from Autopilot (Edit steps, New job); there is no Builder menu item (decided 6 Nov). Adding a block: drag from the block list on desktop, and on every size a + marks each spot the engine accepts (between steps, before the If, an empty Yes or No ending; never before Start or after an ending). On phones there is no dragging: tap a +, pick from a sheet that only lists blocks that fit there, and the new block's settings open (WCAG 2.2, 2.5.7). A tapped block opens its settings in a sheet. Phones have no schedule switch in Builder; turning a job on or off lives in Autopilot. The If block's endings are labeled Yes and No.
 - Empty, no results and couldn't-load states fill the whole content area (full width and height, content centered) instead of a small box at the top. Phone frames for those states are one screen (844), not full page.
 - Autopilot on tablet and phone is list first: tapping a job opens its own detail page (P1.6); desktop keeps list and detail side by side.
@@ -134,5 +134,8 @@ Screens live in sections `3 · Start` to `8 · Attack Playground`, one board per
 - Colors in screens come from tokens. The only fixed colors are the Gmail logo red and the white caption card on the sign-in photo (it sits on a photo, so it stays light). Dialog and sheet backdrops use `scrim` / `scrim-soft` (v0.2), which are darker in dark mode.
 - L1.5 "What is a Mind?": opened from the link on sign-in; three points (talks with you, has its own wallet, can't go past your limits) and Got it. Dialog on desktop and tablet, bottom sheet on phone.
 - Penny's voice (decided in #55): replies have character (warm, a little dry), but money facts stay plain: amount, recipient, that the owner approved, the tx link or the rule that stopped it. Real replies come from the model, shaped by `soul.identity` in `engine/templates/*.json` (Axel updates it). The L2 card lines will come from a `quote` field in `GET /v1/templates` (Axel adds it; until then the FE hardcodes them per template). Static UI text is ours.
-- Attack Playground has two layers (#55). Layer 1: the injected request stops at the approval card, flagged Suspicious with Decline as the main button (X1.3); declining ends it (X1.4). Layer 2: if the owner presses Approve anyway, OutLayer refuses before signing: policy_denied, no tx, no tx link (X1.5, X1.6). The playground never approves on the owner's behalf. A fake bill Penny flags itself never reaches an approval card (X1.7).
+- Attack Playground has two layers (#55). Layer 1: the injected request stops at the approval card, flagged Suspicious with Decline as the main button (X1.3); declining ends it (X1.4). Layer 2: if the owner presses Approve anyway, the wallet session's on-chain cap refuses it: nothing leaves the wallet, no tx link (X1.5, X1.6). The playground never approves on the owner's behalf. A fake bill Penny flags itself never reaches an approval card (X1.7).
 - The example Mind in every screen is "Penny" (Payments Mind); it is sample content, not a product name.
+
+
+Note (29 Nov 2026): the screens in `hellofugu.pen` were drawn for the earlier wallet flow (limits dialogs, freeze, Meteor); the shipped app follows `apps/fe/CLAUDE.md` where they differ. The logo wordmark now reads HelloFugu (`logo/README.md`).
