@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ago, duration, incidentDays, incidents, levelOf, pct } from "../lib/status";
+import { GROUPS, ago, duration, incidentDays, incidents, levelOf, pct } from "../lib/status";
 import { fixture } from "../lib/fixture";
 
 test("incidents lists down before slow, and leaves operational services out", () => {
   const ids = incidents(fixture()).map((s) => [s.id, s.status]);
-  assert.deepEqual(ids, [["nearai-embeddings", "down"], ["near-intents-quote", "down"], ["agent-market", "degraded"]]);
+  assert.deepEqual(ids, [["nearai-embeddings", "down"], ["x402-facilitator", "down"], ["textile-fx", "degraded"]]);
 });
 
 test("ago and pct read like the page means", () => {
@@ -51,4 +51,11 @@ test("bar colours: green all fine, yellow some failed or slow, red all failed", 
   assert.equal(levelOf(b("degraded", 6, 6)), "partial");
   assert.equal(levelOf(b("down")), "major", "no counts: the bucket status decides");
   assert.equal(levelOf(b("none", 0, 0)), "none");
+});
+
+test("fixture uses the backend's services and every group has one", () => {
+  const ids = fixture().services.map((s) => s.id);
+  assert.deepEqual(ids, ["hellofugu-api", "hellofugu-engine", "nearai-chat", "nearai-embeddings", "celo-rpc", "altana-relay", "x402-facilitator", "textile-fx", "tee-explorer"]);
+  for (const g of GROUPS) assert.ok(fixture().services.some((s) => s.group === g), g);
+  for (const i of fixture().incidents ?? []) assert.ok(ids.includes(i.service), i.service);
 });

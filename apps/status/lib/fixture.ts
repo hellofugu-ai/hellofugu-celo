@@ -1,5 +1,6 @@
-// Sample data for working on the page before the backend's /v1/status is live (STATUS_FIXTURE=1 bun run dev).
-// It mirrors 13 Nov 2026: NEAR AI's embeddings hung and 1Click's quote API timed out, everything else answered.
+// Sample data for working on the page without a backend (STATUS_FIXTURE=1 bun run dev). Services, groups and impact
+// lines are the backend's (apps/be/src/status.ts SERVICES); the outages are made up: NEAR AI's embeddings down,
+// the x402 facilitator half down, Textile FX slow, everything else answering.
 import type { BucketState, Service, Status } from "./status"
 
 const BUCKETS = 48
@@ -26,20 +27,20 @@ export function fixture(): Status {
     updatedAt: at,
     overall: "down",
     incidents: [
-      { service: "near-intents-quote", name: "NEAR Intents: 1Click quotes", status: "down", start: iso(2 * 3_600_000), end: null, minutes: 120, detail: "1Click answered 500 after 25 s" },
+      { service: "x402-facilitator", name: "x402 facilitator (Celo)", status: "down", start: iso(2 * 3_600_000), end: null, minutes: 120, detail: "Facilitator answered 503" },
       { service: "nearai-embeddings", name: "NEAR AI Cloud: embeddings", status: "down", start: iso(9 * 3_600_000), end: null, minutes: 540, detail: "No answer in 8 s" },
-      { service: "agent-market", name: "NEAR AI Agent Market", status: "degraded", start: iso(30 * 3_600_000), end: iso(29.5 * 3_600_000), minutes: 30, detail: "Answered in 3.4 s" },
+      { service: "textile-fx", name: "Textile FX quotes", status: "degraded", start: iso(30 * 3_600_000), end: iso(29.5 * 3_600_000), minutes: 30, detail: "Answered in 11.2 s" },
     ],
     services: [
-      ok("hellofugu-api", "HelloFugu API", "HelloFugu", 42, "The web app can't sign in, chat or pay."),
-      ok("hellofugu-engine", "Mind engine", "HelloFugu", 18, "Minds can't answer; nothing is paid."),
-      ok("nearai-chat", "NEAR AI Cloud: chat models", "NEAR AI", 1450, "Minds can't answer until it is back."),
-      { ...ok("nearai-embeddings", "NEAR AI Cloud: embeddings", "NEAR AI", 0, "Chats and Autopilot run without searching past chats until it answers."), status: "down", latencyMs: null, detail: "No answer in 8 s", uptime24h: 62.5, uptime7d: 94.6, history: history(now, 30, "down") },
-      { ...ok("near-intents-quote", "NEAR Intents: 1Click quotes", "NEAR", 0, "Cross-chain stablecoin quotes can't be fetched; nothing is ever sent either way."), status: "down", latencyMs: null, detail: "1Click answered 500 after 25 s", uptime24h: 91.67, uptime7d: 98.8, history: history(now, 44, "down") },
-      ok("outlayer", "OutLayer wallets (testnet)", "NEAR", 310, "Payments, limits and Freeze wait until it is back; nothing is sent."),
-      ok("near-rpc", "NEAR RPC (FastNear testnet)", "NEAR", 220, "Account lookups and payment checks fail; Minds say so and don't pay."),
-      { ...ok("agent-market", "NEAR AI Agent Market", "Partners", 2900, "Agent searches and quotes can't be fetched."), status: "degraded", detail: "Answered in 2.9 s", uptime24h: 100, uptime7d: 100 },
-      ok("tee-explorer", "Phala TEE Attestation Explorer", "Partners", 640, "The Verified badge still works; opening the report in TEE Explorer doesn't."),
+      ok("hellofugu-api", "HelloFugu API", "HelloFugu", 42, "The web app, sign-in and every Mind stop working."),
+      ok("hellofugu-engine", "HelloFugu engine", "HelloFugu", 18, "Minds cannot reply, run skills or run Autopilot jobs."),
+      ok("nearai-chat", "NEAR AI Cloud: chat (private TEE)", "AI", 1450, "Minds cannot reply; nothing is paid or charged without a reply."),
+      { ...ok("nearai-embeddings", "NEAR AI Cloud: embeddings", "AI", 0, "Chats and Autopilot run without searching past chats until it answers."), status: "down", latencyMs: null, detail: "No answer in 8 s", uptime24h: 62.5, uptime7d: 94.6, history: history(now, 30, "down") },
+      ok("celo-rpc", "Celo RPC", "Celo", 180, "Sign-in, credit balances, top-ups and charges wait until it answers; nothing is charged twice."),
+      ok("altana-relay", "Altana wallet relay", "Celo", 260, "Minds cannot pay, swap or top up from their wallet; no payment goes out unchecked."),
+      { ...ok("x402-facilitator", "x402 facilitator (Celo)", "Celo", 0, "Pay-per-request purchases (x402) cannot settle; nothing is paid without a settlement."), status: "down", latencyMs: null, detail: "Facilitator answered 503", uptime24h: 91.67, uptime7d: 98.8, history: history(now, 44, "down") },
+      { ...ok("textile-fx", "Textile FX quotes", "Partners", 11200, "Local stablecoin conversions (cNGN, IDRX, wBRL…) cannot be quoted or swapped."), status: "degraded", detail: "Answered in 11.2 s", uptime24h: 100, uptime7d: 100 },
+      ok("tee-explorer", "TEE Attestation Explorer", "Partners", 640, "Check it in TEE Explorer cannot open a report; replies are still verified."),
     ],
   }
 }

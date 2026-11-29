@@ -1,6 +1,6 @@
 # CLAUDE.md — apps/status
 
-The public status page, **status.hellofugu.xyz**: whether HelloFugu and the services it runs on answer (NEAR AI Cloud chat and embeddings, NEAR Intents 1Click quotes, OutLayer, NEAR RPC, NEAR AI Agent Market, Phala TEE Explorer). Built 13 Nov 2026 after two outages from outside our code in one night (NEAR AI embeddings hung, 1Click quotes timed out). Owner: Axel. Root rules in `/CLAUDE.md` also apply.
+The public status page, **status.hellofugu.xyz**: whether HelloFugu and the services it runs on answer: `hellofugu-api`, `hellofugu-engine` (group HelloFugu), `nearai-chat`, `nearai-embeddings` (AI, NEAR AI Cloud private TEE), `celo-rpc`, `altana-relay`, `x402-facilitator` (Celo), `textile-fx`, `tee-explorer` (Partners, shown as "Other services"). The list and impact lines live in `apps/be/src/status.ts`; `lib/fixture.ts` copies them. Built 13 Nov 2026 after two outages from outside our code in one night; moved from NEAR to Celo services on 29 Nov 2026. Owner: Axel. Root rules in `/CLAUDE.md` also apply.
 
 **Update this file in the same PR whenever you change setup, commands, env vars, the data contract or where it is deployed.**
 
@@ -21,7 +21,7 @@ The public status page, **status.hellofugu.xyz**: whether HelloFugu and the serv
 ```sh
 bun install
 bun run dev                      # http://localhost:3200, reads STATUS_API_URL
-STATUS_FIXTURE=1 bun run dev     # sample data (the 13 Nov outages), no backend needed
+STATUS_FIXTURE=1 bun run dev     # sample data (made-up outages on the real service list), no backend needed
 bun run typecheck
 bun run test                     # node:test, lib/ only
 bun run build

@@ -26,7 +26,7 @@ export default async function Page() {
           Checked every 5 minutes from the HelloFugu backend. Each bar is 30 minutes, the last 24 hours (hover one for details); uptime counts slow answers as up. Times are UTC.
         </p>
         <p>
-          During the hackathon everything runs on NEAR testnet.{" "}
+          During the hackathon everything runs on Celo Sepolia (testnet).{" "}
           <a href="https://github.com/hellofugu-ai/hellofugu-celo">Source and README</a>
         </p>
       </footer>

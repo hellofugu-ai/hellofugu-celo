@@ -4,7 +4,7 @@ import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
-const DESCRIPTION = "Live status of HelloFugu and the services it runs on: NEAR AI Cloud, NEAR Intents, OutLayer, NEAR RPC and more.";
+const DESCRIPTION = "Live status of HelloFugu and the services it runs on: NEAR AI Cloud, Celo RPC, the Altana wallet relay, the x402 facilitator, Textile FX and more.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://status.hellofugu.xyz"),
