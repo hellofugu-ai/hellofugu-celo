@@ -15,9 +15,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@altananetwork/sdk": "1.2.0",
+    "@celo/attribution-tags": "0.7.0",
     "borsh": "2.0.0",
     "near-api-js": "7.4.0",
     "pg": "8.23.1",
+    "viem": "2.58.8",
     "zod": "4.6.7"
   },
   "devDependencies": {
