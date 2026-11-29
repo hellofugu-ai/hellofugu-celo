@@ -1,5 +1,5 @@
 # Backend CI (#8): typecheck, unit tests, and integration tests against Postgres + pgvector with the fake engine.
-# No secrets are needed: the tests generate their own keys and never call NEAR AI or the NEAR RPC.
+# No secrets are needed: the tests generate their own keys and never call NEAR AI or a chain.
 name: be
 
 on:

@@ -1,5 +1,5 @@
-# Contract CI: unit tests, the sandbox tests (build the WASM, deploy it to a local NEAR sandbox, upgrade from the
-# v0.1.0/v0.2.0 fixtures) and clippy. No secrets: nothing touches testnet. The toolchain comes from rust-toolchain.toml.
+# Contract CI (Foundry): build, the unit and fuzz tests, and a storage-layout-safe build for the upgrade plugin.
+# No secrets: nothing touches a live chain. Versions match sc/foundry.toml and sc/CLAUDE.md.
 name: sc
 
 on:
@@ -19,39 +19,17 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: sc
     steps:
       - uses: actions/checkout@v4
-      - run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: |
-            sc
-            sc/swarm
-      # The sandbox tests build the WASM through `cargo near` (cargo-near 0.22.0, see sc/CLAUDE.md). Pinned by checksum.
-      - name: Install cargo-near 0.22.0
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl -sSfL --retry 3 -o cargo-near.tar.gz \
-            https://github.com/near/cargo-near/releases/download/cargo-near-v0.22.0/cargo-near-x86_64-unknown-linux-gnu.tar.gz
-          echo "9429064e30a427e96523f539cb255f3688d2345e5000d7d4e4873a8247247d1a  cargo-near.tar.gz" | sha256sum -c -
-          tar xzf cargo-near.tar.gz
-          install -m755 cargo-near-x86_64-unknown-linux-gnu/cargo-near "$HOME/.cargo/bin/cargo-near"
-          cargo near --version
-      - run: cargo test --locked --lib
-      - run: cargo test --locked --test test_registry
-      - run: cargo test --locked --test test_migration
-      - run: cargo clippy --locked --all-targets
-      # The swarm auction (sc/swarm, AI Swarms track): its own crate with its own target. The 20-buyer simulation takes
-      # ~2 min on a laptop, so it runs here too: it is the swarm's main proof.
-      - run: cargo test --locked --lib
-        working-directory: sc/swarm
-      - run: cargo test --locked --test test_round
-        working-directory: sc/swarm
-      - run: cargo test --locked --test simulation
-        working-directory: sc/swarm
-      - run: cargo clippy --locked --all-targets
-        working-directory: sc/swarm
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.7.1
+      - run: forge --version
+      - run: forge build --sizes
+      - run: forge test -vv
