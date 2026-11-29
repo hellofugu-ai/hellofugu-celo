@@ -14,19 +14,19 @@ const soulSchema = z.object({
 const skillsSchema = z.array(z.string().min(1).max(64)).max(16)
 
 // Auto-approve rules (#167). The tool ids are the engine's SWITCHABLE_TOOLS (engine/src/autoApprove.ts); the engine
-// checks them again. Payments go only through `payment`: up to `maxNear` (at most the 10 NEAR a per-payment limit can
-// be) and only to the wallet policy's listed accounts, which are added for each run (`runMindConfig` in server.ts).
+// checks them again. Payments go only through `payment`: up to `maxAmount` of a dollar stablecoin (at most 100) and only
+// to the 0x addresses the owner lists in the rule. The wallet session's on-chain spend cap still applies.
 export const AUTO_APPROVE_TOOLS = [
   'googlecalendar_create_event', 'googlecalendar_create_meeting', 'googlecalendar_move_event', 'gmail_organize', 'mail_send', 'mail_send_to_owner',
   'googlesheets_append_row', 'googlesheets_update_cells', 'googledocs_create_document', 'googledocs_append_text', 'notion_create_page', 'notion_add_row', 'slack_send_message',
   'zoom_create_meeting',
   'notion_update_row',
-  'sell_offer',
 ] as const
 export const autoApproveSchema = z.object({
   tools: z.array(z.enum(AUTO_APPROVE_TOOLS)).max(AUTO_APPROVE_TOOLS.length).default([]).transform((t) => [...new Set(t)]),
   payment: z.object({
-    maxNear: z.string().regex(/^\d{1,2}(\.\d{1,24})?$/, 'a decimal string, e.g. "0.1"').refine((a) => /[1-9]/.test(a) && Number(a) <= 10, 'more than 0 and at most 10'),
+    maxAmount: z.string().regex(/^\d{1,3}(\.\d{1,6})?$/, 'a decimal string, e.g. "5"').refine((a) => /[1-9]/.test(a) && Number(a) <= 100, 'more than 0 and at most 100'),
+    recipients: z.array(z.string().regex(/^0x[0-9a-fA-F]{40}$/, 'a 0x address')).max(20).default([]).transform((r) => [...new Set(r.map((a) => a.toLowerCase()))]),
   }).nullable().default(null),
 })
 export type AutoApprove = z.infer<typeof autoApproveSchema>
@@ -85,8 +85,7 @@ export const mindConfig = (m: Mind): MindConfig => ({
   templateId: m.templateId, name: m.name, soul: m.soul, ...(m.model ? { model: m.model } : {}), skills: m.skills.map((skillId) => ({ skillId })),
   // Sent only after a change, so a Mind that was never renamed keeps its memory (#116).
   ...(m.personaVersion > 0 ? { personaVersion: m.personaVersion } : {}),
-  // Without the payment rule's recipients: those are read from the wallet policy per run (`runMindConfig`).
-  ...(m.autoApprove.tools.length || m.autoApprove.payment ? { autoApprove: { tools: m.autoApprove.tools, ...(m.autoApprove.payment ? { payment: { maxNear: m.autoApprove.payment.maxNear, recipients: [] } } : {}) } } : {}),
+  ...(m.autoApprove.tools.length || m.autoApprove.payment ? { autoApprove: { tools: m.autoApprove.tools, ...(m.autoApprove.payment ? { payment: { maxAmount: m.autoApprove.payment.maxAmount, recipients: m.autoApprove.payment.recipients } } : {}) } } : {}),
   // Sent only when a switch is off, so a Mind with both on sends what it sent before #209.
   ...(!m.memory.enabled || !m.memory.recall ? { memory: m.memory } : {}),
 })
