@@ -140,6 +140,8 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
     queryFn: () => quoteGrant(info!, wallet!, input!),
     enabled: Boolean(info && wallet && input && step !== "start"),
     retry: false,
+    // Keep showing the last price while the next one loads (the key changes with every balance change).
+    placeholderData: (prev) => prev,
   })
   const needs = useMemo(() => grantNeeds(quote.data, info?.chainId ?? 0), [quote.data, info?.chainId])
   const needed = needs.get(ZERO) ?? BigInt(0)
@@ -156,7 +158,14 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
   const complete = quote.data ? quoteComplete(quote.data) : false
   const feeReady = quote.data ? complete && feeNeeds.every((f) => f.ok) && (feeNeeds.length > 0 || feeHeuristic) : feeHeuristic
   // The quote says the wallet can't pay this grant yet: no passkey prompt that is sure to fail (29 Nov).
-  const short = Boolean(quote.data) && (!enough || !feeReady)
+  // Only the latest quote, finished, decides (30 Nov 2026: while a new quote loaded after a balance change there was no
+  // data, the dialog read "nothing needed" and offered Continue with 0.2 of the 0.38 CELO the grant took).
+  const priced = Boolean(quote.data) && !quote.isFetching && !quote.isPlaceholderData
+  // Without a stablecoin the relay can't price the grant at all (it named only the root registration, 0.189 CELO, with
+  // no total in its reason), so the stablecoin is asked for first.
+  const hasFeeToken = feeHeuristic
+  const ready = priced && enough && feeReady
+  const short = priced && !ready
   // What is still missing for the grant, plus 5% and 0.005 for the fee moving, rounded up to 4 decimals: the amount
   // "Send from your wallet" starts with.
   const shortfall = useMemo(() => {
@@ -243,11 +252,11 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
           </>
         ) : step === "fund" ? (
           // No waiting button while the fee coin is short: "Send from your wallet" above is the action then (Axel, 29 Nov).
-          (enough || needed === BigInt(0)) && feeReady ? <Button onClick={() => setStep("limits")}>Continue</Button> : null
+          ready ? <Button onClick={() => setStep("limits")}>Continue</Button> : null
         ) : step === "limits" ? (
           <>
             <Button variant="outline" onClick={() => setStep("fund")}>Back</Button>
-            <Button disabled={!input || input.spend.length === 0 || short || (quote.isFetching && !quote.data)} onClick={() => void grant()}>{short ? "Add funds first" : "Grant with passkey"}</Button>
+            <Button disabled={!input || input.spend.length === 0 || !ready} onClick={() => void grant()}>{short ? "Add funds first" : !priced ? "Checking the price…" : "Grant with passkey"}</Button>
           </>
         ) : step === "done" ? (
           <Button onClick={() => close(false)}><CheckIcon /> Done</Button>
@@ -273,14 +282,14 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
           </div>
           <ul className="flex flex-col gap-1.5">
             <li className="flex items-start gap-2">
-              {enough || needed === BigInt(0) ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-success" /> : <span className="mt-1.5 size-2 shrink-0 rounded-full bg-warning" />}
+              {priced && enough && needed > BigInt(0) ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-success" /> : <span className="mt-1.5 size-2 shrink-0 rounded-full bg-warning" />}
               <span>
                 {native} for the registration: <strong>{balance.data ? fromUnits(balance.data.value, 18).slice(0, 8) : "…"}</strong>
                 {needed > BigInt(0) ? <> of <strong>{fromUnits(needed, 18).slice(0, 8)}</strong> needed</> : null}
               </span>
             </li>
             <li className="flex items-start gap-2">
-              {feeReady ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-success" /> : <span className="mt-1.5 size-2 shrink-0 rounded-full bg-warning" />}
+              {priced && feeReady ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-success" /> : <span className="mt-1.5 size-2 shrink-0 rounded-full bg-warning" />}
               <span>
                 {feeNeeds.length
                   ? <>{feeNeeds.map((f) => `${fromUnits(f.amount, f.decimals)} ${f.symbol}`).join(" and ")} for Altana&apos;s relay fee. Held: </>
@@ -289,13 +298,20 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
               </span>
             </li>
           </ul>
-          {quote.isFetching && !quote.data ? <p className="text-muted-foreground">Working out the exact price…</p> : null}
           {quote.isError ? <p className="text-muted-foreground">Price check: {why(quote.error)}</p> : null}
-          {quote.data && !complete && (enough || needed === BigInt(0)) && feeNeeds.every((f) => f.ok) ? <p className="text-muted-foreground">Checking the full price again…</p> : null}
-          {!(enough || needed === BigInt(0)) ? (
+          {!hasFeeToken ? (
+            <>
+              <p className="text-muted-foreground">First a stablecoin: Altana takes its relay fee in one, and can only price the whole grant once the wallet holds some.</p>
+              <FundFromWallet key="fee-first" to={wallet.address as Address} defaultSymbol={feeSymbol} defaultAmount="1.2" />
+            </>
+          ) : !priced ? (
+            <p className="text-muted-foreground">Working out the exact price…</p>
+          ) : !enough ? (
             <FundFromWallet key={`native-${shortfall}`} to={wallet.address as Address} defaultSymbol={native} defaultAmount={shortfall} />
-          ) : !feeReady ? (
-            <FundFromWallet key={`fee-${feeShort?.amount ?? ""}`} to={wallet.address as Address} defaultSymbol={feeShort?.symbol ?? feeSymbol} defaultAmount={feeAmount} />
+          ) : feeShort ? (
+            <FundFromWallet key={`fee-${feeShort.amount}`} to={wallet.address as Address} defaultSymbol={feeShort.symbol} defaultAmount={feeAmount} />
+          ) : !ready ? (
+            <p className="text-muted-foreground">Checking the full price again…</p>
           ) : (
             <p className="text-success">Ready. Continue to set what {mindName} may do.</p>
           )}
@@ -346,7 +362,7 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
             </div>
             <Switch checked={register} onCheckedChange={setRegister} aria-label="Record in KeyStore" />
           </div>
-          {quote.data && (!enough || !feeReady) ? (
+          {short ? (
             <p className="rounded-md bg-warning-soft p-3 text-foreground">
               With these settings the grant needs {fromUnits(needed, 18).slice(0, 8)} {native}
               {feeNeeds.length ? <> and {feeNeeds.map((f) => `${fromUnits(f.amount, f.decimals)} ${f.symbol}`).join(" and ")}</> : null}; the wallet holds{" "}
