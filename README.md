@@ -15,6 +15,7 @@ An agent that works for someone has to pay for things: data, compute, a supplier
 | The owner keeps custody | The Mind acts from the owner's Altana wallet (EIP-7702; the owner's passkey is the admin). The backend only holds a **session key** with per-token daily spend caps, a contract allowlist and an expiry, enforced on chain and revocable in one transaction (`apps/fe/src/modules/wallet/altana.ts`, `apps/be/src/wallets.ts`). |
 | Nothing moves without the owner | Every money tool (`send_payment`, `market_hire`, `pay_x402`, `fx_swap`, `bridge_send`, `topup_credits`) waits for the owner's approval in the app or Telegram, unless the owner set a payment rule (max amount to listed addresses) (`engine/src/celo.ts`, `engine/src/autoApprove.ts`). |
 | Pay as you go | Owners top up USD₮/USDC in the upgradeable `Credits` contract; each reply is priced at NEAR AI's per-model token price plus a markup and settled on chain in batches (one charge per account for many replies), with a per-account daily cap and a per-charge cap; unused credits are withdrawable (`sc/src/Credits.sol`, `apps/be/src/credits.ts`). |
+| Try before paying | Sign in with any EVM wallet (Sign-In with Ethereum, no guest mode); the first 5 prompts are free (`FREE_PROMPTS`), then a refused prompt says *"You have insufficient credits"* with **Top up here**: network (Celo; Base, Arbitrum, Optimism, Polygon, BNB Chain marked Coming soon), USDC or USD₮, amount (`apps/be/src/credits.ts`, `apps/fe/src/modules/credits/`). |
 | Local money | Textile FX quotes and swaps between USD₮ and cNGN, IDRX, wARS, wBRL, wMXN, wCOP from the Mind's wallet (`apps/be/src/agentTools.ts`). |
 | Hire other agents | The buy marketplace on Celo: 171 services, each tied to an ERC-8004 agent, paid per request over x402 from the Mind's wallet (`market_search`, `market_hire`). |
 | Identity | Each Mind gets an ERC-8004 agent id (held by its wallet) and a Self Agent ID linked to its owner's passport proof (`apps/be/src/identity.ts`). |
@@ -60,9 +61,15 @@ Headless checks against a running stack: `apps/be/scripts/e2e-credits.ts` (sign 
 | Folder | Command | Last run (29 Nov 2026) |
 |---|---|---|
 | `sc` | `forge test` | 50 pass |
-| `apps/be` | `bun run test`, `bun run load`, `bun run load:payments` | 156 pass, 0 fail, 1 skipped; load 0 errors |
+| `apps/be` | `bun run test`, `bun run load`, `bun run load:payments` | 164 pass, 0 fail, 1 skipped (opt-in live AgentMail test); load: 1,259 runs, 0 errors; payments load: 0 errors |
 | `engine` | `bun run test:unit` | 190 pass |
 | `apps/fe` | `bun run typecheck && bun run lint && bun run test && bun run build` | 251 pass, build ok |
+| `apps/status`, `apps/trust` | `bun run typecheck && bun run test` | 6 pass, 11 pass |
+| `apps/docs` | `bunx mint@4.2.1184 broken-links --check-anchors` | no broken links |
+
+## How it was built
+
+In small commits, one logical step each (conventional prefixes with a scope, each body says why and which tests ran): 353 commits on `main` as of 29 Nov 2026. Every folder has a `CLAUDE.md` describing how it works, kept current with the code.
 
 ## Layout
 
