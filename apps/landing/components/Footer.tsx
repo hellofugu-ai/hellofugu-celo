@@ -10,8 +10,7 @@ const REPO = "https://github.com/hellofugu-ai/hellofugu-celo";
 const COLUMNS: [string, [string, string][]][] = [
   ["Product", [["Open app", APP_URL], ["Minds", "#minds"], ["How it works", "#how-it-works"], ["Safety", "#safety"], ["Mind Graph", "#skills"], ["Pricing", "#pricing"]]],
   // Docs, Status and Trust open in a new tab (#307, Axel); so does HelloFugu's X account (#316, Axel)
-  // and the demo post on X, like the hero's "Watch the demo" (#334).
-  ["Project", [["GitHub", REPO], ["README", `${REPO}#readme`], ["Docs", "https://docs.hellofugu.xyz"], ["Status", "https://status.hellofugu.xyz"], ["Trust", "https://trust.hellofugu.xyz"], ["X", "https://x.com/hellofuguai"], ["Demo video", "https://x.com/hellofuguai/status/2121301045540450520"]]],
+  ["Project", [["GitHub", REPO], ["README", `${REPO}#readme`], ["Docs", "https://docs.hellofugu.xyz"], ["Status", "https://status.hellofugu.xyz"], ["Trust", "https://trust.hellofugu.xyz"], ["X", "https://x.com/hellofuguai"]]],
   ["Built on", [["Celo", "https://celo.org"], ["Altana", "https://www.altana.network"], ["Self", "https://self.xyz"], ["NEAR AI Cloud", "https://cloud.near.ai"], ["Mastra", "https://mastra.ai"]]],
 ];
 

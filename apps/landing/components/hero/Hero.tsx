@@ -207,17 +207,10 @@ function HeroCopy() {
                   </svg>
                 </span>
               </a>
-              {/* The demo post on X, in a new tab (#334): the "Two minutes with a Mind" card has no video yet. */}
-              <a
-                href="https://x.com/hellofuguai/status/2121301045540450520"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hero-btn hero-btn-ghost hero-btn-lg justify-center"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M7 4.5v15l13-7.5z" />
-                </svg>
-                Watch the demo
+              {/* The demo film and its X post show the product before the Celo port, so this goes to the pricing
+                  section instead (29 Nov). */}
+              <a href="#pricing" className="hero-btn hero-btn-ghost hero-btn-lg justify-center">
+                See pricing
               </a>
             </div>
             {/* What HelloFugu is built on (#290, Axel and Ancung: the stack, not the apps; the apps are

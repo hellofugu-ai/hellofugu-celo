@@ -7,7 +7,7 @@ const ASSETS = "public, max-age=86400, stale-while-revalidate=604800";
 
 const nextConfig: NextConfig = {
   async headers() {
-    return ["/hero/:path*", "/scenes/:path*", "/minds/:path*", "/brands/:path*", "/draco/:path*"].map((source) => ({
+    return ["/hero/:path*", "/scenes/:path*", "/minds/:path*", "/brands/:path*", "/partners/:path*", "/draco/:path*"].map((source) => ({
       source,
       headers: [{ key: "Cache-Control", value: ASSETS }],
     }));

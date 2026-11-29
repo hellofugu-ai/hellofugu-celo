@@ -43,7 +43,9 @@ export function useInView<T extends Element>(threshold = 0.3) {
 export function Demo() {
   const [headRef, seen] = useInView<HTMLDivElement>(0.4);
   const video = useRef<HTMLVideoElement>(null);
-  const [missing, setMissing] = useState(false);
+  // The committed film (public/demo/) showed the product before the Celo port and was removed on 29 Nov, so
+  // without NEXT_PUBLIC_DEMO_VIDEO_URL there is nothing to play and the still with "coming soon" shows.
+  const [missing, setMissing] = useState(!DEMO_URL);
   const words = TITLE.split(" ");
 
   // Back to the muted loop when full screen ends.
