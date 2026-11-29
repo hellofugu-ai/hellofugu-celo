@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { ArrowRightIcon, CircleXIcon, GlobeIcon, KeyRoundIcon, UserRoundIcon, WalletMinimalIcon } from "lucide-react"
+import { ArrowRightIcon, CircleXIcon, CoinsIcon, GlobeIcon, KeyRoundIcon, WalletMinimalIcon } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { cn } from "cn"
 import { ErrorRetry } from "@/components/elements/ErrorRetry"
@@ -13,24 +13,21 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { mindHref } from "@/components/layout/nav"
 import { shortAddress } from "@/lib/format"
 import { useChainInfo } from "@/providers/WalletProvider"
-import { demoError, walletError } from "@/modules/auth/data/errors"
-import { lastAccount, useDemoSignIn, useSession, useSignIn } from "@/modules/auth/hooks/useSession"
+import { walletError } from "@/modules/auth/data/errors"
+import { lastAccount, useSession, useSignIn } from "@/modules/auth/hooks/useSession"
 import { useMinds } from "@/modules/minds/hooks/useMinds"
 
 /**
- * Sign in (design "3 · Start", L1 and T1.1). "Connect wallet" is the main choice: it opens the
- * browser wallet (MetaMask, Rabby, MiniPay) and signs a Sign-In with Ethereum message; "Continue as
- * guest" sits under it after a divider. Once signed in, it opens the newest Mind, or Choose a Mind when there is none.
- * A try-out with no Mind yet stays here (Ancung, 9 Nov): Back from Choose a Mind returns to this
- * page, nothing is lost, and "Try without a wallet" continues the same try-out instead of
- * making a new one (the backend allows 10 new try-outs per network per hour).
+ * Sign in (design "3 · Start", L1). Wallet only: "Connect wallet" opens the browser wallet (MetaMask, Rabby,
+ * MiniPay) and signs a Sign-In with Ethereum message; there is no guest option (Axel, 29 Nov 2026). Every wallet
+ * user gets 5 free prompts, then pays as they go from credits. Once signed in, it opens the newest Mind, or Choose a
+ * Mind when there is none.
  */
 export function SignInScreen() {
   const router = useRouter()
   const session = useSession()
   const minds = useMinds()
   const signIn = useSignIn()
-  const demo = useDemoSignIn()
   const [returning, setReturning] = useState<string | null>(null)
   const [aboutOpen, setAboutOpen] = useState(false)
   const info = useChainInfo()
@@ -43,7 +40,7 @@ export function SignInScreen() {
   }, [])
 
   const user = session.data
-  // A try-out that hasn't made a Mind has nothing to lose here, so it may stay on this page.
+  // Guests are gone (every user signs in with a wallet); an old guest session with no Mind may stay here.
   const emptyTryOut = Boolean(user?.demo && minds.data?.length === 0)
   useEffect(() => {
     if (!user || !minds.data || emptyTryOut) return
@@ -51,18 +48,10 @@ export function SignInScreen() {
     router.replace(newest ? mindHref(newest.mindId) : "/minds/new")
   }, [user, minds.data, emptyTryOut, router])
 
-  // push, not replace: Back from Choose a Mind comes back here.
-  function tryOut() {
-    signIn.reset()
-    if (user?.demo) router.push("/minds/new")
-    else demo.mutate(undefined, { onSuccess: () => router.push("/minds/new") })
-  }
-
-  const busy = signIn.isPending || demo.isPending
-  const error = signIn.error ? walletError(signIn.error) : demo.error ? demoError(demo.error) : null
+  const busy = signIn.isPending
+  const error = signIn.error ? walletError(signIn.error) : null
 
   function withWallet() {
-    demo.reset()
     signIn.mutate()
   }
 
@@ -131,25 +120,16 @@ export function SignInScreen() {
               noteMono={Boolean(returning) && !signIn.isPending}
             />
 
-            <div className="flex items-center gap-3 py-1 text-xs text-tertiary-foreground" aria-hidden>
-              <span className="h-px flex-1 bg-border" />
-              or
-              <span className="h-px flex-1 bg-border" />
-            </div>
-
-            <Option
-              onClick={tryOut}
-              disabled={busy}
-              icon={demo.isPending ? <Spinner /> : <UserRoundIcon />}
-              title="Continue as guest"
-              note={emptyTryOut ? "Pick up where you left off." : "No sign-up. 20 messages, no wallet needed."}
-            />
           </div>
 
           <ul className="flex flex-col gap-2 text-[13px] text-muted-foreground">
             <li className="flex items-center gap-2">
               <KeyRoundIcon className="size-3.5 shrink-0" />
               We never see your keys. Signing in is free and sends nothing.
+            </li>
+            <li className="flex items-center gap-2">
+              <CoinsIcon className="size-3.5 shrink-0" />
+              Your first 5 prompts are free. After that, pay as you go from your credits.
             </li>
             <li className="flex items-center gap-2">
               <GlobeIcon className="size-3.5 shrink-0" />

@@ -21,14 +21,8 @@ import { formatAmount, shortAddress, shortWhen, clockTime } from "@/lib/format"
 import { useChainInfo } from "@/providers/WalletProvider"
 import { useIsTryOut, useSession } from "@/modules/auth/hooks/useSession"
 import { creditsApi } from "@/modules/wallet/api"
-
-// The Credits contract, only what this screen calls.
-const CREDITS_ABI = [
-  { type: "function", name: "deposit", stateMutability: "nonpayable", inputs: [{ name: "token", type: "address" }, { name: "amount", type: "uint256" }, { name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "setDailyCap", stateMutability: "nonpayable", inputs: [{ name: "cap", type: "uint256" }], outputs: [] },
-] as const
-
-const PICKS = ["1", "5", "10", "25"]
+import { CREDITS_ABI, TopUpPanel, useOwnerWrite } from "@/modules/credits/components/TopUpPanel"
+import { useCredits } from "@/modules/credits/components/TopUpDialog"
 
 /**
  * Credits (pay as you go, the OpenRouter model): every reply costs what its tokens cost on NEAR AI's private-TEE
@@ -40,6 +34,7 @@ export function CreditsScreen() {
   const info = useChainInfo()
   const demo = useIsTryOut()
   const credits = useQuery({ queryKey: ["credits"], queryFn: creditsApi.get, refetchInterval: 15_000 })
+  const free = useCredits().data
   const history = useQuery({ queryKey: ["credits", "history"], queryFn: () => creditsApi.history(30), refetchInterval: 15_000, enabled: !demo })
 
   return (
@@ -60,6 +55,12 @@ export function CreditsScreen() {
                   <span className="text-[40px] font-medium tracking-tight">${formatAmount(credits.data.balanceUsd)}</span>
                   <span className="text-xs text-muted-foreground">credits left{Number(credits.data.pendingUsd) > 0 ? `, $${credits.data.pendingUsd} being charged` : ""}</span>
                 </div>
+                {free ? (
+                  <div className="flex flex-col">
+                    <span className="text-xl font-medium">{free.freePromptsLeft} of {free.freePrompts}</span>
+                    <span className="text-xs text-muted-foreground">free prompts left</span>
+                  </div>
+                ) : null}
                 <div className="flex flex-col">
                   <span className="text-xl font-medium">${formatAmount(credits.data.remainingTodayUsd)}</span>
                   <span className="text-xs text-muted-foreground">left today of your ${formatAmount(credits.data.dailyCapUsd)} daily cap</span>
@@ -73,7 +74,7 @@ export function CreditsScreen() {
             <History loading={history.isPending} data={history.data} />
           </div>
           <aside className="flex flex-col gap-6 xl:w-[380px] xl:shrink-0">
-            <TopUp account={credits.data.account as Address} contract={credits.data.contract as Address} />
+            <Card><TopUpPanel account={credits.data.account as Address} contract={credits.data.contract as Address} /></Card>
             <DailyCap contract={credits.data.contract as Address} current={credits.data.dailyCapUsd} own={credits.data.ownDailyCap} />
           </aside>
         </div>
@@ -84,72 +85,6 @@ export function CreditsScreen() {
 
 function Card({ children, className }: { children: ReactNode; className?: string }) {
   return <section className={cn("flex flex-col gap-4 rounded-lg border border-border bg-surface p-5", className)}>{children}</section>
-}
-
-/** Sends a tx from the owner's own wallet, connected to the account they signed in with. */
-function useOwnerWrite() {
-  const config = useConfig()
-  const { address } = useAccount()
-  const session = useSession().data
-  return async () => {
-    if (!address) await connect(config, { connector: injected() })
-    const acct = (await import("wagmi/actions")).getAccount(config).address
-    if (!acct || acct.toLowerCase() !== session?.address.toLowerCase()) throw new Error(`Switch your wallet to ${session ? shortAddress(session.address) : "the account you signed in with"} first.`)
-    return { config, account: acct }
-  }
-}
-
-function TopUp({ account, contract }: { account: Address; contract: Address }) {
-  const info = useChainInfo()!
-  const queryClient = useQueryClient()
-  const tokens = creditTokensOf(info)
-  const [symbol, setSymbol] = useState(tokens[0]?.symbol ?? "USDT")
-  const [amount, setAmount] = useState("5")
-  const [step, setStep] = useState<"idle" | "approve" | "deposit" | "record">("idle")
-  const owner = useOwnerWrite()
-  const token = tokens.find((t) => t.symbol === symbol)
-  const balance = useReadContract({ address: token?.address, abi: erc20Abi, functionName: "balanceOf", args: [account], query: { enabled: Boolean(token), refetchInterval: 10_000 } })
-  const units = token ? toUnits(amount, token.decimals) : null
-  // The attribution tag (ERC-8021) goes on both transactions, so Celo credits them to HelloFugu.
-  const dataSuffix = (info.attribution.dataSuffix ?? undefined) as Hex | undefined
-
-  const run = async () => {
-    if (!token || !units || units <= BigInt(0)) return
-    try {
-      const { config, account: from } = await owner()
-      setStep("approve")
-      const approve = await writeContract(config, { address: token.address, abi: erc20Abi, functionName: "approve", args: [contract, units], account: from, dataSuffix })
-      await waitForTransactionReceipt(config, { hash: approve })
-      setStep("deposit")
-      const dep = await writeContract(config, { address: contract, abi: CREDITS_ABI, functionName: "deposit", args: [token.address, units, account], account: from, dataSuffix })
-      await waitForTransactionReceipt(config, { hash: dep })
-      setStep("record")
-      const t = await creditsApi.recordTopup(dep)
-      await queryClient.invalidateQueries({ queryKey: ["credits"] })
-      toast.success("Credits added", { description: `$${t.creditsUsd} from ${t.amount} ${t.token}.` })
-    } catch (err) {
-      const m = err instanceof Error ? err.message.split("\n")[0] : ""
-      toast.error("Top-up did not go through", { description: /rejected|denied/i.test(m) ? "You declined it in the wallet. Nothing was sent." : m.slice(0, 160) })
-    } finally {
-      setStep("idle")
-    }
-  }
-
-  return (
-    <Card>
-      <h2 className="flex items-center gap-2 text-[15px] font-semibold"><CoinsIcon className="size-4" /> Top up</h2>
-      <div className="flex gap-2">
-        {tokens.map((t) => <Button key={t.symbol} size="sm" variant={t.symbol === symbol ? "default" : "outline"} onClick={() => setSymbol(t.symbol)}>{t.symbol}</Button>)}
-      </div>
-      <div className="flex gap-2">{PICKS.map((p) => <Button key={p} size="sm" variant={p === amount ? "secondary" : "ghost"} onClick={() => setAmount(p)}>${p}</Button>)}</div>
-      <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount" />
-      <p className="text-xs text-muted-foreground">Your {symbol}: {balance.data !== undefined && token ? formatAmount(fromUnits(balance.data, token.decimals)) : "…"}{info.testnet ? ". Test tokens have no value." : ""}</p>
-      <Button disabled={step !== "idle" || !units || units <= BigInt(0)} onClick={() => void run()}>
-        {step === "approve" ? "Approve in your wallet…" : step === "deposit" ? "Confirm the deposit…" : step === "record" ? "Adding credits…" : `Add $${amount || "0"} in ${symbol}`}
-      </Button>
-      <p className="text-xs text-muted-foreground">Two signatures: allow the Credits contract to take this amount, then deposit it. Your Mind can also top up from its own wallet when you ask it to.</p>
-    </Card>
-  )
 }
 
 function DailyCap({ contract, current, own }: { contract: Address; current: string; own: boolean }) {
@@ -208,8 +143,8 @@ function History({ loading, data }: { loading: boolean; data: Awaited<ReturnType
                   <p className="text-xs text-muted-foreground">{shortWhen(c.at)}, {clockTime(c.at)}{c.usage?.totalTokens ? `, ${c.usage.inputTokens ?? 0} in / ${c.usage.outputTokens ?? 0} out tokens` : ""}</p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  <span className="font-semibold">−${c.chargedUsd}</span>
-                  {c.explorer ? <a className="inline-flex items-center gap-1 text-xs underline" href={c.explorer} target="_blank" rel="noreferrer">charged <ExternalLinkIcon className="size-3" /></a> : <Badge variant={c.status === "failed" ? "warning" : "neutral"}>{c.status === "pending" ? "charging" : c.status === "failed" ? "retrying" : c.status}</Badge>}
+                  <span className="font-semibold">{c.free ? "Free" : `−$${c.chargedUsd}`}</span>
+                  {c.explorer ? <a className="inline-flex items-center gap-1 text-xs underline" href={c.explorer} target="_blank" rel="noreferrer">charged <ExternalLinkIcon className="size-3" /></a> : <Badge variant={c.status === "failed" ? "warning" : "neutral"}>{c.status === "pending" ? "charging" : c.status === "failed" ? "retrying" : c.free ? "free prompt" : c.status}</Badge>}
                 </div>
               </li>
             ))}

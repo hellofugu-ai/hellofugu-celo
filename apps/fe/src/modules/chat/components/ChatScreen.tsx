@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { mindHref } from "@/components/layout/nav"
 import { isApiCode } from "@/lib/api"
 import { composerNote } from "@/modules/chat/data/intro"
+import { TopUpDialog, useCredits } from "@/modules/credits/components/TopUpDialog"
 import { creditsBlock } from "@/modules/chat/data/thread"
 import { capsText, sessionActive } from "@/modules/wallet/data/checks"
 import { useChatRun } from "@/modules/chat/hooks/ChatRunProvider"
@@ -54,6 +55,11 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
   const caps = capsText(wallet)
   // The last run was refused for credits (402 insufficient_credits or daily_cap_reached): say so above the composer.
   const credits = creditsBlock(active?.failed)
+  const [topUpOpen, setTopUpOpen] = useState(false)
+  // Free prompts left before pay as you go starts (wallet users only).
+  const creditStatus = useCredits()
+  const freeLeft = tryOut ? null : creditStatus.data?.freePromptsLeft ?? null
+  const lowCredits = !tryOut && freeLeft === 0 && creditStatus.data?.credits != null && Number(creditStatus.data.credits.balanceUsd) < Number(creditStatus.data.credits.minRunUsd)
 
   // The live view (C2, #17): beside the chat from 1280 px, remembered per device; a sheet below that.
   const liveOpen = useLiveOpen()
@@ -176,6 +182,21 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
           Live view
         </Button>
       </header>
+
+      {!tryOut && freeLeft !== null && (freeLeft > 0 || lowCredits) && (
+        <div role="status" className="mx-4 mt-3 flex items-center gap-3 rounded-md bg-brand-soft px-4 py-2 text-sm text-foreground md:mx-8">
+          <p className="min-w-0 flex-1">
+            {freeLeft > 0
+              ? `${freeLeft} of ${creditStatus.data?.freePrompts ?? 5} free prompts left.`
+              : "You have insufficient credits."}
+            <span className="hidden sm:inline">{freeLeft > 0 ? " After that, replies are paid from your credits." : " Top up to keep chatting."}</span>
+          </p>
+          <Button size="sm" variant="outline" className="w-fit shrink-0" onClick={() => setTopUpOpen(true)}>
+            Top up here
+          </Button>
+        </div>
+      )}
+      <TopUpDialog open={topUpOpen} onOpenChange={setTopUpOpen} />
 
       {tryOut && (
         // One line on phones (the phone check, 11 Nov: about 122 px of a short screen); the wallet
@@ -351,9 +372,13 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
               <div role="status" className="mb-3 flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-foreground">
                 <CoinsIcon className="size-4 shrink-0 text-muted-foreground" />
                 <p className="min-w-0 flex-1">{credits.line}</p>
-                <Link href={mindHref(mindId, "credits")} className="shrink-0 rounded-sm font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">
-                  {credits.action}
-                </Link>
+                {credits.topUp ? (
+                  <Button size="sm" className="shrink-0" onClick={() => setTopUpOpen(true)}>{credits.action}</Button>
+                ) : (
+                  <Link href={mindHref(mindId, "credits")} className="shrink-0 rounded-sm font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">
+                    {credits.action}
+                  </Link>
+                )}
               </div>
             )}
             <Composer

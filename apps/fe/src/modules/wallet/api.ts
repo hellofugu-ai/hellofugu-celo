@@ -109,12 +109,14 @@ export type ApiCredits = {
 
 export type ApiCreditHistory = {
   topups: { token: string; amount: string; creditsUsd: string; source: "deposit" | "x402"; txHash: string; explorer: string; at: string }[]
-  charges: { runId: string; mindId: string | null; model: string | null; usage: { inputTokens?: number; outputTokens?: number; totalTokens?: number } | null; providerCostUsd: number; chargedUsd: string; status: "pending" | "charged" | "failed" | "skipped"; txHash?: string; explorer?: string; at: string }[]
+  charges: { runId: string; mindId: string | null; model: string | null; usage: { inputTokens?: number; outputTokens?: number; totalTokens?: number } | null; providerCostUsd: number; chargedUsd: string; status: "pending" | "charged" | "failed" | "skipped"; free?: boolean; txHash?: string; explorer?: string; at: string }[]
 }
 
 export const creditsApi = {
   /** Null for a try-out (it runs on HelloFugu's own credit). */
   get: async () => (await api<{ credits: ApiCredits | null }>("/credits")).credits,
+  /** Credits (null when the chain can't be read) and the free prompts left before credits are needed. */
+  status: () => api<{ credits: ApiCredits | null; freePromptsLeft: number; freePrompts: number }>("/credits"),
   history: (limit = 30) => api<ApiCreditHistory>(`/credits/history?limit=${limit}`),
   /** After a Credits.deposit lands: the backend reads the receipt and records it. */
   recordTopup: async (txHash: string) =>

@@ -33,12 +33,12 @@ describe("failureText (C1.6)", () => {
     expect(failureText("Penny", new ApiError(503, "engine_error"))).not.toContain("saved")
     expect(failureText("Penny", new ApiError(429, "demo_run_limit"))).toContain("Connect a wallet")
   })
-  it("sends a run refused for credits to Credits, and says nothing was charged", async () => {
+  it("offers a top-up in place for insufficient credits, Credits for the daily cap, and says nothing was charged", async () => {
     const { creditsBlock } = await import("@/modules/chat/data/thread")
-    expect(failureText("Penny", new ApiError(402, "insufficient_credits"))).toContain("credits are used up")
+    expect(failureText("Penny", new ApiError(402, "insufficient_credits"))).toContain("insufficient credits")
     expect(failureText("Penny", new ApiError(402, "daily_cap_reached"))).toContain("today's credit limit")
-    expect(creditsBlock(new ApiError(402, "insufficient_credits"))?.action).toBe("Top up credits")
-    expect(creditsBlock(new ApiError(402, "daily_cap_reached"))?.action).toBe("Open Credits")
+    expect(creditsBlock(new ApiError(402, "insufficient_credits"))).toMatchObject({ action: "Top up here", topUp: true })
+    expect(creditsBlock(new ApiError(402, "daily_cap_reached"))).toMatchObject({ action: "Open Credits", topUp: false })
     expect(creditsBlock(new ApiError(503, "engine_error"))).toBeNull()
   })
 })

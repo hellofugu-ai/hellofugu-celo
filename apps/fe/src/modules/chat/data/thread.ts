@@ -39,14 +39,14 @@ export function mayBeOutage(error: unknown): boolean {
  * A run refused for credits (`402 insufficient_credits`: the prepaid balance is used up; `402 daily_cap_reached`:
  * today's spending limit on credits is reached). Nothing was charged; the fix is in Credits.
  */
-export function creditsBlock(error: unknown): { line: string; action: string } | null {
-  if (isApiCode(error, "insufficient_credits")) return { line: "Your credits are used up. Top up to keep chatting.", action: "Top up credits" }
-  if (isApiCode(error, "daily_cap_reached")) return { line: "Today's credit limit is reached. Raise it in Credits, or continue tomorrow.", action: "Open Credits" }
+export function creditsBlock(error: unknown): { line: string; action: string; topUp: boolean } | null {
+  if (isApiCode(error, "insufficient_credits")) return { line: "You have insufficient credits. Your free prompts are used up.", action: "Top up here", topUp: true }
+  if (isApiCode(error, "daily_cap_reached")) return { line: "Today's credit limit is reached. Raise it in Credits, or continue tomorrow.", action: "Open Credits", topUp: false }
   return null
 }
 
 export function failureText(name: string, error: unknown): string {
-  if (isApiCode(error, "insufficient_credits")) return `${name} could not answer: your credits are used up. Top up your credits and try again. Nothing was charged.`
+  if (isApiCode(error, "insufficient_credits")) return `${name} could not answer: you have insufficient credits. Top up and try again. Nothing was charged.`
   if (isApiCode(error, "daily_cap_reached")) return `${name} could not answer: today's credit limit is reached. Raise it in Credits or try again tomorrow. Nothing was charged.`
   if (error instanceof ApiError) {
     if (error.code === "demo_run_limit") return `That's all the messages a guest gets. Connect a wallet to keep chatting with ${name}.`
