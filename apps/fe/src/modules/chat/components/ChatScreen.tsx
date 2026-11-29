@@ -183,7 +183,8 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
         </Button>
       </header>
 
-      {!tryOut && freeLeft !== null && (freeLeft > 0 || lowCredits) && (
+      {/* Once a run was refused for credits, the line above the composer says it; no second banner. */}
+      {!tryOut && freeLeft !== null && (freeLeft > 0 || (lowCredits && !credits)) && (
         <div role="status" className="mx-4 mt-3 flex items-center gap-3 rounded-md bg-brand-soft px-4 py-2 text-sm text-foreground md:mx-8">
           <p className="min-w-0 flex-1">
             {freeLeft > 0
