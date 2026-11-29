@@ -67,3 +67,9 @@ export function shortfalls(needs: Map<string, bigint>, held: Map<string, bigint>
   }
   return out
 }
+
+/** What a plain call quote (`quoteExecute`) needs per token on this chain, from its `needs`. */
+export function callNeeds(quote: unknown, chainId: number): Map<string, bigint> {
+  const needs = ((quote as { needs?: Need[] } | null | undefined)?.needs ?? []) as Need[]
+  return needs.length ? grantNeeds({ lines: [{ needs }] }, chainId) : new Map()
+}

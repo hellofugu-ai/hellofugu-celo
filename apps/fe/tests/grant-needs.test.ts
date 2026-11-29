@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { grantNeeds, padded, quoteComplete, shortfalls, ZERO_ADDRESS } from "@/modules/wallet/data/grantNeeds"
+import { callNeeds, grantNeeds, padded, quoteComplete, shortfalls, ZERO_ADDRESS } from "@/modules/wallet/data/grantNeeds"
 
 const USDC = "0x01C5C0122039549AD1493B8220cABEdD739BC44E"
 const usdc = USDC.toLowerCase()
@@ -62,5 +62,13 @@ describe("incomplete quotes", () => {
   })
   it("a complete quote is complete", () => {
     expect(quoteComplete({ lines: [], complete: true })).toBe(true)
+  })
+})
+
+describe("callNeeds", () => {
+  it("reads a call quote's needs (the ERC-8004 registration quoted on 30 Nov 2026: 0.823438 USDC)", () => {
+    const q = { fee: "823438", feeToken: USDC, needs: [{ chainId: CHAIN, token: USDC, amount: "823438", fromRelay: true, symbol: "USDC", decimals: 6 }] }
+    expect(callNeeds(q, CHAIN).get(usdc)).toBe(BigInt(823438))
+    expect(callNeeds(undefined, CHAIN).size).toBe(0)
   })
 })

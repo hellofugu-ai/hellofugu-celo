@@ -3,7 +3,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { CheckIcon, FingerprintIcon, KeyRoundIcon, PlusIcon, XIcon } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
-import { toast } from "sonner"
 import type { Address } from "viem"
 import { erc20Abi } from "viem"
 import { useBalance, useReadContracts } from "wagmi"
@@ -20,10 +19,11 @@ import { Switch } from "@/components/ui/switch"
 import { fromUnits, toUnits } from "@/lib/amount"
 import { mindKeys } from "@/lib/queryKeys"
 import { useChainInfo } from "@/providers/WalletProvider"
-import { createPasskeyWallet, forgetWalletMadeHere, walletsMadeHere, grantMindSession, quoteGrant, recoverPasskeyWallet, registerIdentity, type GrantInput, type PasskeyWallet } from "@/modules/wallet/altana"
+import { createPasskeyWallet, forgetWalletMadeHere, walletsMadeHere, grantMindSession, quoteGrant, recoverPasskeyWallet, type GrantInput, type PasskeyWallet } from "@/modules/wallet/altana"
+import { RegisterIdentity } from "@/modules/wallet/components/RegisterIdentity"
 import { identityApi, walletApi } from "@/modules/wallet/api"
 
-type Step = "start" | "fund" | "limits" | "working" | "done"
+type Step = "start" | "fund" | "limits" | "working" | "identity" | "done"
 
 const ZERO = "0x0000000000000000000000000000000000000000"
 
@@ -208,14 +208,17 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
       setStatus("Saving the session…")
       await walletApi.connect(mindId, { address: granted.address, sessionPrivateKey: granted.sessionPrivateKey, session: granted.session, grantTx: granted.grantTx })
       forgetWalletMadeHere(granted.address)
-      // The wallet's ERC-8004 agent identity, held by the wallet the owner controls.
-      setStatus("Registering the Mind's ERC-8004 identity…")
-      const id = granted.agentIdentity?.agentId !== undefined ? { agentId: String(granted.agentIdentity.agentId), txHash: granted.agentIdentity.transactionHash ?? null } : await registerIdentity(info, wallet, mindName).catch(() => null)
-      if (id?.agentId) await identityApi.linkErc8004(mindId, { agentId: id.agentId, ...(id.txHash ? { txHash: id.txHash } : {}) }).catch(() => undefined)
       await queryClient.invalidateQueries({ queryKey: mindKeys.wallet(mindId) })
-      await queryClient.invalidateQueries({ queryKey: ["minds", mindId, "identity"] })
-      setStep("done")
-      toast.success("Wallet connected", { description: `${mindName} can now pay inside the limits you set.` })
+      // The wallet's ERC-8004 agent identity, held by the wallet the owner controls. A passkey wallet is never
+      // registered by the SDK on its own (each transaction needs the passkey), so it is the next step, priced first.
+      const auto = granted.agentIdentity
+      if (auto?.agentId !== undefined) {
+        await identityApi.linkErc8004(mindId, { agentId: String(auto.agentId), ...(auto.transactionHash ? { txHash: auto.transactionHash } : {}) }).catch(() => undefined)
+        await queryClient.invalidateQueries({ queryKey: ["minds", mindId, "identity"] })
+        setStep("done")
+      } else {
+        setStep("identity")
+      }
     } catch (err) {
       setError(why(err))
       setStep("limits")
@@ -236,12 +239,13 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
     <ResponsiveDialog
       open={open}
       onOpenChange={close}
-      title={step === "done" ? "Wallet connected" : `Connect a wallet for ${mindName}`}
+      title={step === "done" ? "Wallet connected" : step === "identity" ? `Session granted. Now ${mindName}'s identity` : `Connect a wallet for ${mindName}`}
       description={
         step === "start" ? `${mindName} gets its own Altana smart wallet on ${info.name}. You hold it with a passkey on this device; ${mindName} only gets a session with the limits you set, which you can revoke at any time.`
           : step === "fund" ? `Add a little ${native} for the network fees, and the stablecoins ${mindName} will pay with.`
             : step === "limits" ? `What ${mindName} may do. The wallet refuses anything outside these limits on chain, even if ${mindName} is fooled.`
               : step === "working" ? status
+                : step === "identity" ? `${mindName} can now pay inside the limits you set. One more step: register its ERC-8004 agent identity, required to list it as an agent.`
                 : `${mindName} can pay, convert and top up your credits inside these limits. Revoke the session from Wallet at any time.`
       }
       footer={
@@ -258,6 +262,8 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
             <Button variant="outline" onClick={() => setStep("fund")}>Back</Button>
             <Button disabled={!input || input.spend.length === 0 || !ready} onClick={() => void grant()}>{short ? "Add funds first" : !priced ? "Checking the price…" : "Grant with passkey"}</Button>
           </>
+        ) : step === "identity" ? (
+          <Button variant="outline" onClick={() => setStep("done")}>Skip for now</Button>
         ) : step === "done" ? (
           <Button onClick={() => close(false)}><CheckIcon /> Done</Button>
         ) : null
@@ -318,6 +324,7 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
           <p className="text-muted-foreground">Or send it from any other wallet to the address above. {info.faucet ? <>On {info.name} you can get test {native} from the <a className="underline" href={info.faucet} target="_blank" rel="noreferrer">faucet</a>.</> : null}</p>
         </div>
       ) : null}
+      {step === "identity" && wallet ? <RegisterIdentity mindId={mindId} mindName={mindName} wallet={wallet} onDone={() => setStep("done")} /> : null}
       {step === "limits" && recommended.data ? (
         <div className="flex flex-col gap-4 text-sm">
           <div className="flex flex-col gap-2">

@@ -21,10 +21,11 @@ import { useChainInfo } from "@/providers/WalletProvider"
 import { TryOutLockedDialog, useTryOutLock } from "@/modules/auth/components/TryOutLockedDialog"
 import { useIsTryOut } from "@/modules/auth/hooks/useSession"
 import { useMind, useMindWallet, usePayments } from "@/modules/minds/hooks/useMinds"
-import { recoverPasskeyWallet, revokeMindSession } from "@/modules/wallet/altana"
+import { recoverPasskeyWallet, revokeMindSession, type PasskeyWallet } from "@/modules/wallet/altana"
 import { identityApi, walletApi, type ApiWallet } from "@/modules/wallet/api"
 import { ConnectWalletDialog } from "@/modules/wallet/components/ConnectWalletDialog"
 import { FundFromWallet } from "@/modules/wallet/components/FundFromWallet"
+import { RegisterIdentity } from "@/modules/wallet/components/RegisterIdentity"
 import { activityLine, filterActivity, spentToday, type ActivityFilter } from "@/modules/wallet/data/activity"
 
 /**
@@ -69,7 +70,7 @@ export function WalletScreen({ mindId }: { mindId: string }) {
           </div>
           <aside className="flex flex-col gap-6 xl:sticky xl:top-8 xl:w-[380px] xl:shrink-0">
             <SessionCard mindId={mindId} name={name} wallet={wallet} readOnly={demo} onRegrant={start} />
-            <IdentityCard mindId={mindId} name={name} readOnly={demo} />
+            <IdentityCard mindId={mindId} name={name} readOnly={demo} walletAddress={wallet.address} />
           </aside>
         </div>
       )}
@@ -177,11 +178,30 @@ function SessionCard({ mindId, name, wallet, readOnly, onRegrant }: { mindId: st
   )
 }
 
-function IdentityCard({ mindId, name, readOnly }: { mindId: string; name: string; readOnly: boolean }) {
+function IdentityCard({ mindId, name, readOnly, walletAddress }: { mindId: string; name: string; readOnly: boolean; walletAddress: string }) {
   const queryClient = useQueryClient()
   const key = ["minds", mindId, "identity"]
   const q = useQuery({ queryKey: key, queryFn: () => identityApi.get(mindId), refetchInterval: (query) => (query.state.data?.self?.status === "pending" ? 5000 : false) })
   const [starting, setStarting] = useState(false)
+  const info = useChainInfo()
+  // "Register now": the owner's passkey opens the wallet (it must be this Mind's), then RegisterIdentity prices it,
+  // asks for what is missing and registers (30 Nov 2026: wallets connected before this had no identity).
+  const [owner, setOwner] = useState<PasskeyWallet | null>(null)
+  const [opening, setOpening] = useState(false)
+  const openWallet = async () => {
+    if (!info) return
+    setOpening(true)
+    try {
+      const w = await recoverPasskeyWallet(info)
+      if (w.address.toLowerCase() !== walletAddress.toLowerCase()) throw new Error(`That passkey opens ${shortAddress(w.address)}, not ${name}'s wallet ${shortAddress(walletAddress)}. Pick the passkey you connected it with.`)
+      setOwner(w)
+    } catch (err) {
+      const m = err instanceof Error ? err.message.split("\n")[0] : ""
+      toast.error("Could not open the wallet", { description: /NotAllowed|cancel/i.test(m) ? "The passkey was canceled. No changes were made." : m.slice(0, 200) })
+    } finally {
+      setOpening(false)
+    }
+  }
   const id = q.data
   const startSelf = async () => {
     setStarting(true)
@@ -203,7 +223,11 @@ function IdentityCard({ mindId, name, readOnly }: { mindId: string; name: string
             <BadgeCheckIcon className={cn("mt-0.5 size-4 shrink-0", id.erc8004 ? "text-success" : "text-muted-foreground")} />
             <div className="min-w-0 flex-1">
               <p className="font-medium">ERC-8004 agent {id.erc8004 ? `#${id.erc8004.agentId}` : ""}</p>
-              <p className="text-muted-foreground">{id.erc8004 ? <>Held by {name}&apos;s wallet, which you hold. {id.erc8004.url ? <a className="underline" href={id.erc8004.url} target="_blank" rel="noreferrer">View</a> : null}</> : "Registered when you connect the wallet."}</p>
+              <p className="text-muted-foreground">{id.erc8004 ? <>Held by {name}&apos;s wallet, which you hold. {id.erc8004.url ? <a className="underline" href={id.erc8004.url} target="_blank" rel="noreferrer">View</a> : null}</> : "Not registered yet. It lists " + name + " as an agent held by its wallet."}</p>
+              {!id.erc8004 && !readOnly ? (
+                owner ? <div className="mt-3"><RegisterIdentity mindId={mindId} mindName={name} wallet={owner} onDone={() => setOwner(null)} /></div>
+                  : <Button variant="outline" size="sm" className="mt-2" disabled={opening} onClick={() => void openWallet()}><FingerprintIcon /> {opening ? "Waiting for your passkey…" : "Register now"}</Button>
+              ) : null}
             </div>
           </div>
           <div className="flex items-start gap-3">
@@ -213,14 +237,14 @@ function IdentityCard({ mindId, name, readOnly }: { mindId: string; name: string
               {id.self?.status === "verified" ? <p className="text-muted-foreground">A real, unique person (you) stands behind {name}, proven with your passport in the Self app. Your wallet holds it; nothing personal is shared.</p>
                 : id.self?.status === "pending" && id.self.scanUrl ? (
                   <div className="flex flex-col gap-2">
-                    <p className="text-muted-foreground">Scan this with the Self app{id.mockPassport ? " (on testnet, use a mock passport: Settings, Manage ID documents, Generate Mock Document)" : ""}.</p>
+                    <p className="text-muted-foreground">Scan this with the Self app{id.mockPassport ? " (on testnet, use a mock passport: Settings, Manage ID documents, Generate Mock Document, aged 18 or over and not on the OFAC list)" : ""}.</p>
                     {/* eslint-disable-next-line @next/next/no-img-element -- Self serves the QR code as a PNG */}
                     <img src={id.self.scanUrl} alt="Self registration QR code" className="size-44 rounded-md bg-white p-2" />
                     {id.self.deepLink ? <a className="underline" href={id.self.deepLink}>Open in the Self app</a> : null}
                   </div>
                 ) : (
                   <>
-                    <p className="text-muted-foreground">{id.self?.status === "failed" ? "The last verification did not finish. " : ""}Prove a real person stands behind {name}, so services that only serve human-backed agents accept it.</p>
+                    <p className="text-muted-foreground">{id.self?.status === "failed" ? "The last verification did not finish. " : id.self?.status === "pending" ? "If you scanned the code, it shows here once Self records it. " : ""}Prove a real person stands behind {name}, so services that only serve human-backed agents accept it.</p>
                     {!readOnly && id.selfAvailable ? <Button className="mt-2" variant="outline" size="sm" disabled={starting} onClick={() => void startSelf()}>Verify with Self</Button> : null}
                   </>
                 )}

@@ -4,7 +4,7 @@
 // passkey (it never leaves the device), and a session key the owner grants the Mind with spend caps, a contract
 // allowlist and an expiry, enforced on chain. The session key is made here and handed to the backend over the
 // signed-in API; the backend can then act only inside those limits. Revoking is one passkey transaction.
-import { createClient, networkByChainId, serializeSession, signerFromPasskey, signerFromPrivateKey, type AgentIdentityOutcome, type Session } from "@altananetwork/sdk"
+import { agentIdentityFile, ALTANA_AGENT_TAG, buildErc8004RegisterCall, createClient, encodeErc8004AgentUri, networkByChainId, serializeSession, signerFromPasskey, signerFromPrivateKey, type AgentIdentityOutcome, type Session } from "@altananetwork/sdk"
 import type { Address, Hex } from "viem"
 import { generatePrivateKey } from "viem/accounts"
 import type { ChainInfo } from "@/lib/chain"
@@ -141,12 +141,31 @@ export async function grantMindSession(info: ChainInfo, wallet: PasskeyWallet, i
   }
 }
 
-/** The wallet's ERC-8004 agent identity: registered now if it has none (a passkey wallet approves it). */
+const identityOf = (info: ChainInfo, mindName: string) => ({ name: `${mindName} (HelloFugu)`, description: `A HelloFugu Mind acting from its owner's Altana wallet on ${info.name}.` })
+
+/**
+ * What registering the wallet's ERC-8004 identity costs, priced by the relay for the same call the SDK sends (the
+ * record is stored on chain, so it is not cheap: 3.49M gas, 0.82 USDC on Celo Sepolia, 30 Nov 2026). Only works once
+ * the wallet is active (after the grant); before that the relay refuses to price it.
+ */
+export async function quoteIdentity(info: ChainInfo, wallet: PasskeyWallet, mindName: string) {
+  const network = networkByChainId(info.chainId)!
+  const file = agentIdentityFile(network, wallet.address as Address, identityOf(info, mindName))
+  const call = buildErc8004RegisterCall(info.chainId, encodeErc8004AgentUri(file), [ALTANA_AGENT_TAG])
+  return altanaClient(info).quoteExecute({ wallet, signer: wallet.signer, calls: call, agentIdentity: false, feeToken: feeTokensOf(info) } as never)
+}
+
+/**
+ * The wallet's ERC-8004 agent identity: registered now if it has none (a passkey wallet approves it). The relay fee
+ * is paid in a USD stablecoin, as for the grant; never thrown, the outcome says what happened (30 Nov 2026: it failed
+ * for lack of USDC after the grant, and the app hid that).
+ */
 export async function registerIdentity(info: ChainInfo, wallet: PasskeyWallet, mindName: string) {
   const out = await altanaClient(info).registerAgentIdentity({
     wallet,
     signer: wallet.signer,
-    identity: { name: `${mindName} (HelloFugu)`, description: `A HelloFugu Mind acting from its owner's Altana wallet on ${info.name}.` },
+    identity: identityOf(info, mindName),
+    feeToken: feeTokensOf(info),
   } as never)
   const o = out as AgentIdentityOutcome
   return o.status === "registered"
