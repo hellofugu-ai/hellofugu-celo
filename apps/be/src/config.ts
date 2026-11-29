@@ -58,6 +58,8 @@ export const config = {
   creditMarkupPercent: count('CREDIT_MARKUP_PERCENT', 10),
   minRunCredits: count('MIN_RUN_CREDITS', 2000),
   creditsRequired: process.env.CREDITS_REQUIRED !== 'false',
+  // Free prompts per wallet user before credits are needed (one per run, however many approvals it pauses for).
+  freePrompts: count('FREE_PROMPTS', 5),
   // Composio (#13). Without a key the connection routes answer 503 composio_not_configured.
   composioApiKey: process.env.COMPOSIO_API_KEY ?? '',
   composioUrl: process.env.COMPOSIO_URL ?? 'https://backend.composio.dev/api/v3.1',

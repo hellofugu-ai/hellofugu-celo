@@ -14,7 +14,7 @@ import { serveStatus, startStatusProbes } from './status.ts'
 import { explorerReport, quotesOf } from './teeExplorer.ts'
 import { deleteSecret, listSecrets, putSecret, putSecretSchema, secretNameSchema, secretsForRun } from './secrets.ts'
 import { connectWallet, connectWalletSchema, getWallet, hasWallet, isDemoMind, markRevoked, recommendedPermissions } from './wallets.ts'
-import { assertCredits, creditHistory, creditsOf, queueCharge, recordTopup, startChargeWorker, topupSchema } from './credits.ts'
+import { creditHistory, creditsOf, freePromptsLeft as freePromptsLeft_, recordTopup, startChargeWorker, topupSchema } from './credits.ts'
 import { publicChainInfo } from './chain.ts'
 import { agentToolRoute } from './agentTools.ts'
 import { erc8004Schema, getIdentity, linkErc8004, startSelf } from './identity.ts'
@@ -308,7 +308,10 @@ export const server = createServer(async (req, res) => {
     // Pay as you go (src/credits.ts): the owner's on-chain balance and daily cap, history, and top-ups to record.
     if (route('GET', /^\/v1\/credits$/)) {
       if (user.demo) return sendJson(res, 200, { credits: null, demo: true })
-      return sendJson(res, 200, { credits: await creditsOf(user.address) })
+      const freePromptsLeft = await freePromptsLeft_(user.id)
+      // Credits read on chain; when the chain is not reachable the free prompts still show.
+      const credits = await creditsOf(user.address).catch(() => null)
+      return sendJson(res, 200, { credits: credits ? { ...credits, freePromptsLeft, freePrompts: config.freePrompts } : null, freePromptsLeft, freePrompts: config.freePrompts })
     }
     if (route('GET', /^\/v1\/credits\/history$/)) return sendJson(res, 200, await creditHistory(user.id, limitOf(url, 30, 100)))
     if (route('POST', /^\/v1\/credits\/topups$/)) {

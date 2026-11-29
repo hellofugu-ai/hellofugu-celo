@@ -54,24 +54,51 @@ export async function creditsOf(address: string) {
   }
 }
 
-/** Before a run: refuse with 402 when the owner cannot pay for it. Try-out users run on the team's credit. */
+/** Free prompts the user has left (FREE_PROMPTS minus what they used). */
+export async function freePromptsLeft(userId: string): Promise<number> {
+  const [r] = await query<{ used: number }>('select free_prompts_used as used from users where id = $1', [userId])
+  return Math.max(0, config.freePrompts - (r?.used ?? 0))
+}
+
+/**
+ * Before a run: allowed while the user has free prompts left; after that they must have credits (read on chain) and
+ * room under their daily cap, else 402. Try-out users (only when DEMO_MODE is on) run on the team's credit.
+ */
 export async function assertCredits(user: { id: string; address: string; demo?: boolean }) {
-  if (user.demo || !creditsEnabled() || !config.creditsRequired) return
+  if (user.demo) return
+  const free = await freePromptsLeft(user.id)
+  if (free > 0 || !creditsEnabled() || !config.creditsRequired) return
   const v = await creditsOf(user.address).catch((e: Error) => { throw new HttpError(UPSTREAM_ERROR, 'credits_unreachable', { reason: e.message.slice(0, 80) }) })
   const spendable = BigInt(v.balanceMicro) - BigInt(Math.round(Number(v.pendingUsd) * MICRO))
-  if (spendable < BigInt(config.minRunCredits)) throw new HttpError(402, 'insufficient_credits', { balanceUsd: v.balanceUsd, pendingUsd: v.pendingUsd, minRunUsd: v.minRunUsd })
+  if (spendable < BigInt(config.minRunCredits)) throw new HttpError(402, 'insufficient_credits', { balanceUsd: v.balanceUsd, pendingUsd: v.pendingUsd, minRunUsd: v.minRunUsd, freePromptsLeft: 0 })
   if (Number(v.remainingTodayUsd) * MICRO < config.minRunCredits) throw new HttpError(402, 'daily_cap_reached', { dailyCapUsd: v.dailyCapUsd })
 }
 
 /** The on-chain ref for one run segment: keccak256("hellofugu:<runId>:<seq>"). */
 export const chargeRef = (runId: string, seq: number): Hex => keccak256(toHex(`hellofugu:${runId}:${seq}`))
 
-/** After `run.finished`: queues the charge for that run segment (idempotent per run and seq) and kicks the sender. */
+/**
+ * After `run.finished`: the run's first segment uses one of the owner's free prompts while any are left (recorded as
+ * a skipped charge, nothing on chain); otherwise the charge for that segment is queued (idempotent per run and seq).
+ */
 export async function queueCharge(runId: string, seq: number, costUsd: number) {
-  if (!creditsEnabled()) return
   const [owner] = await query<{ user_id: string; wallet_address: string; is_demo: boolean }>(
     'select u.id as user_id, u.wallet_address, u.is_demo from runs r join minds m on m.id = r.mind_id join users u on u.id = m.user_id where r.id = $1', [runId])
   if (!owner || owner.is_demo || !owner.wallet_address.startsWith('0x')) return
+  const [seen] = await query<{ status: string; error: string | null }>('select status, error from credit_charges where run_id = $1 order by seq limit 1', [runId])
+  const freeRun = seen?.error === 'free prompt'
+  if (!seen) {
+    const took = await query('update users set free_prompts_used = free_prompts_used + 1 where id = $1 and free_prompts_used < $2 returning id', [owner.user_id, config.freePrompts])
+    if (took.length) {
+      await query(
+        `insert into credit_charges (id, user_id, run_id, seq, account, cost_usd, amount_micro, ref, status, error) values ($1, $2, $3, $4, $5, $6, 0, $7, 'skipped', 'free prompt') on conflict (run_id, seq) do nothing`,
+        [newId('chg'), owner.user_id, runId, seq, owner.wallet_address, costUsd, chargeRef(runId, seq)])
+      return
+    }
+  }
+  // Later segments of a free run (after an approval) stay free.
+  if (freeRun) return
+  if (!creditsEnabled()) return
   const micro = priceOf(costUsd)
   await query(
     `insert into credit_charges (id, user_id, run_id, seq, account, cost_usd, amount_micro, ref, status) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -155,12 +182,12 @@ export async function creditHistory(userId: string, limit = 30) {
   const [topups, charges] = await Promise.all([
     query<{ token: string; amount_units: string; credits_micro: string; source: string; tx_hash: string; created_at: Date }>(
       'select token, amount_units, credits_micro, source, tx_hash, created_at from credit_topups where user_id = $1 order by created_at desc limit $2', [userId, limit]),
-    query<{ run_id: string; amount_micro: string; cost_usd: string; status: string; tx_hash: string | null; created_at: Date; mind_id: string | null; model: string | null; usage: unknown }>(
-      `select c.run_id, c.amount_micro, c.cost_usd, c.status, c.tx_hash, c.created_at, r.mind_id, r.model, r.usage
+    query<{ run_id: string; amount_micro: string; cost_usd: string; status: string; error: string | null; tx_hash: string | null; created_at: Date; mind_id: string | null; model: string | null; usage: unknown }>(
+      `select c.run_id, c.amount_micro, c.cost_usd, c.status, c.error, c.tx_hash, c.created_at, r.mind_id, r.model, r.usage
        from credit_charges c left join runs r on r.id = c.run_id where c.user_id = $1 order by c.created_at desc limit $2`, [userId, limit]),
   ])
   return {
     topups: topups.map((t) => ({ token: t.token, amount: fromUnits(t.amount_units, stablecoin(t.token)?.decimals ?? 6), creditsUsd: usd(t.credits_micro), source: t.source, txHash: t.tx_hash, explorer: explorerTx(t.tx_hash), at: t.created_at.toISOString() })),
-    charges: charges.map((c) => ({ runId: c.run_id, mindId: c.mind_id, model: c.model, usage: c.usage, providerCostUsd: Number(c.cost_usd), chargedUsd: usd(c.amount_micro), status: c.status, ...(c.tx_hash ? { txHash: c.tx_hash, explorer: explorerTx(c.tx_hash) } : {}), at: c.created_at.toISOString() })),
+    charges: charges.map((c) => ({ runId: c.run_id, mindId: c.mind_id, model: c.model, usage: c.usage, providerCostUsd: Number(c.cost_usd), chargedUsd: usd(c.amount_micro), status: c.status, free: c.error === 'free prompt', ...(c.tx_hash ? { txHash: c.tx_hash, explorer: explorerTx(c.tx_hash) } : {}), at: c.created_at.toISOString() })),
   }
 }

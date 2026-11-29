@@ -45,7 +45,7 @@ async function updateRun(e: Event) {
     await query(`update runs set status = case when status = 'awaiting_approval' then status else 'finished' end, usage = $2, cost_usd = $3, finished_at = now() where id = $1`,
       [e.runId, e.usage ?? null, e.costUsd ?? null])
     // Pay as you go: charge the owner's credits for this run segment (queued, sent on chain by the biller).
-    if (typeof e.costUsd === 'number' && e.costUsd > 0) await queueCharge(String(e.runId), Number(e.seq), e.costUsd)
+    if (typeof e.costUsd === 'number') await queueCharge(String(e.runId), Number(e.seq), e.costUsd)
     // One line per run in the journal, to watch NEAR AI spend. No content, only counts.
     console.log('run usage', JSON.stringify({ runId: e.runId, mindId: e.mindId ?? null, model: e.model ?? null, usage: e.usage ?? null, costUsd: e.costUsd ?? null }))
   }

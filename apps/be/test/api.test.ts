@@ -1372,6 +1372,23 @@ describe('limits for every user', () => {
     try { await fn(resetDemoWindows) } finally { Object.assign(config.limits, saved); resetDemoWindows() }
   }
 
+  test('free prompts: a new wallet user has FREE_PROMPTS, each run uses one and is not charged, and the count never goes below 0', () => limited(async () => {
+    const a = await signIn()
+    const mindId = await mindOf(a)
+    const left = async () => (await (await a.call('GET', '/v1/credits')).json()).freePromptsLeft as number
+    assert.equal(await left(), config.freePrompts)
+    await ok(await chat(a, mindId))
+    for (let i = 0; i < 20 && (await left()) === config.freePrompts; i++) await new Promise((r) => setTimeout(r, 100))
+    assert.equal(await left(), config.freePrompts - 1)
+    const history = await (await a.call('GET', '/v1/credits/history')).json()
+    assert.equal(history.charges.length, 1)
+    assert.equal(history.charges[0].free, true)
+    assert.equal(history.charges[0].chargedUsd, '0')
+    await query('update users set free_prompts_used = $2 where id = $1', [await idOf(a), config.freePrompts])
+    await ok(await chat(a, mindId))
+    assert.equal(await left(), 0)
+  }))
+
   test('a wallet user gets 429 after the runs of an hour, on every kind of run; another user is not affected', () => limited(async (reset) => {
     config.limits.runsPerUserPerHour = 2
     const a = await signIn()
