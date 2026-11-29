@@ -21,7 +21,7 @@ import { HttpError, UPSTREAM_ERROR, fetchFailure } from './http.ts'
 import { approvalChecks, approvalDetails, explorerTxUrl, fixFirstLabel, paymentOf, refusalReasons, type WalletView } from './approvals.ts'
 import { isAwaiting } from './runs.ts'
 import { cantParse, escapeHtml, escapeMd, plainOf, telegramChunks } from './telegramFormat.ts'
-import { getWallet, hasWallet } from './wallets.ts'
+import { getWallet } from './wallets.ts'
 
 export const telegramTokenSchema = z.object({ token: z.string().trim().regex(/^\d{5,16}:[A-Za-z0-9_-]{30,64}$/, 'not a Telegram bot token from @BotFather') })
 
@@ -261,8 +261,10 @@ const card = (title: string, ...lines: string[]) => [`<b>${escapeHtml(title)}</b
 
 const chatUrl = (mindId: string, threadId: string) => `${config.feOrigin}/minds/${mindId}/chat/${threadId}`
 const walletUrl = (mindId: string) => `${config.feOrigin}/minds/${mindId}/wallet`
-// The checks read the wallet as the app does; no wallet, or OutLayer not answering, means no checks (the TEE still decides).
-const walletOf = async (mindId: string): Promise<WalletView | null> => ((await hasWallet(mindId)) ? getWallet(mindId).catch(() => null) : null)
+// The checks read the wallet as the app does, an expired or revoked session included (so the card asks for a new grant
+// first); no wallet means no checks (the session's on-chain caps still decide). A wallet whose balances can't be read
+// still has its session checked.
+const walletOf = async (mindId: string): Promise<WalletView | null> => getWallet(mindId).catch(() => null)
 // callback_data: "a:" and 16 random bytes (24 characters in all, under Telegram's 64 bytes). Nothing else goes in a button.
 const newCode = () => `a:${randomToken(16)}`
 const mark = (ok: boolean) => (ok ? '✓' : '✗')
