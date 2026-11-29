@@ -18,10 +18,10 @@ export function shortWhen(iso: string, now: Date = new Date()): string {
 }
 
 /**
- * A NEAR amount for display: two decimals, rounded down so a balance is never shown higher
+ * A token amount for display: two decimals, rounded down so a balance is never shown higher
  * than it is ("0.979910726975" -> "0.97", "42" -> "42.00"). Works on the decimal string, no floats.
  */
-export function formatNear(amount: string): string {
+export function formatAmount(amount: string): string {
   const match = /^(\d+)(?:\.(\d*))?$/.exec(amount.trim())
   if (!match) return amount
   const whole = match[1].replace(/^0+(?=\d)/, "")
@@ -30,11 +30,11 @@ export function formatNear(amount: string): string {
 }
 
 /**
- * A payment amount: two decimals like `formatNear`, but up to four when the cents would hide it, so a
- * 0.001 NEAR payment reads "0.001", not "0.00" (Axel, 13 Nov: "-0.00 NEAR" on the Wallet screen).
- * Still rounded down, never up. Balances keep `formatNear`.
+ * A payment amount: two decimals like `formatAmount`, but up to four when the cents would hide it, so a
+ * 0.001 payment reads "0.001", not "0.00" (Axel, 13 Nov: "-0.00" on the Wallet screen).
+ * Still rounded down, never up. Balances keep `formatAmount`.
  */
-export function formatNearAmount(amount: string): string {
+export function formatPaymentAmount(amount: string): string {
   const match = /^(\d+)(?:\.(\d*))?$/.exec(amount.trim())
   if (!match) return amount
   const digits = (match[2] ?? "").padEnd(4, "0").slice(0, 4)
@@ -48,8 +48,13 @@ export function clockTime(iso: string): string {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 }
 
-/** A testnet transaction on NearBlocks (the explorer docs.near.org links for testnet; checked 9 Nov). */
-export function explorerTxUrl(txHash: string): string {
-  return `https://testnet.nearblocks.io/txns/${encodeURIComponent(txHash)}`
+/** A transaction on the active chain's explorer (from GET /v1/chain; `useChainInfo()` gives `explorer`). */
+export function explorerTxUrl(explorer: string, txHash: string): string {
+  return `${explorer.replace(/\/+$/, "")}/tx/${encodeURIComponent(txHash)}`
+}
+
+/** A short 0x address for display: 0x1234…abcd. */
+export function shortAddress(address: string): string {
+  return /^0x[0-9a-fA-F]{40}$/.test(address) ? `${address.slice(0, 6)}…${address.slice(-4)}` : address
 }
 
