@@ -16,7 +16,7 @@ The TEE protects the model calls. It does not make HelloFugu's own backend blind
 | **Payments and credit charges** | Public on Celo, like any transaction; the backend keeps receipts for the owner | Yes |
 | **Secrets and wallet tokens during a run** | Only the tool that uses them | **Never** in prompts, traces or stored run snapshots: they live in an in-memory map, and a test scans every table for them |
 | **Proofs behind the Verified badge** | Anyone with the run | Signatures, hashes and Intel's TDX quote only, never the conversation text |
-| **Guest sessions** | The guest | Deleted with all their Minds after the retention period (7 days) |
+| **Guest sessions** (guest mode is off; only while it was on) | The guest | Deleted with all their Minds after the retention period (7 days) |
 
 So: HelloFugu can keep your chats and memory to be useful, and you can delete them. It never stores your secrets in a form it can read back to the model, and the AI provider never sees your prompts outside the TEE.
 

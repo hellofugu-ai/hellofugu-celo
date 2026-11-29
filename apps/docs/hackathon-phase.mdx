@@ -3,7 +3,7 @@ title: "Hackathon phase and roadmap"
 description: "What runs on Celo Sepolia during the hackathon, what changes on Celo mainnet, and the roadmap."
 ---
 
-During the hackathon HelloFugu runs on **Celo Sepolia**, so judges can try everything with test tokens and a guest session. **Celo mainnet is not deployed yet.** Some features therefore stop one step short of real money on purpose.
+During the hackathon HelloFugu runs on **Celo Sepolia**, so judges can try everything with a wallet and test tokens. **Celo mainnet is not deployed yet.** Some features therefore stop one step short of real money on purpose.
 
 | Feature | During the hackathon (Celo Sepolia) | On Celo mainnet |
 |---|---|---|
@@ -13,7 +13,7 @@ During the hackathon HelloFugu runs on **Celo Sepolia**, so judges can try every
 | **LI.FI bridge** | Routes quoted from Celo mainnet; nothing is sent, because Celo Sepolia has no bridge contract | Sends from the wallet, only to the LI.FI contract on the session's allowlist |
 | **buy marketplace** | buy's sandbox catalog: test services, paid over x402 in test tokens | The live catalog |
 | **Self Agent ID** | Self's testnet, which accepts a mock passport | A real passport proof |
-| **Guests** | *Continue as guest*: 20 messages, sample inbox and calendar, runs on the team's credit; no wallet, so guests cannot pay | Not decided yet |
+| **Sign-in** | Wallet only (Sign-In with Ethereum). Every account gets 5 free prompts, then pays as it goes from credits. No guest mode | The same |
 | **Usage limits** | Every account gets 60 runs an hour and 300 a day, all users together share a daily total, and an Autopilot job runs at most every 15 minutes (5 jobs on per Mind, 100 scheduled runs a day). Over a limit the API answers `429` | Credits and each owner's daily cap bound usage |
 
 Also stated plainly:

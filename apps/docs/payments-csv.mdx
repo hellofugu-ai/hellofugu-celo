@@ -9,11 +9,11 @@ The Wallet page has **Download CSV** and **Excel** beside Recent activity. The f
 
 After a payment in the app, open **Wallet** and click **Download CSV**.
 
-Through the API (owner only, with the session cookie):
+Through the API (owner only, with the session cookie `C` from the [Quickstart](/quickstart#through-the-api)):
 
 ```sh
-curl -s -b jar $B/v1/minds/$MIND/payments.csv
-curl -s -b jar -o payments.xlsx $B/v1/minds/$MIND/payments.xlsx
+curl -s -b "$C" $B/v1/minds/$MIND/payments.csv
+curl -s -b "$C" -o payments.xlsx $B/v1/minds/$MIND/payments.xlsx
 ```
 
 ## Details

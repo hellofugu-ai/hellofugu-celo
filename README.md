@@ -47,8 +47,8 @@ cp apps/be/.env.example apps/be/.env      # ENGINE_API_KEY (same), SECRETS_MASTE
 (cd apps/fe && bun install && bun run dev)    # :3000
 ```
 
-1. Open http://localhost:3000, **Continue as guest**, pick **Payments Mind**, name it, ask *"How do you pay for things on Celo?"* → a reply with the **Verified via NEAR AI TEE gateway** badge.
-2. **Connect wallet** (MetaMask, Rabby, MiniPay) to sign in with SIWE → **Credits** → top up 1 USDC on Celo Sepolia → each reply shows as a charge with its model, tokens and Celoscan link.
+1. Open http://localhost:3000, **Connect wallet** (MetaMask, Rabby, MiniPay) and sign the Sign-In with Ethereum message → pick **Payments Mind**, name it, ask *"How do you pay for things on Celo?"* → a reply with the **Verified via NEAR AI TEE gateway** badge, and "4 of 5 free prompts left" above the chat.
+2. After 5 prompts the next one is refused: *"You have insufficient credits"* with **Top up here** → pick the network (Celo Sepolia; others marked Coming soon), USDC or USDT, an amount → two signatures (approve, deposit) → credits added; each later reply shows under **Credits** as a charge with its model, tokens and Celoscan link.
 3. **Wallet** → **Connect a wallet**: create an Altana wallet with a passkey, fund it (~0.8 CELO for the first grant on Sepolia, plus some USDC), set the daily caps, **Grant with passkey** → the session, its caps and the Mind's ERC-8004 id show; **Verify with Self** shows a QR for the Self app (mock passport on testnet).
 4. In the chat: *"Use the agent marketplace to fetch the Instagram profile of celoorg, pay at most 0.01 USD"* → an approval card → **Approve** → paid over x402, the answer and the payment in Wallet.
 
