@@ -144,7 +144,7 @@ function History({ loading, data }: { loading: boolean; data: Awaited<ReturnType
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   <span className="font-semibold">{c.free ? "Free" : `−$${c.chargedUsd}`}</span>
-                  {c.explorer ? <a className="inline-flex items-center gap-1 text-xs underline" href={c.explorer} target="_blank" rel="noreferrer">charged <ExternalLinkIcon className="size-3" /></a> : <Badge variant={c.status === "failed" ? "warning" : "neutral"}>{c.status === "pending" ? "charging" : c.status === "failed" ? "retrying" : c.free ? "free prompt" : c.status}</Badge>}
+                  {c.explorer ? <a className="inline-flex items-center gap-1 text-xs underline" href={c.explorer} target="_blank" rel="noreferrer">charged <ExternalLinkIcon className="size-3" /></a> : <Badge variant={c.status === "failed" ? "warning" : "neutral"}>{c.status === "pending" ? "queued" : c.status === "failed" ? "retrying" : c.free ? "free prompt" : c.status}</Badge>}
                 </div>
               </li>
             ))}
