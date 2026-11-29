@@ -6,7 +6,7 @@ The one place for everything that differs per network. Owner: Axel. Root rules i
 
 ## Files
 
-- `chains.json`: one entry per network key (`celo-sepolia`, `celo`). Fields: `chainId`, `rpcUrl`, `explorer`, `nativeSymbol`, `faucet`, `attributionRequired`, `stablecoins` (address, decimals, currency, x402 signing domain), `altana`, `erc8004` (+ `scanSlug` for 8004scan, null where 8004scan has no listing we could confirm), `self`, `x402`, `textile`, `bridge` (LI.FI; `contract` null = quote only), `marketplace` (buy catalog), `erc8183` (Altana job escrow: null on Celo, it exists only on BNB). A feature a chain lacks is `null`, and the product hides it.
+- `chains.json`: one entry per network key (`celo-sepolia`, `celo`). Fields: `chainId`, `rpcUrl`, `explorer`, `nativeSymbol`, `nativeToken` (the native coin's ERC-20 address where the chain has one: Celo's CELO token `0x471E…a438`, checked on both networks 29 Nov 2026; the web app sends CELO through it so the attribution suffix rides in the token's calldata, since an Altana EIP-7702 account reverts a plain native transfer that carries data), `faucet`, `attributionRequired`, `stablecoins` (address, decimals, currency, x402 signing domain), `altana`, `erc8004` (+ `scanSlug` for 8004scan, null where 8004scan has no listing we could confirm), `self`, `x402`, `textile`, `bridge` (LI.FI; `contract` null = quote only), `marketplace` (buy catalog), `erc8183` (Altana job escrow: null on Celo, it exists only on BNB). A feature a chain lacks is `null`, and the product hides it.
 - `abi/`: our contract ABIs, written by `sc/script/export-abi.sh`. Re-run it after any interface change.
 - Our own addresses are not here: they are in `sc/deployments/<chainId>.json`, written by the deploy script.
 

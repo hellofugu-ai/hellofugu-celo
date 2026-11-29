@@ -8,6 +8,7 @@
       "rpcUrl": "https://forno.celo-sepolia.celo-testnet.org",
       "explorer": "https://sepolia.celoscan.io",
       "nativeSymbol": "CELO",
+      "nativeToken": "0x471EcE3750Da237f93B8E339c536989b8978a438",
       "faucet": "https://faucet.celo.org/celo-sepolia",
       "attributionRequired": false,
       "stablecoins": {
@@ -68,6 +69,7 @@
       "rpcUrl": "https://forno.celo.org",
       "explorer": "https://celoscan.io",
       "nativeSymbol": "CELO",
+      "nativeToken": "0x471EcE3750Da237f93B8E339c536989b8978a438",
       "faucet": null,
       "attributionRequired": true,
       "stablecoins": {

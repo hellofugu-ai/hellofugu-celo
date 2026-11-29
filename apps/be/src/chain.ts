@@ -18,6 +18,9 @@ type ChainEntry = {
   rpcUrl: string
   explorer: string
   nativeSymbol: string
+  // The native coin's ERC-20 interface, where the chain has one (Celo): transfers through it carry the attribution
+  // suffix in the token's calldata, which an EIP-7702 account (Altana) would refuse on a plain native transfer.
+  nativeToken?: Address | null
   faucet: string | null
   attributionRequired: boolean
   stablecoins: Record<string, Omit<Stablecoin, 'symbol'>>
@@ -101,6 +104,7 @@ export function publicChainInfo() {
     rpcUrl: chain.rpcUrl,
     explorer: chain.explorer,
     nativeSymbol: chain.nativeSymbol,
+    nativeToken: chain.nativeToken ?? null,
     faucet: chain.faucet,
     stablecoins: chain.stablecoinList,
     contracts: chain.contracts ? { mindRegistry: chain.contracts.mindRegistry, credits: chain.contracts.credits } : null,

@@ -140,7 +140,7 @@ export async function getWallet(mindId: string) {
       revoked: !!r.revoked_at,
       expired: r.expires_at.getTime() <= Date.now(),
       grantTx: r.grant_tx,
-      allowedContracts: (r.permissions.calls ?? []).map((c: Record<string, string>) => ({ to: c.to ?? null, signature: c.signature ?? null, label: symbolOf(c.to)?.symbol ?? (c.to?.toLowerCase() === chain.contracts?.credits.toLowerCase() ? 'HelloFugu Credits' : c.to?.toLowerCase() === chain.textile?.reactor.toLowerCase() ? 'Textile FX' : null) })),
+      allowedContracts: (r.permissions.calls ?? []).map((c: Record<string, string>) => ({ to: c.to ?? null, signature: c.signature ?? null, label: symbolOf(c.to)?.symbol ?? (c.to?.toLowerCase() === chain.contracts?.credits.toLowerCase() ? 'HelloFugu Credits' : c.to?.toLowerCase() === chain.textile?.reactor.toLowerCase() ? 'Textile FX' : c.to?.toLowerCase() === chain.nativeToken?.toLowerCase() ? chain.nativeSymbol : c.to?.toLowerCase() === chain.bridge?.contract?.toLowerCase() ? 'LI.FI bridge' : null) })),
       spendCaps: (r.permissions.spend ?? []).map((s: { token?: string; limit: string; period: string }) => {
         const t = symbolOf(s.token)
         return { token: s.token ?? null, symbol: t?.symbol ?? chain.nativeSymbol, limit: fromUnits(s.limit, t?.decimals ?? 18), period: s.period }

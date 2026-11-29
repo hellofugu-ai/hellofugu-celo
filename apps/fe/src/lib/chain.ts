@@ -13,6 +13,8 @@ export type ChainInfo = {
   rpcUrl: string
   explorer: string
   nativeSymbol: string
+  /** The native coin's ERC-20 address (Celo's CELO token), or null where the chain has none. */
+  nativeToken: Address | null
   faucet: string | null
   stablecoins: Stablecoin[]
   contracts: { mindRegistry: Address; credits: Address } | null
