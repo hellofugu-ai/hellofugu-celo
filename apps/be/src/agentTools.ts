@@ -47,14 +47,23 @@ const x402Schema = z.object({
 
 type Requirement = { scheme?: string; network?: string; asset?: string; payTo?: string; maxAmountRequired?: string; amount?: string; description?: string }
 
-/** Reads a 402 challenge (x402 v1 body or v2 PAYMENT-REQUIRED header) for the requirements on this chain. */
-async function challengeOf(res: Response): Promise<Requirement[]> {
+type Challenge = { version: 1 | 2; accepts: Requirement[]; resource?: unknown }
+
+/**
+ * Reads a 402 challenge. A v1 body (`x402Version: 1`, `accepts`) is preferred when the seller offers one: Altana's
+ * v2 envelope was refused by buy's gateway while v1 settled. Otherwise the v2 PAYMENT-REQUIRED header.
+ */
+async function challengeOf(res: Response): Promise<Challenge> {
+  const body = await res.json().catch(() => null) as { x402Version?: number; accepts?: Requirement[] } | null
+  if (body?.accepts?.length && (body.x402Version ?? 1) === 1) return { version: 1, accepts: body.accepts }
   const header = res.headers.get('payment-required')
   if (header) {
-    try { return (JSON.parse(Buffer.from(header, 'base64').toString('utf8')).accepts ?? []) as Requirement[] } catch { /* fall back to the body */ }
+    try {
+      const v2 = JSON.parse(Buffer.from(header, 'base64').toString('utf8')) as { accepts?: Requirement[]; resource?: unknown }
+      return { version: 2, accepts: v2.accepts ?? [], resource: v2.resource }
+    } catch { /* nothing usable */ }
   }
-  const body = await res.json().catch(() => null) as { accepts?: Requirement[] } | null
-  return body?.accepts ?? []
+  return { version: 2, accepts: body?.accepts ?? [] }
 }
 
 const onThisChain = (r: Requirement) => {
@@ -69,7 +78,8 @@ async function x402Fetch(ctx: Ctx, req: IncomingMessage): Promise<Out> {
   // First without paying: a free answer costs nothing, and a 402 tells us the price before anything is signed.
   const first = await fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }).catch(() => { throw new HttpError(UPSTREAM_ERROR, 'seller_unreachable') })
   if (first.status !== 402) return { status: 200, body: { paid: false, status: first.status, contentType: first.headers.get('content-type'), body: (await first.text()).slice(0, 20_000) } }
-  const reqs = (await challengeOf(first)).filter(onThisChain)
+  const challenge = await challengeOf(first)
+  const reqs = challenge.accepts.filter(onThisChain)
   const known = reqs.map((r) => ({ r, t: r.asset ? stablecoin(r.asset) : undefined })).filter((x) => x.t)
   if (!known.length) return { status: 200, body: { paid: false, status: 402, reason: 'no_payment_option_on_this_chain', accepts: reqs.slice(0, 5) } }
   const cheapest = known.map((x) => ({ ...x, units: BigInt(x.r.maxAmountRequired ?? x.r.amount ?? '0') })).sort((a, b) => (a.units < b.units ? -1 : 1))[0]
@@ -83,7 +93,10 @@ async function x402Fetch(ctx: Ctx, req: IncomingMessage): Promise<Out> {
     [id, ctx.mindId, (cheapest.r.payTo ?? '').toLowerCase(), cheapest.t!.symbol, cheapest.units.toString(), chain.chainId, 'pending', `x402: ${url.host}${url.pathname}`.slice(0, 500)])
   let paid: Response
   try {
-    paid = await agentWallet().fetchWithX402(session, url.toString(), init)
+    const requirement = challenge.version === 2 ? { ...cheapest.r, resource: challenge.resource } : cheapest.r
+    const header = await agentWallet().signX402(session, requirement, challenge.version)
+    const headers = { ...(init.headers as Record<string, string> | undefined), 'X-PAYMENT': header, ...(challenge.version === 2 ? { 'PAYMENT-SIGNATURE': header } : {}) }
+    paid = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(150_000) })
   } catch (e) {
     const message = (e as Error).message.split('\n')[0].slice(0, 300)
     await query(`update wallet_payments set status = 'failed', message = $2, updated_at = now() where id = $1`, [id, message])

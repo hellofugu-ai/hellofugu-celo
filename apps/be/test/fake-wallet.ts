@@ -37,8 +37,8 @@ export const fakeWallet = {
   // Tests force failures: the next `failNext` execute() calls answer `failed` (a relay error); `balancesDown` throws.
   failNext: 0,
   balancesDown: false,
-  // What fetchWithX402 answers (tests that need it set one); by default the seller is not paid.
-  x402: async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ error: 'not paid' }), { status: 402 }),
+  // Every x402 payment signed (requirement and version); the header is a fake the test seller can recognise.
+  signed: [] as { requirement: Record<string, unknown>; version: 1 | 2 }[],
 
   fund(address: string, token: keyof typeof TOKENS, amount: string, native = 0n) {
     const a = this.account(address)
@@ -130,8 +130,9 @@ export const fakeWalletProvider: AgentWalletProvider = {
     }
     return record({ status: 'sent', txHash: `0x${randomBytes(32).toString('hex')}` as Hex })
   },
-  async fetchWithX402(_session, url, init) {
-    return fakeWallet.x402(url, init)
+  async signX402(_session, requirement, version) {
+    fakeWallet.signed.push({ requirement, version })
+    return Buffer.from(JSON.stringify({ fake: true, version, payTo: requirement.payTo })).toString('base64')
   },
   async hasSessionKey(address, publicKey) {
     return fakeWallet.keys.get(lc(address))?.has(lc(publicKey)) ?? false

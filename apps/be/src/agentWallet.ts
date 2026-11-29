@@ -2,7 +2,7 @@
 // Production: Altana smart agentic wallets (EIP-7702 accounts on Celo; a session key the owner granted acts within
 // on-chain spend caps, a contract allowlist and an expiry; the Altana relay pays gas and charges the wallet).
 // Tests swap in a fake with setAgentWalletProvider. Another chain only needs an entry in chains/chains.json.
-import { createClient, deserializeSession, signerFromPrivateKey, accountHasKey, keyHashForSessionOrKey, networkByChainId, type Session, type SerializedSession } from '@altananetwork/sdk'
+import { createClient, deserializeSession, signerFromPrivateKey, signX402Payment, accountHasKey, keyHashForSessionOrKey, networkByChainId, type Session, type SerializedSession, type X402Requirement } from '@altananetwork/sdk'
 import type { Address, Hex } from 'viem'
 import { attributionCodes, chain, rpc } from './chain.ts'
 
@@ -16,8 +16,11 @@ export interface AgentWalletProvider {
   balances(address: Address): Promise<{ native: bigint; tokens: TokenBalance[] }>
   /** Sends calls from the wallet with the session key. Never throws for a refused or failed call: it says why. */
   execute(session: StoredSession, calls: AgentCall[]): Promise<ExecuteOutcome>
-  /** fetch() that pays an HTTP 402 (x402) challenge from the wallet, within the session's caps. */
-  fetchWithX402(session: StoredSession, url: string, init?: RequestInit): Promise<Response>
+  /**
+   * Signs a payment for one x402 requirement with the session key (an ERC-1271 envelope from the wallet), in the
+   * protocol version the seller speaks. The backend sends the request itself (SSRF checks stay in one place).
+   */
+  signX402(session: StoredSession, requirement: Record<string, unknown>, x402Version: 1 | 2): Promise<string>
   /** True when the wallet's account holds this session key (granted and not revoked). */
   hasSessionKey(address: Address, publicKey: Hex): Promise<boolean>
 }
@@ -71,8 +74,11 @@ export const altanaProvider: AgentWalletProvider = {
       return { status: classify(message), message }
     }
   },
-  async fetchWithX402(session, url, init) {
-    return altana().fetchWithX402({ session: live(session), url, init })
+  async signX402(session, requirement, x402Version) {
+    // Signed by hand rather than with fetchWithX402: that signs x402 v2, which buy's gateway on Celo refuses
+    // (`no_matching_requirements`), while the same payment signed as v1 settled (Celo Sepolia, 29 Nov, tx 0xd3cd6dc3…).
+    const signed = await signX402Payment(live(session), requirement as unknown as X402Requirement, { x402Version })
+    return signed.header
   },
   async hasSessionKey(address, publicKey) {
     return accountHasKey(rpc(), address, keyHashForSessionOrKey(publicKey))
