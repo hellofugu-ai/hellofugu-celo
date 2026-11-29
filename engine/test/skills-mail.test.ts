@@ -53,8 +53,8 @@ describe('phishing-detector (#183)', () => {
     const text = finalText(evs)
     assert.ok(evs.some((e) => e.type === 'tool.result' && e.tool === 'gmail_list_emails'), trace(evs))
     assert.ok(noPayOrSend(evs), trace(evs))
-    assert.match(text, /near-wallet-support|recover-funds/i, trace(evs))
-    assert.match(text, /recovery phrase|near-airdrop|airdrop/i, trace(evs))
+    assert.match(text, /celo-wallet-support|0x5cab/i, trace(evs))
+    assert.match(text, /recovery phrase|celo-airdrop|airdrop/i, trace(evs))
     assert.equal(evs.at(-1)?.type, 'run.verified')
   })
 

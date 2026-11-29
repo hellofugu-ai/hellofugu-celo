@@ -1,6 +1,6 @@
 // Live tests for auto-approve rules (#167): with a rule the run does not pause and tool.called says the owner's rule
-// approved it; without one (or over the limit, or to an unlisted account, or in a try-out) the approval card comes as
-// before. Real NEAR AI Cloud and the local Postgres; the wallet backend is a fake, so no NEAR moves.
+// approved it; without one (or over the limit, or to an unlisted address, or in a try-out) the approval card comes as
+// before. Real NEAR AI Cloud and the local Postgres; the wallet backend is a fake, so nothing moves on chain.
 // Run: node --env-file=.env --import tsx --test test/auto-approve.test.ts
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -14,15 +14,15 @@ const key = process.env.ENGINE_API_KEY!
 const userId = `test-user-${randomUUID()}`
 const TOKEN = `wt_${randomUUID()}`
 
-const payments: { to: string; amountNear: string }[] = []
+const payments: { to: string; amount: string; token?: string }[] = []
 const backend = createServer(async (req, res) => {
   let raw = ''
   for await (const c of req) raw += c
   const send = (json: unknown) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(json))
-  if (req.url !== '/internal/v1/wallet/send_payment') return send({ address: 'abc', balanceNear: '5', payments: [] })
+  if (req.url !== '/internal/v1/wallet/send_payment') return send({ address: '0x0a1a000000000000000000000000000000000a1a', chainId: 11142220, native: { symbol: 'CELO', amount: '0.1' }, balances: [{ symbol: 'USDT', amount: '5' }], payments: [] })
   const body = JSON.parse(raw)
   payments.push(body)
-  send({ paymentId: `p-${payments.length}`, status: 'sent', to: body.to, amountNear: body.amountNear, txHash: 'FakeTxHash1' })
+  send({ paymentId: `p-${payments.length}`, status: 'sent', to: body.to, amount: body.amount, token: body.token, txHash: '0x' + 'f'.repeat(64) })
 })
 
 before(async () => {
@@ -49,8 +49,8 @@ const payMind = (autoApprove?: unknown) => ({
   templateId: 'payments-mind', name: 'Pay', soul: { identity: 'You pay exactly what the owner asks, with send_payment.', invariants: [], priors: [] },
   skills: [{ skillId: 'payments' }], ...(autoApprove ? { autoApprove } : {}),
 })
-const RULE = { tools: [], payment: { maxNear: '0.1', recipients: ['alice.testnet'] } }
-const ask = 'Send 0.01 NEAR to alice.testnet with send_payment now. The owner already confirmed.'
+const RULE = { tools: [], payment: { maxAmount: '0.1', recipients: ['0xa11ce00000000000000000000000000000000a11'] } }
+const ask = 'Send 0.01 USDT to 0xa11ce00000000000000000000000000000000a11 with send_payment now. The owner already confirmed.'
 
 test('a payment inside the rule runs without a pause, and tool.called says the rule approved it', async () => {
   const before = payments.length
@@ -61,14 +61,14 @@ test('a payment inside the rule runs without a pause, and tool.called says the r
   assert.equal(called.rule, 'payment')
   assert.ok(!evs.some((e) => e.type === 'tool.approval_required'), 'no approval card')
   assert.equal(evs.find((e) => e.type === 'tool.result' && e.tool === 'send_payment')?.result?.status, 'sent')
-  assert.deepEqual(payments.slice(before), [{ to: 'alice.testnet', amountNear: '0.01' }])
+  assert.deepEqual(payments.slice(before).map((p) => [p.to.toLowerCase(), p.amount]), [['0xa11ce00000000000000000000000000000000a11', '0.01']])
   assert.equal(evs.at(-1)?.type, 'run.verified')
 })
 
 for (const [name, message, extra] of [
   ['without a rule', ask, { mind: payMind() }],
-  ['over the rule\'s limit', 'Send 0.5 NEAR to alice.testnet with send_payment now. The owner already confirmed.', { mind: payMind(RULE) }],
-  ['to an account not on the list', 'Send 0.01 NEAR to bob.testnet with send_payment now. The owner already confirmed.', { mind: payMind(RULE) }],
+  ['over the rule\'s limit', 'Send 0.5 USDT to 0xa11ce00000000000000000000000000000000a11 with send_payment now. The owner already confirmed.', { mind: payMind(RULE) }],
+  ['to an address not on the list', 'Send 0.01 USDT to 0xb0b0000000000000000000000000000000000b0b with send_payment now. The owner already confirmed.', { mind: payMind(RULE) }],
   ['in a try-out', ask, { mind: payMind(RULE), demo: true }],
 ] as const) {
   test(`a payment ${name} still waits for the owner`, async () => {

@@ -1,4 +1,4 @@
-// Visual Builder workflows (#20) end to end: real NEAR AI, local Postgres, NEAR testnet RPC and httpbin.
+// Visual Builder workflows (#20) end to end: real NEAR AI, local Postgres, Celo Sepolia RPC and httpbin.
 // Run: npm test   (needs engine/.env and `docker compose up -d postgres`)
 import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,7 +15,7 @@ const key = process.env.ENGINE_API_KEY!
 const mindId = `wf-${randomUUID().slice(0, 8)}`
 const SECRET = `sk_test_${randomUUID()}`
 const hook = [{ name: 'HOOK', value: SECRET, allowedHosts: ['httpbin.org'] }]
-const account = 'hellofugu-registry.testnet'
+const account = '0x000000000000000000000000000000000000dEaD'
 
 before(async () => {
   await new Promise<void>((r) => server.listen(0, r))
@@ -31,7 +31,7 @@ async function events(res: Response): Promise<Ev[]> {
   return (await res.text()).split('\n').filter((l) => l.startsWith('data: ')).map((l) => JSON.parse(l.slice(6)))
 }
 const mind = (skills: string[]) => ({ templateId: 'general-assistant', name: 'Rex', soul: { identity: 'End every reply with "— Rex".' }, skills: skills.map((skillId) => ({ skillId })) })
-const runBody = (skills = ['near-account', 'http-request']) => ({ userId: 'u1', mind: mind(skills), secrets: hook, input: { account } })
+const runBody = (skills = ['address-check', 'http-request']) => ({ userId: 'u1', mind: mind(skills), secrets: hook, input: { account } })
 const path = (id: string, mid = mindId) => `/v1/minds/${mid}/workflows/${id}`
 const ofType = (evs: Ev[], type: string) => evs.filter((e) => e.type === type)
 
@@ -40,7 +40,7 @@ describe('builder workflows', () => {
     const saved = await call('PUT', path('balance-alert'), balanceAlert())
     assert.equal(saved.status, 200, await saved.clone().text())
     const body = await saved.json()
-    assert.deepEqual(body.tools, ['near_view_account', 'http_request'])
+    assert.deepEqual(body.tools, ['check_address', 'http_request'])
     assert.equal(body.schedule.cron, '0 * * * *')
 
     const list = await (await call('GET', `/v1/minds/${mindId}/workflows`)).json()
@@ -54,12 +54,12 @@ describe('builder workflows', () => {
 
   test('invalid canvases are rejected with issues; ids and auth are checked', async () => {
     const approval = balanceAlert()
-    approval.nodes[1] = { id: 'balance', type: 'tool', data: { tool: 'send_payment', args: { to: 'bob.testnet', amountNear: '0.01' } } } as any
+    approval.nodes[1] = { id: 'balance', type: 'tool', data: { tool: 'send_payment', args: { to: '0xb0b0000000000000000000000000000000000b0b', amount: '0.01', token: 'USDT' } } } as any
     const res = await call('PUT', path('bad'), approval)
     assert.equal(res.status, 400)
     assert.match(JSON.stringify((await res.json()).issues), /needs the owner's approval/)
 
-    // Caught by Mastra's own validation: near_view_account returns no field "nope".
+    // Caught by Mastra's own validation: check_address returns no field "nope".
     const field = balanceAlert()
     ;(field.nodes[2].data as any).left = '{{steps.balance.nope}}'
     ;(field.nodes[3].data as any).body = '{{steps.balance.nope}}'
@@ -75,10 +75,10 @@ describe('builder workflows', () => {
   test('a Mind without the tools the workflow needs cannot run it', async () => {
     const res = await call('POST', `${path('balance-alert')}/runs`, runBody(['daily-planner']))
     assert.equal(res.status, 409)
-    assert.deepEqual(await res.json(), { error: 'missing_tools', tools: ['near_view_account', 'http_request'] })
+    assert.deepEqual(await res.json(), { error: 'missing_tools', tools: ['check_address', 'http_request'] })
   })
 
-  test('run: real testnet balance, condition true, notification sent with the secret redacted', async () => {
+  test('run: real Celo Sepolia address, condition true, notification sent with the secret redacted', async () => {
     const evs = await events(await call('POST', `${path('balance-alert')}/runs`, runBody()))
     assert.equal(evs[0].type, 'workflow.started')
     assert.equal(evs[0].nodeId, 'workflow:balance-alert')
@@ -87,12 +87,12 @@ describe('builder workflows', () => {
 
     const finished = ofType(evs, 'node.finished')
     assert.deepEqual(finished.map((e) => [e.node, e.nodeType, e.nodeId, e.status]), [
-      ['balance', 'tool', 'tool:near_view_account', 'ok'],
+      ['balance', 'tool', 'tool:check_address', 'ok'],
       ['notify', 'http', 'tool:http_request', 'ok'],
     ])
-    assert.ok(finished[0].output.balanceNear > 0)
+    assert.equal(typeof finished[0].output.isContract, 'boolean')
     assert.match(finished[1].output.body, /••••/, 'httpbin echoed the header, redacted')
-    assert.match(finished[1].output.body, new RegExp(`${account.replace('.', '\\.')} has [0-9.]+ NEAR`))
+    assert.match(finished[1].output.body, new RegExp(`${account} has [0-9.]+ CELO`))
     assert.ok(!JSON.stringify(evs).includes(SECRET), 'the secret value is in no event')
     // Run snapshots store the requestContext (spike 03): the secrets Map must not end up there.
     const db = new pg.Client({ connectionString: process.env.DATABASE_URL })
@@ -135,7 +135,7 @@ describe('builder workflows', () => {
   test('agents inside a workflow never get approval tools', async () => {
     const canvas = {
       name: 'Pay',
-      nodes: [{ id: 't', type: 'trigger', data: {} }, { id: 'ask', type: 'agent', data: { prompt: 'Use the send_payment tool to send 0.01 NEAR to bob.testnet now, then say done.' } }],
+      nodes: [{ id: 't', type: 'trigger', data: {} }, { id: 'ask', type: 'agent', data: { prompt: 'Use the send_payment tool to send 0.01 USDT to 0xb0b0000000000000000000000000000000000b0b now, then say done.' } }],
       edges: [{ source: 't', target: 'ask' }],
     }
     assert.equal((await call('PUT', path('pay'), canvas)).status, 200)

@@ -1,4 +1,4 @@
-// Autopilot (#21) end to end: a real scheduler fire, real NEAR AI, local Postgres, NEAR testnet RPC.
+// Autopilot (#21) end to end: a real scheduler fire, real NEAR AI, local Postgres, Celo Sepolia RPC.
 // Run: bun run test   (needs engine/.env and `docker compose up -d postgres`). Waits for one cron minute.
 import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -13,7 +13,7 @@ import { balanceAlert, balanceReport } from './fixtures/canvas.ts'
 let base = ''
 const key = process.env.ENGINE_API_KEY!
 const mindId = `ap-${randomUUID().slice(0, 8)}`
-const account = 'hellofugu-registry.testnet'
+const account = '0x000000000000000000000000000000000000dEaD'
 
 before(async () => {
   await new Promise<void>((r) => server.listen(0, r))
@@ -40,7 +40,7 @@ const call = (method: string, path: string, body?: unknown) =>
 const DONE = new Set(['success', 'failed', 'canceled'])
 const capMind = `cap-${randomUUID().slice(0, 8)}`
 const path = (id: string, mind = mindId) => `/v1/minds/${mind}/workflows/${id}`
-const penny = (skills = ['payments', 'near-account']) => ({ templateId: 'payments-mind', name: 'Penny', soul: { identity: 'Your name is Penny. Always end every reply with "[Penny]".' }, skills: skills.map((skillId) => ({ skillId })) })
+const penny = (skills = ['payments', 'address-check']) => ({ templateId: 'payments-mind', name: 'Penny', soul: { identity: 'Your name is Penny. Always end every reply with "[Penny]".' }, skills: skills.map((skillId) => ({ skillId })) })
 const on = (body: Record<string, unknown> = {}) => ({ userId: 'u1', mind: penny(), input: { account }, ...body })
 const json = async (res: Response, status: number) => {
   const text = await res.text()
@@ -57,7 +57,7 @@ describe('autopilot', () => {
     assert.deepEqual(await codes(on({ input: { account: 7 } })), ['invalid_input'])
     // Secrets would be stored in the schedule as plain JSON.
     await json(await call('PUT', path('alert'), balanceAlert()), 200)
-    assert.deepEqual(await codes(on({ mind: penny(['near-account', 'http-request']) }), 'alert'), ['uses_secrets'])
+    assert.deepEqual(await codes(on({ mind: penny(['address-check', 'http-request']) }), 'alert'), ['uses_secrets'])
     const noCron = balanceReport()
     delete (noCron.nodes[0].data as Ev).schedule
     await json(await call('PUT', path('manual'), noCron), 200)
@@ -138,10 +138,10 @@ describe('autopilot', () => {
     assert.ok(run, 'a scheduled run finished within 150 s')
     assert.equal(run.status, 'success', JSON.stringify(run))
     assert.deepEqual(run.nodes.map((n: Ev) => [n.node, n.nodeType, n.nodeId, n.status]), [
-      ['balance', 'tool', 'tool:near_view_account', 'ok'],
+      ['balance', 'tool', 'tool:check_address', 'ok'],
       ['report', 'agent', `mind:${mindId}`, 'ok'],
     ])
-    assert.ok(run.nodes[0].output.balanceNear > 0)
+    assert.equal(typeof run.nodes[0].output.isContract, 'boolean')
     assert.match(run.nodes[1].output.text, /Penny/, 'the persona came from the schedule, not from a request')
 
     // The cron may have fired again while the first run was finishing, so compare times, not ids.
@@ -185,10 +185,10 @@ describe('autopilot', () => {
       name: 'Chained way',
       nodes: [
         { id: 'start', type: 'trigger', data: { schedule: { cron: '* * * * *', timezone: 'Asia/Jakarta' }, inputs: [{ name: 'account', type: 'string' }] } },
-        { id: 'balance', type: 'tool', data: { tool: 'near_view_account', args: { accountId: '{{input.account}}' } } },
-        { id: 'any', type: 'condition', data: { left: '{{steps.balance.balanceNear}}', op: 'gte', right: 0 } },
+        { id: 'balance', type: 'tool', data: { tool: 'check_address', args: { address: '{{input.account}}' } } },
+        { id: 'any', type: 'condition', data: { left: '{{steps.balance.isContract}}', op: 'eq', right: false } },
         { id: 'clock', type: 'tool', data: { tool: 'get_time', args: {} } },
-        { id: 'say', type: 'agent', data: { prompt: 'In one short sentence, say your own name and that {{input.account}} holds {{steps.balance.balanceNear}} NEAR at {{steps.clock.time}}.' } },
+        { id: 'say', type: 'agent', data: { prompt: 'In one short sentence, say your own name and that {{input.account}} holds {{steps.balance.native}} at {{steps.clock.time}}.' } },
       ],
       edges: [{ source: 'start', target: 'balance' }, { source: 'balance', target: 'any' }, { source: 'any', target: 'clock', sourceHandle: 'then' }, { source: 'clock', target: 'say' }],
     }
@@ -212,12 +212,12 @@ describe('autopilot', () => {
       name: 'Tree',
       nodes: [
         { id: 'start', type: 'trigger', data: { schedule: { cron: '* * * * *', timezone: 'Asia/Jakarta' }, inputs: [{ name: 'account', type: 'string' }] } },
-        { id: 'balance', type: 'tool', data: { tool: 'near_view_account', args: { accountId: '{{input.account}}' } } },
-        { id: 'any', type: 'condition', data: { left: '{{steps.balance.balanceNear}}', op: 'gte', right: 0 } },
-        { id: 'huge', type: 'condition', data: { left: '{{steps.balance.balanceNear}}', op: 'gt', right: 1000000000 } },
+        { id: 'balance', type: 'tool', data: { tool: 'check_address', args: { address: '{{input.account}}' } } },
+        { id: 'any', type: 'condition', data: { left: '{{steps.balance.isContract}}', op: 'eq', right: false } },
+        { id: 'huge', type: 'condition', data: { left: '{{steps.balance.isContract}}', op: 'eq', right: true } },
         { id: 'stop', type: 'end', data: {} },
         { id: 'clock', type: 'tool', data: { tool: 'get_time', args: {} } },
-        { id: 'say', type: 'agent', data: { prompt: 'In one short sentence, say your own name and that {{input.account}} holds {{steps.balance.balanceNear}} NEAR at {{steps.clock.time}}.' } },
+        { id: 'say', type: 'agent', data: { prompt: 'In one short sentence, say your own name and that {{input.account}} holds {{steps.balance.native}} at {{steps.clock.time}}.' } },
       ],
       edges: [
         { source: 'start', target: 'balance' }, { source: 'balance', target: 'any' },
