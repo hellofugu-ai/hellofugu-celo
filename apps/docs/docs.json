@@ -1,0 +1,121 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "HelloFugu",
+  "description": "Documentation for HelloFugu: AI agents on NEAR whose money rules sit outside the model.",
+  "colors": {
+    "primary": "#3E5C00",
+    "light": "#D8F04A",
+    "dark": "#3E5C00"
+  },
+  "background": {
+    "color": {
+      "light": "#F3F2EE",
+      "dark": "#11110F"
+    }
+  },
+  "fonts": {
+    "family": "Geist"
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://docs.hellofugu.xyz"
+  },
+  "favicon": "/favicon.svg",
+  "navbar": {
+    "links": [
+      {
+        "label": "Trust",
+        "href": "https://trust.hellofugu.xyz"
+      },
+      {
+        "label": "Status",
+        "href": "https://status.hellofugu.xyz"
+      },
+      {
+        "type": "github",
+        "href": "https://github.com/hellofugu-ai/hellofugu-celo"
+      }
+    ]
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "index",
+              "quickstart",
+              "how-it-works",
+              "tech-stack"
+            ]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "minds",
+              "skills",
+              "wallet-and-approvals",
+              "verified-replies",
+              "privacy",
+              "security",
+              "autopilot",
+              "telegram",
+              "connections",
+              "agent"
+            ]
+          },
+          {
+            "group": "Track features",
+            "pages": [
+              "tracks",
+              "haggling",
+              "agent-market",
+              "contract-check",
+              "payments-csv",
+              "relayer",
+              "swarm-auction"
+            ]
+          },
+          {
+            "group": "API",
+            "pages": [
+              "api-reference",
+              "api",
+              "events",
+              "errors",
+              "status"
+            ]
+          },
+          {
+            "group": "Smart contracts",
+            "pages": [
+              "contracts"
+            ]
+          },
+          {
+            "group": "More",
+            "pages": [
+              "run-locally",
+              "connectors",
+              "hackathon-phase"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Endpoints",
+        "openapi": "https://raw.githubusercontent.com/hellofugu-ai/hellofugu-celo/main/docs/openapi.json"
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "x": "https://x.com/hellofuguai",
+      "github": "https://github.com/hellofugu-ai/hellofugu-celo"
+    }
+  }
+}
