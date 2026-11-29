@@ -39,21 +39,12 @@ export const config = {
   // local dev FE). `feOrigin`, the first one, is where Composio sends the owner back after connecting an app.
   feOrigins,
   feOrigin: feOrigins[0],
-  // NEP-413 `recipient` the wallet signs for; the FE must use the same value.
-  authRecipient: process.env.AUTH_RECIPIENT ?? 'hellofugu.app',
-  authMessage: 'Sign in to HelloFugu',
-  nearRpcUrl: process.env.NEAR_RPC_URL ?? 'https://rpc.testnet.near.org',
-  // Meta-transaction relayer (realworld track, src/relay.ts): it pays gas only for allowed calls to the registry contract.
-  // Off (503 relay_not_configured) until both relayer values are set. rpc.testnet.near.org is deprecated, so the relay
-  // defaults to FastNear's testnet RPC unless NEAR_RPC_URL names another.
-  registryContractId: process.env.REGISTRY_CONTRACT_ID ?? 'hellofugu-registry.testnet',
-  relayerAccountId: process.env.RELAYER_ACCOUNT_ID ?? '',
-  relayerPrivateKey: process.env.RELAYER_PRIVATE_KEY ?? '',
-  relayRpcUrl: process.env.NEAR_RPC_URL ?? 'https://test.rpc.fastnear.com',
+  // SIWE (EIP-4361): the domain the wallet signs for must be the web app's host; the FE uses the challenge's values.
+  authDomain: process.env.AUTH_DOMAIN ?? new URL(feOrigins[0]).host,
+  authStatement: 'Sign in to HelloFugu',
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   // Judge try-out mode (#43). Off unless DEMO_MODE=true; the shared demo wallet's agent key is optional.
   demoMode: process.env.DEMO_MODE === 'true',
-  demoWalletKey: process.env.DEMO_OUTLAYER_API_KEY ?? '',
   demo: { runsPerUser: 20, runsPerIpPerHour: 60, signupsPerIpPerHour: 10, paymentsPerUser: 2, mailPerUser: 2, retentionDays: 7 },
   // Run limits for every user, try-out or wallet (a wallet login only needs a free testnet account, so the try-out limits
   // alone do not protect the shared NEAR AI credit): runs per user per hour and per UTC day, runs per UTC day across all
@@ -61,9 +52,12 @@ export const config = {
   // Hackathon phase only: on testnet every run is paid from the team's shared credit. On mainnet owners pay for their own
   // runs from their own credits (pay as you go), and the run limits are replaced by the owner's balance.
   limits: { runsPerUserPerHour: 60, runsPerUserPerDay: 300, runsPerDayGlobal: count('RUNS_PER_DAY_GLOBAL', 3000), challengesPerIpPerHour: 60 },
-  // OutLayer (#14, #15): the wallet API and the contract owners sign policy and freeze calls on.
-  outlayerUrl: process.env.OUTLAYER_URL ?? 'https://testnet-api.outlayer.ai',
-  outlayerContractId: process.env.OUTLAYER_CONTRACT_ID ?? 'outlayer.testnet',
+  // Pay as you go (src/credits.ts): the biller key holds BILLER_ROLE on the Credits contract. Without it runs are not
+  // charged (and not gated). Markup is added on top of NEAR AI's price; MIN_RUN_CREDITS is micro-USD (1e6 = $1).
+  billerPrivateKey: process.env.BILLER_PRIVATE_KEY ?? '',
+  creditMarkupPercent: count('CREDIT_MARKUP_PERCENT', 10),
+  minRunCredits: count('MIN_RUN_CREDITS', 2000),
+  creditsRequired: process.env.CREDITS_REQUIRED !== 'false',
   // Composio (#13). Without a key the connection routes answer 503 composio_not_configured.
   composioApiKey: process.env.COMPOSIO_API_KEY ?? '',
   composioUrl: process.env.COMPOSIO_URL ?? 'https://backend.composio.dev/api/v3.1',
@@ -75,13 +69,10 @@ export const config = {
   // The shared try-out inbox (its inbox id, which is its address), on key slot 0. Empty: try-out Minds get no inbox.
   demoInbox: (process.env.DEMO_AGENTMAIL_INBOX ?? '').trim().toLowerCase(),
   mail: { maxRecipients: 5, sendsPerMindPerDay: 20 },
-  // Paid data (#150): the account a Mind pays for a data report (it must be on the paying wallet's address list,
-  // or the policy refuses the payment). Empty: the shop answers 503 shop_not_configured.
-  shopPayTo: (process.env.SHOP_PAY_TO ?? '').trim().toLowerCase(),
-  // Best Price Buyer (#176): several sellers for the same items, `account:multiplier` pairs separated by commas
-  // (`a.testnet:1,b.testnet:0.8`); a seller's price is the item's base price times its multiplier. Each account must be
-  // on the paying wallet's address list too. Empty: SHOP_PAY_TO is the only seller, at the base price.
-  shopSellers: (process.env.SHOP_SELLERS ?? '').trim().toLowerCase(),
+  // x402 seller (src/x402Shop.ts): paid data reports a Mind (or anyone) can buy per request in a stablecoin.
+  // X402_API_KEY is the Celo facilitator key from x402.celo.org; X402_PAY_TO receives the payments. Off without both.
+  x402ApiKey: process.env.X402_API_KEY ?? '',
+  x402PayTo: (process.env.X402_PAY_TO ?? '').trim(),
   // Telegram (#168). The Bot API base (tests point it at a fake). The webhook base is the public API URL Telegram
   // calls (https://api.hellofugu.xyz); without it, local dev polls getUpdates instead (TELEGRAM_POLLING=true).
   telegramApiUrl: process.env.TELEGRAM_API_URL ?? 'https://api.telegram.org',

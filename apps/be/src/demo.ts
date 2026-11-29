@@ -5,6 +5,7 @@
 import type { IncomingMessage } from 'node:http'
 import { isIPv6 } from 'node:net'
 import { config } from './config.ts'
+import { assertCredits } from './credits.ts'
 import { newId, randomToken, sha256 } from './crypto.ts'
 import { query } from './db.ts'
 import { HttpError } from './http.ts'
@@ -50,9 +51,9 @@ setInterval(sweepDemoWindows, 10 * 60_000).unref()
 export async function createDemoUser(req: IncomingMessage): Promise<{ user: User; token: string }> {
   if (!config.demoMode) throw new HttpError(404, 'not_found')
   if (!hit(`signup:${clientIp(req)}`, config.demo.signupsPerIpPerHour)) throw new HttpError(429, 'demo_rate_limited')
-  const user: User = { id: newId('usr'), nearAccountId: `demo:${randomToken(9)}`, demo: true }
+  const user: User = { id: newId('usr'), address: `demo:${randomToken(9)}`, demo: true }
   // `demo:` cannot be a NEAR account id (no colons), so a demo user never collides with a wallet login.
-  await query('insert into users (id, near_account_id, is_demo) values ($1, $2, true)', [user.id, user.nearAccountId])
+  await query('insert into users (id, wallet_address, is_demo) values ($1, $2, true)', [user.id, user.address])
   const token = randomToken()
   await query('insert into sessions (token_hash, user_id, expires_at) values ($1, $2, $3)', [sha256(token), user.id, new Date(Date.now() + config.sessionTtlMs)])
   return { user, token }
@@ -104,6 +105,8 @@ export async function assertRunAllowed(user: User, req: IncomingMessage) {
   const userKey = `user-run:${user.id}`
   if (user.demo && full(ipKey, config.demo.runsPerIpPerHour, now)) throw new HttpError(429, 'demo_rate_limited')
   if (full(userKey, limits.runsPerUserPerHour, now)) throw new HttpError(429, 'run_rate_limited', { limit: limits.runsPerUserPerHour, window: 'hour' })
+  // Pay as you go: the owner must have credits left (read on chain) before anything is recorded.
+  await assertCredits(user)
   if (user.demo) hit(ipKey, config.demo.runsPerIpPerHour, now)
   hit(userKey, limits.runsPerUserPerHour, now)
   today.n++
