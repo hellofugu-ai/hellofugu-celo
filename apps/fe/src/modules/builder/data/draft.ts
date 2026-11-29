@@ -6,7 +6,7 @@
 // can't hold isn't opened here.
 
 import type { Canvas, CanvasNode } from "@/modules/autopilot/api"
-import { HTTP_FIELDS, NEAR_ACCOUNT, toolInfo, type BuilderTool } from "@/modules/builder/data/tools"
+import { EVM_ADDRESS, HTTP_FIELDS, toolInfo, type BuilderTool } from "@/modules/builder/data/tools"
 import { shortAddress } from "@/lib/format"
 
 export type Repeat = "daily" | "weekdays" | "weekly"
@@ -234,24 +234,24 @@ export function workflowIdFor(name: string, taken: string[]): string {
 export const comparable = (r: { kind: string }) => r.kind !== "list"
 
 /** The results an If (or a later prompt) can look at: each earlier tool step's fields. */
-/** The Mind whose wallet a "Check a NEAR account" step may look at, to name it instead of its address. */
+/** The Mind whose wallet a "Check an address" step may look at, to name it instead of its address. */
 export type Self = { name: string; address: string }
 
-/** Whose account: the Mind's own name, else the account as typed (a long implicit one shortened). */
+/** Whose address: the Mind's own name, else the address shortened (0x1234…abcd). */
 export function accountWho(account: string, self?: Self): string {
   const a = account.trim()
-  if (self?.address && a === self.address) return self.name
-  return /^[0-9a-f]{64}$/.test(a) ? shortAddress(a) : a
+  if (self?.address && a.toLowerCase() === self.address.toLowerCase()) return self.name
+  return shortAddress(a)
 }
 
 /**
- * Where a step's results come from, in words (Ancung, 10 Nov: two "Balance (NEAR)" didn't say
- * whose): "Omaga's wallet", "lin1er.testnet", a website's host, else the step's title.
+ * Where a step's results come from, in words (Ancung, 10 Nov: two "Balance" results didn't say
+ * whose): "Omaga's wallet", "0x1234…abcd", a website's host, else the step's title.
  */
 export function stepSource(s: Step, self?: Self): string {
-  if (s.kind === "tool" && s.tool === "near_view_account" && s.args.accountId?.trim()) {
-    const who = accountWho(s.args.accountId, self)
-    return self?.address && s.args.accountId.trim() === self.address ? `${who}'s wallet` : who
+  if (s.kind === "tool" && s.tool === "check_address" && s.args.address?.trim()) {
+    const who = accountWho(s.args.address, self)
+    return self?.address && s.args.address.trim().toLowerCase() === self.address.toLowerCase() ? `${who}'s wallet` : who
   }
   if (s.kind === "http") {
     try {
@@ -270,8 +270,8 @@ export function resultsBefore(steps: Step[], index = steps.length, self?: Self) 
       step: stepTitle(s),
       stepKind: s.kind,
       source: stepSource(s, self),
-      // A balance names its account in prompts: {Balance of Omaga}, {Balance of lin1er.testnet}.
-      who: s.kind === "tool" && s.tool === "near_view_account" && s.args.accountId?.trim() ? accountWho(s.args.accountId, self) : undefined,
+      // A balance names its address in prompts: {Stablecoin balances of Omaga}, {Stablecoin balances of 0x1234…abcd}.
+      who: s.kind === "tool" && s.tool === "check_address" && s.args.address?.trim() ? accountWho(s.args.address, self) : undefined,
       ...f,
     }))
   )
@@ -308,7 +308,7 @@ function stepProblems(s: Step, out: DraftProblem[]) {
     if (s.kind === "tool") {
       for (const a of toolInfo(s.tool)?.args ?? []) {
         const v = (s.args[a.name] ?? "").trim()
-        if (a.kind === "account" && !NEAR_ACCOUNT.test(v)) out.push({ where: s.id, text: "Enter a valid NEAR account, for example shop.testnet." })
+        if (a.kind === "account" && !EVM_ADDRESS.test(v)) out.push({ where: s.id, text: "Enter a 0x address: 0x and 40 letters or digits." })
         if ((a.kind === "text" || a.kind === "note") && !v && !a.optional) out.push({ where: s.id, text: `${a.label} is required.` })
         if (a.kind === "time" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) out.push({ where: s.id, text: "Time is required." })
         if (a.kind === "minutes" && !(Number.isInteger(Number(v)) && Number(v) >= 5 && Number(v) <= 480)) out.push({ where: s.id, text: "Minutes must be a whole number from 5 to 480." })
@@ -502,7 +502,7 @@ export function canPlace(line: Block[], path: LinePath, index: number, kind: Blo
 
 const REF = /\{\{\s*steps\.([\w-]+)\.(\w+)\s*\}\}/g
 
-/** "Balance (NEAR)" -> "Balance"; a second "Balance" from another step becomes "Balance 2". */
+/** "Is a contract (true or false)" -> "Is a contract"; a second "Balance" from another step becomes "Balance 2". */
 type Token = { stepId: string; name: string; label: string; who?: string; stepKind?: Step["kind"] }
 
 export function tokenLabels(results: Token[]): Map<string, string> {

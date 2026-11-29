@@ -14,9 +14,9 @@ export const OPS: { op: Op; label: string; number?: boolean }[] = [
 export function ifTitle(b: IfBlock, steps: Step[]): string {
   const field = stepFields(steps.find((s) => s.id === b.stepId)).find((f) => f.name === b.field)
   if (!field || !b.right.trim()) return "Pick what to check"
-  // "If balance is less than 5 NEAR", "If weekday is Friday", "If weekday is not Sunday".
+  // "If status code is less than 400", "If weekday is Friday", "If weekday is not Sunday".
   const label = OPS.find((o) => o.op === b.op)?.label ?? b.op
   const verb = label.startsWith("is") ? label : `is ${label}`
   const what = field.label.replace(/ \(.*\)$/, "").toLowerCase()
-  return `If ${what} ${verb} ${b.right.trim()}${field.name === "balanceNear" ? " NEAR" : ""}`
+  return `If ${what} ${verb} ${b.right.trim()}`
 }

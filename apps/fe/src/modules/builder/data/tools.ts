@@ -15,7 +15,7 @@ export type BuilderTool = {
   tool: string
   title: string
   line: string
-  /** account: a NEAR account; text: one line; time: HH:MM today; minutes: a length; note: text with the Mind's notes as chips. */
+  /** account: a 0x address; text: one line; time: HH:MM today; minutes: a length; note: text with the Mind's notes as chips. */
   args: { name: string; label: string; kind: "account" | "text" | "time" | "minutes" | "note"; placeholder?: string; optional?: boolean; hint?: string }[]
   /** Values for a new step of this tool. */
   defaults?: Record<string, string>
@@ -32,11 +32,15 @@ export const sheetIdOf = (v: string) => v.match(/\/spreadsheets\/d\/([\w-]+)/)?.
 
 export const TOOLS: BuilderTool[] = [
   {
-    tool: "near_view_account",
-    title: "Check a NEAR account",
-    line: "Its balance on testnet",
-    args: [{ name: "accountId", label: "Account", kind: "account" }],
-    fields: [{ name: "balanceNear", label: "Balance (NEAR)", kind: "number" }],
+    tool: "check_address",
+    title: "Check an address",
+    line: "Its stablecoin balances, and whether it is a contract",
+    args: [{ name: "address", label: "Address", kind: "account" }],
+    fields: [
+      { name: "balances", label: "Stablecoin balances", kind: "list" },
+      { name: "native", label: "Balance for fees", kind: "text" },
+      { name: "isContract", label: "Is a contract (true or false)", kind: "text" },
+    ],
   },
   {
     tool: "get_time",
@@ -176,5 +180,5 @@ export const HTTP_FIELDS: BuilderTool["fields"] = [
 
 export const toolInfo = (tool: string) => TOOLS.find((t) => t.tool === tool) ?? null
 
-/** NEAR testnet account ids: named (`shop.testnet`) or implicit (64 hex). */
-export const NEAR_ACCOUNT = /^(([a-z\d]+[-_])*[a-z\d]+\.)*([a-z\d]+[-_])*[a-z\d]+$/
+/** A 0x address (40 hex characters). */
+export const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/

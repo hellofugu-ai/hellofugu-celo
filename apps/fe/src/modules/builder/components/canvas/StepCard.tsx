@@ -62,7 +62,7 @@ export function StepCard({
     )
   }
   const info = toolInfo(step.tool)
-  const account = step.args.accountId
+  const account = step.args.address
   const own = step.tool === "googlecalendar_block_time" ? `${step.args.title?.trim() || "An event"} at ${step.args.at || "09:00"}` : step.tool === "mail_send_to_owner" ? step.args.subject?.trim() || "No subject yet" : null
   return (
     <BlockCard

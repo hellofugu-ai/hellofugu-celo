@@ -34,8 +34,6 @@ export function runSummary(run: WorkflowRun, name: string): string | null {
   if (failed) return cut(`A step failed: ${(failed.error ?? "no reason given").replace(/^\w*Error:\s*/, "")}`)
   const wrote = [...run.nodes].reverse().find((n) => n.nodeType === "agent" && textOf(n.output))
   if (wrote) return cut(plainText(textOf(wrote.output)!))
-  const balance = run.nodes.find((n) => n.output && typeof (n.output as { balanceNear?: unknown }).balanceNear !== "undefined")
-  if (balance && run.status === "success") return `Balance ${String((balance.output as { balanceNear: unknown }).balanceNear)} NEAR, no note needed`
   if (run.status === "running") return null
   if (run.status === "success") return `${name} finished every step.`
   return null

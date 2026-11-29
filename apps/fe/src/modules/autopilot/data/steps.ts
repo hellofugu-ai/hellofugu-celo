@@ -1,5 +1,5 @@
 // A job's steps in plain words (design P1.1 "Steps"), read from its saved canvas in run order.
-// No code, no ids: "Check 7a1c90e2…a84f3b", "If the balance is under 5 NEAR".
+// No code, no ids: "Check 0x1234…abcd", "If the status code is at least 400".
 
 import type { Canvas, CanvasNode } from "@/modules/autopilot/api"
 import { scheduleText, zoneName } from "@/modules/autopilot/data/schedule"
@@ -22,7 +22,7 @@ export type JobStep = {
 
 const OP: Record<string, string> = { eq: "is", ne: "is not", lt: "is under", lte: "is at most", gt: "is over", gte: "is at least" }
 
-/** "{{steps.balance.balanceNear}}" -> "the balance". */
+/** "{{steps.balance.balances}}" -> "the balance". */
 function refName(ref: string): string {
   const field = ref.match(/\{\{\s*(?:steps\.[\w-]+|input)\.(\w+)\s*\}\}/)?.[1]
   if (!field) return "the value"
@@ -31,7 +31,7 @@ function refName(ref: string): string {
 }
 
 const TOOL: Record<string, (args: Record<string, unknown>) => string> = {
-  near_view_account: (a) => `Check ${typeof a.accountId === "string" ? shortAddress(a.accountId) : "an account"}`,
+  check_address: (a) => `Check ${typeof a.address === "string" ? shortAddress(a.address) : "an address"}`,
   get_balance: () => "Check the balance",
   get_time: () => "Check the time",
   add_numbers: () => "Add up numbers",
@@ -52,7 +52,7 @@ const TOOL: Record<string, (args: Record<string, unknown>) => string> = {
 function resultsOf(canvas: Canvas, self?: Self) {
   return canvas.nodes.flatMap((n) => {
     const fields = n.type === "tool" ? (toolInfo(n.data.tool)?.fields ?? []) : n.type === "http" ? HTTP_FIELDS : []
-    const account = n.type === "tool" && n.data.tool === "near_view_account" && typeof n.data.args?.accountId === "string" ? n.data.args.accountId : null
+    const account = n.type === "tool" && n.data.tool === "check_address" && typeof n.data.args?.address === "string" ? n.data.args.address : null
     return fields.map((f) => ({ stepId: n.id, name: f.name, label: f.label, who: account ? accountWho(account, self) : undefined, stepKind: n.type === "http" ? ("http" as const) : ("tool" as const) }))
   })
 }
@@ -64,9 +64,9 @@ function stepOf(n: CanvasNode, mind: string, results: Results, self?: Self): Job
     case "trigger":
       return { id: n.id, kind: n.type, title: scheduleText(n.data.schedule?.cron), note: `${zoneName(n.data.schedule?.timezone)} time` }
     case "tool":
-      if (n.data.tool === "near_view_account" && typeof n.data.args?.accountId === "string") {
-        const own = self?.address && n.data.args.accountId.trim() === self.address
-        return { id: n.id, kind: n.type, title: own ? `Check ${mind}'s wallet` : `Check ${accountWho(n.data.args.accountId, self)}` }
+      if (n.data.tool === "check_address" && typeof n.data.args?.address === "string") {
+        const own = self?.address && n.data.args.address.trim().toLowerCase() === self.address.toLowerCase()
+        return { id: n.id, kind: n.type, title: own ? `Check ${mind}'s wallet` : `Check ${accountWho(n.data.args.address, self)}` }
       }
       return { id: n.id, kind: n.type, title: (TOOL[n.data.tool] ?? (() => "Use a tool"))(n.data.args ?? {}) }
     case "http": {
@@ -79,8 +79,7 @@ function stepOf(n: CanvasNode, mind: string, results: Results, self?: Self): Job
       return { id: n.id, kind: n.type, title: `Call ${host}` }
     }
     case "condition": {
-      const unit = /balance/i.test(n.data.left) ? " NEAR" : ""
-      return { id: n.id, kind: n.type, title: `If ${refName(n.data.left)} ${OP[n.data.op] ?? n.data.op} ${String(n.data.right)}${unit}` }
+      return { id: n.id, kind: n.type, title: `If ${refName(n.data.left)} ${OP[n.data.op] ?? n.data.op} ${String(n.data.right)}` }
     }
     case "agent": {
       // Earlier results show as chips, as in the Builder.

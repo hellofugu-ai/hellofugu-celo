@@ -26,17 +26,18 @@ describe("Autopilot schedules in plain words (#21)", () => {
 
 describe("ready jobs and their steps", () => {
   const balance = IDEAS.find((i) => i.workflowId === "morning-balance-check")!
-  const canvas = balance.canvas({ timezone: "Asia/Jakarta", address: "83e05486fc84f7150a70fe44bdfc0692c19182cdd72af7721c9a8a2a511e98bd" })
+  const canvas = balance.canvas({ timezone: "Asia/Jakarta", address: "0x7777777777777777777777777777777777777777" })
 
   it("are valid canvases: one trigger, a then edge, no money tools", () => {
     for (const idea of IDEAS) {
-      const c = idea.canvas({ timezone: "UTC", address: "x.testnet" })
+      const c = idea.canvas({ timezone: "UTC", address: "0x5555555555555555555555555555555555555555" })
       expect(c.nodes.filter((n) => n.type === "trigger")).toHaveLength(1)
       expect(c.nodes.some((n) => n.type === "tool" && n.data.tool === "send_payment")).toBe(false)
       expect(JSON.stringify(c)).not.toContain("{{secrets.")
       for (const e of c.edges) expect(c.nodes.some((n) => n.id === e.target)).toBe(true)
     }
-    expect(canvas.edges.find((e) => e.source === "low")?.sourceHandle).toBe("then")
+    expect(canvas.edges).toContainEqual({ source: "balance", target: "note" })
+    expect(JSON.stringify(canvas)).not.toMatch(/NEAR|near_|testnet/)
   })
 
 })
@@ -45,15 +46,15 @@ describe("run lines and refusals", () => {
   const run = (status: string, nodes: object[]) => ({ runId: "r", trigger: "manual" as const, status, startedAt: "", updatedAt: "", nodes: nodes as never })
 
   it("prefers what the Mind wrote, then what it found, then the error", () => {
-    expect(runSummary(run("success", [{ nodeType: "tool", status: "ok", output: { balanceNear: 0.76 } }, { nodeType: "agent", status: "ok", output: { text: "Top it up." } }]), "Omaga")).toBe("Top it up.")
-    expect(runSummary(run("success", [{ nodeType: "tool", status: "ok", output: { balanceNear: 42 } }]), "Omaga")).toBe("Balance 42 NEAR, no note needed")
-    expect(runSummary(run("failed", [{ nodeType: "tool", status: "error", error: "Error: NEAR RPC: timeout" }]), "Omaga")).toBe("A step failed: NEAR RPC: timeout")
+    expect(runSummary(run("success", [{ nodeType: "tool", status: "ok", output: { balances: [] } }, { nodeType: "agent", status: "ok", output: { text: "Top it up." } }]), "Omaga")).toBe("Top it up.")
+    expect(runSummary(run("success", [{ nodeType: "tool", status: "ok", output: { balances: [] } }]), "Omaga")).toBe("Omaga finished every step.")
+    expect(runSummary(run("failed", [{ nodeType: "tool", status: "error", error: "Error: RPC: timeout" }]), "Omaga")).toBe("A step failed: RPC: timeout")
     expect(runSummary(run("running", []), "Omaga")).toBeNull()
   })
 
   it("explains why a job can't be turned on (P1.4)", () => {
     expect(issueText({ code: "uses_secrets", message: "x" }, "Omaga")).toContain("can't use keys yet")
-    expect(issueText({ code: "missing_tools", message: "x", tools: ["near_view_account"] }, "Omaga")).toContain("Skills")
+    expect(issueText({ code: "missing_tools", message: "x", tools: ["check_address"] }, "Omaga")).toContain("Skills")
     expect(issueText({ code: "something_new", message: "Engine words." }, "Omaga")).toBe("Engine words.")
   })
 })

@@ -63,7 +63,7 @@ function newStep(kind: "agent" | "tool" | "http", address: string): Step {
     ? { id, kind, prompt: "" }
     : kind === "http"
       ? { id, kind, method: "GET", url: "https://", key: "", body: "" }
-      : { id, kind, tool: TOOLS[0].tool, args: { accountId: address } }
+      : { id, kind, tool: TOOLS[0].tool, args: { address } }
 }
 
 /** A new block of `kind` for a place; an If starts on the first value it can compare there. */

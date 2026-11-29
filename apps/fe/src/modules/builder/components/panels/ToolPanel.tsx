@@ -39,7 +39,7 @@ export function ToolPanel({
         <ChoiceSelect
           aria-label="Tool"
           value={step.tool}
-          onChange={(tool) => onChange({ tool, args: tool === "near_view_account" ? { accountId: address } : { ...(toolInfo(tool)?.defaults ?? {}) } })}
+          onChange={(tool) => onChange({ tool, args: tool === "check_address" ? { address } : { ...(toolInfo(tool)?.defaults ?? {}) } })}
           options={TOOLS.map((t) => ({ value: t.tool, label: t.title, icon: builderToolIcon(t.tool) }))}
         />
         {/* Rendered even when empty, so the field keeps its spacing. */}
@@ -50,11 +50,11 @@ export function ToolPanel({
           <Field key={a.name} as="label" label={a.label}>
             <Input
               value={step.args[a.name] ?? ""}
-              placeholder="shop.testnet"
+              placeholder="0x..."
               className="font-mono"
               autoCapitalize="none"
               spellCheck={false}
-              onChange={(e) => setArg(a.name, e.target.value.trim().toLowerCase())}
+              onChange={(e) => setArg(a.name, e.target.value.trim())}
             />
             {address && step.args[a.name] !== address && (
               <button type="button" className="w-fit text-xs font-medium text-foreground underline underline-offset-2" onClick={() => setArg(a.name, address)}>

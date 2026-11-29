@@ -8,7 +8,7 @@ export type BuilderInfo = {
   mindId: string
   /** The Mind's name, for "Ask {name}" and the panels' words. */
   name: string
-  /** The Mind's own wallet address, the default account a "Check a NEAR account" step looks at. */
+  /** The Mind's own wallet address, the default address a "Check an address" step looks at. */
   address: string
   /** Names the Mind's own wallet in results ("Balance of Omaga") instead of its long address. */
   self: Self

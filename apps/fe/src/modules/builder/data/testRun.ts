@@ -35,7 +35,10 @@ export function nodeSummary(output: unknown): string {
   if (!output || typeof output !== "object") return "Done"
   const o = output as Record<string, unknown>
   if (typeof o.text === "string" && o.text.trim()) return cut(o.text.trim())
-  if (typeof o.balanceNear === "number" || typeof o.balanceNear === "string") return `Balance ${o.balanceNear} NEAR`
+  if (Array.isArray(o.balances)) {
+    const held = (o.balances as { symbol?: unknown; amount?: unknown }[]).filter((b) => typeof b.symbol === "string" && typeof b.amount === "string")
+    return held.length ? held.map((b) => `${b.amount} ${b.symbol}`).join(", ") : "No stablecoins"
+  }
   if (typeof o.weekday === "string" && typeof o.time === "string") return `${o.weekday}, ${o.time}`
   if (Array.isArray(o.events)) return `${o.events.length} ${o.events.length === 1 ? "event" : "events"}`
   if (Array.isArray(o.emails)) return `${o.emails.length} ${o.emails.length === 1 ? "email" : "emails"}`

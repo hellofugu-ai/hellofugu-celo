@@ -9,7 +9,7 @@ import { APPS } from "@/modules/connections/data/apps"
 export function builderToolIcon(tool: string): ReactNode {
   const app = APPS.find((a) => tool.startsWith(`${a.toolkit}_`))
   if (app) return app.logo
-  if (tool === "near_view_account") return <SearchIcon />
+  if (tool === "check_address") return <SearchIcon />
   if (tool === "get_time") return <ClockIcon />
   if (tool === "mail_send_to_owner") return <MailIcon />
   return null

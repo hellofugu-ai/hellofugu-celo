@@ -59,23 +59,23 @@ describe("Builder stage 1 (#20)", () => {
     expect(fromCanvas(IDEAS[1].canvas({ timezone: "UTC", address: null }), "UTC")?.line).toHaveLength(1)
   })
 
-  it("stage 2: opens and saves a tool step and an If (the balance check idea)", () => {
-    const balance = IDEAS[0].canvas({ timezone: "Asia/Jakarta", address: "x.testnet" })
+  it("stage 2: opens and saves the balance check idea (a tool step, then a note)", () => {
+    const balance = IDEAS[0].canvas({ timezone: "Asia/Jakarta", address: "0x5555555555555555555555555555555555555555" })
     const d = fromCanvas(balance, "UTC")!
-    expect(stepsOf(d)).toEqual([{ id: "balance", kind: "tool", tool: "near_view_account", args: { accountId: "x.testnet" } }])
-    expect(ifOf(d)).toMatchObject({ stepId: "balance", field: "balanceNear", op: "lt", right: "5", else: [] })
-    expect(ifOf(d)?.then[0]?.kind).toBe("agent")
-    const again = toCanvas(d)
-    expect(again.nodes.find((n) => n.type === "condition")).toMatchObject({ data: { left: "{{steps.balance.balanceNear}}", op: "lt", right: 5 } })
-    expect(again.edges).toContainEqual({ source: "low", target: "note", sourceHandle: "then" })
-    expect(resultsBefore(stepsOf(d)).map((r) => r.label)).toEqual(["Balance (NEAR)"])
+    expect(stepsOf(d)[0]).toEqual({ id: "balance", kind: "tool", tool: "check_address", args: { address: "0x5555555555555555555555555555555555555555" } })
+    expect(stepsOf(d)[1]).toMatchObject({ id: "note", kind: "agent" })
+    expect(ifOf(d)).toBeUndefined()
+    expect(toCanvas(d).edges).toContainEqual({ source: "balance", target: "note" })
+    expect(resultsBefore(stepsOf(d)).map((r) => r.label)).toEqual(["Stablecoin balances", "Balance for fees", "Is a contract (true or false)"])
   })
 
   it("says what an If still needs", () => {
-    const tool = { id: "t", kind: "tool" as const, tool: "near_view_account", args: { accountId: "shop.testnet" } }
-    const iff: IfBlock = { id: "c", kind: "if", stepId: "t", field: "balanceNear", op: "lt", right: "", then: [], else: [] }
+    const tool = { id: "t", kind: "tool" as const, tool: "googlecalendar_list_events", args: {} }
+    const iff: IfBlock = { id: "c", kind: "if", stepId: "t", field: "count", op: "lt", right: "", then: [], else: [] }
     expect(draftProblems({ ...draft, line: [tool, iff] }).map((p) => p.text)).toEqual(["Enter a number in the If block.", "Add a step to If yes or If no."])
-    expect(draftProblems({ ...draft, line: [{ ...tool, args: { accountId: "Not An Account!" } }, iff] }).some((p) => p.where === "t")).toBe(true)
+    const address = { id: "a", kind: "tool" as const, tool: "check_address", args: { address: "shop.testnet" } }
+    expect(draftProblems({ ...draft, line: [address] }).map((p) => p.text)).toContain("Enter a 0x address: 0x and 40 letters or digits.")
+    expect(draftProblems({ ...draft, line: [{ ...address, args: { address: "0x5555555555555555555555555555555555555555" } }] }).some((p) => p.where === "a")).toBe(false)
     const time = { id: "n", kind: "tool" as const, tool: "get_time", args: {} }
     const weekend: IfBlock = { id: "c", kind: "if", stepId: "n", field: "weekday", op: "eq", right: "Friday", then: [{ id: "y", kind: "agent", prompt: "Weekend plan." }], else: [] }
     expect(draftProblems({ ...draft, line: [time, weekend] })).toEqual([])
@@ -102,7 +102,7 @@ describe("Builder stage 1 (#20)", () => {
 describe("Builder Test run (B1.2)", () => {
   it("says in a few words what each block did", async () => {
     const { nodeSummary } = await import("@/modules/builder/data/testRun")
-    expect(nodeSummary({ accountId: "x", balanceNear: 0.7488 })).toBe("Balance 0.7488 NEAR")
+    expect(nodeSummary({ address: "x", balances: [{ symbol: "USDT", amount: "0.75" }, { symbol: "USDC", amount: "2" }] })).toBe("0.75 USDT, 2 USDC")
     expect(nodeSummary({ text: "Top it up." })).toBe("Top it up.")
     expect(nodeSummary({ weekday: "Monday", time: "21:15" })).toBe("Monday, 21:15")
     expect(nodeSummary({ events: [{}, {}] })).toBe("2 events")
@@ -215,8 +215,9 @@ describe("TimePicker minutes", () => {
 })
 
 describe("Builder If ways, as in n8n (10 Nov)", () => {
-  const tool = { id: "t", kind: "tool" as const, tool: "near_view_account", args: { accountId: "shop.testnet" } }
-  const check = (then: Block[], els: Block[]): IfBlock => ({ id: "c", kind: "if", stepId: "t", field: "balanceNear", op: "lt", right: "5", then, else: els })
+  const tool = { id: "t", kind: "tool" as const, tool: "googlecalendar_list_events", args: {} }
+  const address = { id: "t", kind: "tool" as const, tool: "check_address", args: { address: "0x5555555555555555555555555555555555555555" } }
+  const check = (then: Block[], els: Block[]): IfBlock => ({ id: "c", kind: "if", stepId: "t", field: "count", op: "lt", right: "5", then, else: els })
 
   it("saves an empty Yes with a step on No as the opposite check", () => {
     const web = { id: "w", kind: "http" as const, method: "POST" as const, url: "https://hooks.example.com/x", key: "", body: "Low" }
@@ -239,10 +240,11 @@ describe("Builder If ways, as in n8n (10 Nov)", () => {
   })
 
   it("names whose balance an earlier result is", () => {
-    const self = { name: "Omaga", address: "a".repeat(64) }
-    const own = { ...tool, args: { accountId: self.address } }
-    const other = { ...tool, id: "t2", args: { accountId: "lin1er.testnet" } }
-    expect(resultsBefore([own, other], undefined, self).map((r) => r.source)).toEqual(["Omaga's wallet", "lin1er.testnet"])
+    const self = { name: "Omaga", address: "0x7777777777777777777777777777777777777777" }
+    const own = { ...address, args: { address: self.address.toUpperCase().replace("0X", "0x") } }
+    const other = { ...address, id: "t2", args: { address: "0x6666666666666666666666666666666666666666" } }
+    const sources = [...new Set(resultsBefore([own, other], undefined, self).map((r) => r.source))]
+    expect(sources).toEqual(["Omaga's wallet", "0x6666…6666"])
   })
 
 })
@@ -250,7 +252,7 @@ describe("Builder If ways, as in n8n (10 Nov)", () => {
 describe("Autopilot run text (10 Nov)", () => {
   it("sums up a Markdown note as one plain line", async () => {
     const { plainText } = await import("@/modules/autopilot/data/runs")
-    expect(plainText("Good morning!\n## 💰 Wallet **5.39 NEAR** [link](https://x.io)\n- one")).toBe("Good morning! 💰 Wallet 5.39 NEAR link one")
+    expect(plainText("Good morning!\n## 💰 Wallet **5.39 USDT** [link](https://x.io)\n- one")).toBe("Good morning! 💰 Wallet 5.39 USDT link one")
   })
 })
 
@@ -258,13 +260,13 @@ describe("Prompt chips (10 Nov)", () => {
   it("splits a prompt into text and named result chips", async () => {
     const { promptParts } = await import("@/modules/builder/data/draft")
     const results = [
-      { stepId: "t", name: "balanceNear", label: "Balance (NEAR)", who: "Omaga", stepKind: "tool" as const },
+      { stepId: "t", name: "balances", label: "Stablecoin balances", who: "Omaga", stepKind: "tool" as const },
       { stepId: "w", name: "body", label: "Answer", stepKind: "http" as const },
     ]
-    expect(promptParts("Has {{steps.t.balanceNear}} NEAR, price {{steps.w.body}}. {{steps.x.y}}", results)).toEqual([
+    expect(promptParts("Has {{steps.t.balances}} in all, price {{steps.w.body}}. {{steps.x.y}}", results)).toEqual([
       { text: "Has " },
-      { chip: "Balance of Omaga", ref: "{{steps.t.balanceNear}}", tone: "tool" },
-      { text: " NEAR, price " },
+      { chip: "Stablecoin balances of Omaga", ref: "{{steps.t.balances}}", tone: "tool" },
+      { text: " in all, price " },
       { chip: "Answer", ref: "{{steps.w.body}}", tone: "http" },
       { text: ". {{steps.x.y}}" },
     ])
@@ -291,7 +293,7 @@ describe("Add to my calendar and Email me (#146)", () => {
   })
 
   it("Email me offers only the notes earlier Ask steps wrote", () => {
-    const steps = [{ id: "bal", kind: "tool" as const, tool: "near_view_account", args: { accountId: "shop.testnet" } }, ...stepsOf(brief)]
+    const steps = [{ id: "bal", kind: "tool" as const, tool: "check_address", args: { address: "0x5555555555555555555555555555555555555555" } }, ...stepsOf(brief)]
     expect(notesBefore(steps, 3).map((n) => `${n.stepId}.${n.name}`)).toEqual(["note.text"])
     expect(notesBefore(steps, 1)).toEqual([])
   })
@@ -321,7 +323,7 @@ describe("run lines for Add to my calendar and Email me (#146)", () => {
 })
 
 describe("Ifs anywhere and End (#164)", () => {
-  const bal = { id: "bal", kind: "tool" as const, tool: "near_view_account", args: { accountId: "shop.testnet" } }
+  const bal = { id: "bal", kind: "tool" as const, tool: "googlecalendar_list_events", args: {} }
   const time = { id: "time", kind: "tool" as const, tool: "get_time", args: {} }
   const note = { id: "note", kind: "agent" as const, prompt: "Say the balance and the time." }
   const urgent = { id: "urgent", kind: "agent" as const, prompt: "Urgent." }
@@ -330,10 +332,10 @@ describe("Ifs anywhere and End (#164)", () => {
     id: "low",
     kind: "if",
     stepId: "bal",
-    field: "balanceNear",
+    field: "count",
     op: "lt",
     right: "10",
-    then: [{ id: "very", kind: "if", stepId: "bal", field: "balanceNear", op: "lt", right: "2", then: [urgent, end("e1")], else: [note] }],
+    then: [{ id: "very", kind: "if", stepId: "bal", field: "count", op: "lt", right: "2", then: [urgent, end("e1")], else: [note] }],
     else: [time],
   }
   const tree = job([bal, low, { id: "after", kind: "agent", prompt: "Wrap up." }])
@@ -435,8 +437,8 @@ describe("engine issues pinned to their blocks (B1.3)", () => {
 })
 
 describe("places, slots and Test run lights", () => {
-  const bal: Block = { id: "bal", kind: "tool", tool: "near_view_account", args: { accountId: "a.testnet" } }
-  const check: IfBlock = { id: "check", kind: "if", stepId: "bal", field: "balanceNear", op: "lt", right: "5", then: [{ id: "note", kind: "agent", prompt: "Low" }], else: [] }
+  const bal: Block = { id: "bal", kind: "tool", tool: "googlecalendar_list_events", args: {} }
+  const check: IfBlock = { id: "check", kind: "if", stepId: "bal", field: "count", op: "lt", right: "5", then: [{ id: "note", kind: "agent", prompt: "Low" }], else: [] }
 
   it("builds and reads a way's slot id, and where it adds", async () => {
     const { parseSlot, slotId, slotPlace, placeKey, takesMore } = await import("@/modules/builder/data/places")
@@ -451,8 +453,8 @@ describe("places, slots and Test run lights", () => {
 
   it("starts a new If on the first value it can compare", async () => {
     const { newBlock } = await import("@/modules/builder/data/blocks")
-    expect(newBlock("if", [bal], { path: [], index: 1 }, { name: "Omaga", address: "" }, "")).toMatchObject({ kind: "if", stepId: "bal", field: "balanceNear", op: "lt" })
-    expect(newBlock("tool", [], { path: [], index: 0 }, { name: "Omaga", address: "o.testnet" }, "o.testnet")).toMatchObject({ kind: "tool", args: { accountId: "o.testnet" } })
+    expect(newBlock("if", [bal], { path: [], index: 1 }, { name: "Omaga", address: "" }, "")).toMatchObject({ kind: "if", stepId: "bal", field: "count", op: "lt" })
+    expect(newBlock("tool", [], { path: [], index: 0 }, { name: "Omaga", address: "0x7777777777777777777777777777777777777777" }, "0x7777777777777777777777777777777777777777")).toMatchObject({ kind: "tool", args: { address: "0x7777777777777777777777777777777777777777" } })
   })
 
   it("lights an If from the way that ran, or from carrying on after a run that went well", async () => {
@@ -467,9 +469,9 @@ describe("places, slots and Test run lights", () => {
 })
 
 describe("ways that carry on after their If (a job saved through the API, #165)", () => {
-  const inner: IfBlock = { id: "low", kind: "if", stepId: "bal", field: "balanceNear", op: "lt", right: "2", then: [], else: [] }
-  const outer: IfBlock = { id: "check", kind: "if", stepId: "bal", field: "balanceNear", op: "lt", right: "10", then: [inner], else: [] }
-  const bal: Block = { id: "bal", kind: "tool", tool: "near_view_account", args: { accountId: "a.testnet" } }
+  const inner: IfBlock = { id: "low", kind: "if", stepId: "bal", field: "count", op: "lt", right: "2", then: [], else: [] }
+  const outer: IfBlock = { id: "check", kind: "if", stepId: "bal", field: "count", op: "lt", right: "10", then: [inner], else: [] }
+  const bal: Block = { id: "bal", kind: "tool", tool: "googlecalendar_list_events", args: {} }
   const note: Block = { id: "note", kind: "agent", prompt: "Write a note" }
 
   it("says a way stops when nothing follows any If around it (the Builder's own jobs)", () => {
