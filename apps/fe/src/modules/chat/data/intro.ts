@@ -8,8 +8,8 @@ type Intro = { intro: (limit: string | null) => string; suggestions: string[] }
 const INTROS: Record<string, Intro> = {
   "payments-mind": {
     intro: (limit) =>
-      `I pay your bills, ${limit ? `up to ${limit} NEAR at a time ` : ""}and only to people you've added, and I ask before I spend a single NEAR. What's first?`,
-    suggestions: ["Pay my internet bill", "Who can you pay?", "What's my balance?"],
+      `I pay your bills in USDT or USDC from your wallet, ${limit ? `up to ${limit} a day, ` : "inside the daily limits you set, "}and I ask before I spend anything. What's first?`,
+    suggestions: ["Pay my internet bill", "How much can you spend today?", "What's my balance?"],
   },
   "email-manager": {
     intro: () => "I read your inbox, sum it up and save draft replies in Gmail. I never send from your Gmail. What should I look at?",
@@ -31,8 +31,8 @@ export function introFor(templateId: string, limit: string | null, fallbackQuote
  * The line under the composer (C1.1, C1.5). Like other AI chats it warns that the Mind can be
  * wrong (Ancung, 10 Nov); payments still wait for the owner, which the approval cards say.
  */
-export function composerNote(name: string, frozen: boolean): string {
-  return frozen ? `Your wallet is frozen. ${name} can chat, but can't send money.` : `${name} can make mistakes. Check important details before you approve.`
+export function composerNote(name: string, sessionOff: boolean): string {
+  return sessionOff ? `The wallet session is off. ${name} can chat, but can't send money.` : `${name} can make mistakes. Check important details before you approve.`
 }
 
 /**

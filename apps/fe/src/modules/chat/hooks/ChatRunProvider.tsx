@@ -10,10 +10,11 @@ import { isApiCode } from "@/lib/api"
 import { explorerTxUrl } from "@/lib/format"
 import { chatApi } from "@/modules/chat/api"
 import { answerOutcome, type Answer, type Outcome } from "@/modules/chat/data/answer"
-import { foldRun, paymentOf, pendingStep, type RunEvent, type RunView } from "@/modules/runs/data/events"
+import { foldRun, paymentOf, paymentText, pendingStep, type RunEvent, type RunView } from "@/modules/runs/data/events"
 import { toolLabel } from "@/modules/runs/data/steps"
 import { chatKeys } from "@/modules/chat/hooks/useThread"
 import { mindKeys } from "@/modules/minds/hooks/useMinds"
+import { useChainInfo } from "@/providers/WalletProvider"
 
 /** The run on screen right now: a message being answered, or a run resumed after an approval. */
 export type ActiveRun = {
@@ -60,6 +61,12 @@ export function ChatRunProvider({ mindId, children }: { mindId: string; children
   const pathname = usePathname()
   const [active, setActive] = useState<ActiveRun | null>(null)
   const nextId = useRef(1)
+  // The chain's explorer for the answer toasts' Explorer button (results without their own `explorer` link).
+  const info = useChainInfo()
+  const explorerRef = useRef<string | null>(null)
+  useEffect(() => {
+    explorerRef.current = info?.explorer ?? null
+  }, [info])
   // Stop pressed for this run (by its local id). The run id only comes with the first event, and
   // the engine can think for a while before it: a Stop pressed then waits for it (Ancung, 10 Nov:
   // Stop during "Thinking..." sent nothing).
@@ -122,7 +129,7 @@ export function ChatRunProvider({ mindId, children }: { mindId: string; children
             if (there && pathRef.current !== there) {
               const payment = paymentOf(pendingStep({ toolCallId: e.toolCallId, tool: e.tool ?? "", args: e.args }))
               toast("Approval needed", {
-                description: payment ? `${payment.amountNear} NEAR to ${payment.to}` : toolLabel(e.tool ?? ""),
+                description: payment ? `${paymentText(payment)} to ${payment.to}` : toolLabel(e.tool ?? ""),
                 action: { label: "Open", onClick: () => router.push(there) },
                 duration: 10_000,
               })
@@ -166,7 +173,7 @@ export function ChatRunProvider({ mindId, children }: { mindId: string; children
       resume: ({ threadId, ...answer }) => {
         const { runId, toolCallId, action } = answer
         const toastId = `answer-${toolCallId}`
-        showOutcome(toastId, answerOutcome(answer, { view: foldRun([]), streaming: true, failed: null }))
+        showOutcome(toastId, answerOutcome(answer, { view: foldRun([]), streaming: true, failed: null }), explorerRef.current)
         // The resumed stream only carries new events. Start from the ones already on screen (this
         // run in progress, or the thread's cache) so the turn doesn't empty and jump the view (Ancung).
         const same = active?.view.runId === runId ? active : null
@@ -180,7 +187,7 @@ export function ChatRunProvider({ mindId, children }: { mindId: string; children
           seen.push(e)
           if (told || e.toolCallId !== toolCallId || (e.type !== "tool.result" && e.type !== "tool.error")) return
           told = true
-          showOutcome(toastId, answerOutcome(answer, { view: foldRun(seen), streaming: true, failed: null }))
+          showOutcome(toastId, answerOutcome(answer, { view: foldRun(seen), streaming: true, failed: null }), explorerRef.current)
           void queryClient.invalidateQueries({ queryKey: mindKeys.approvals(mindId) })
         }
         void run(
@@ -198,7 +205,7 @@ export function ChatRunProvider({ mindId, children }: { mindId: string; children
             await queryClient.invalidateQueries({ queryKey: chatKeys.run(runId) })
           },
           known
-        ).then((end) => showOutcome(toastId, answerOutcome(answer, { ...end, streaming: false })))
+        ).then((end) => showOutcome(toastId, answerOutcome(answer, { ...end, streaming: false }), explorerRef.current))
       },
     }),
     [active, mindId, queryClient, run]
@@ -216,13 +223,14 @@ export function ChatRunProvider({ mindId, children }: { mindId: string; children
   return <ChatRunContext.Provider value={withStop}>{children}</ChatRunContext.Provider>
 }
 
-/** One toast per answer (Ancung, 9 Nov): "Sending …", then sent with a NearBlocks button, or why not. */
-function showOutcome(id: string, outcome: Outcome) {
+/** One toast per answer (Ancung, 9 Nov): "Sending …", then sent with an Explorer button, or why not. */
+function showOutcome(id: string, outcome: Outcome, explorer: string | null) {
+  const href = outcome.explorer ?? (outcome.txHash && explorer ? explorerTxUrl(explorer, outcome.txHash) : null)
   const opts = {
     id,
     description: outcome.detail,
-    action: outcome.txHash
-      ? { label: <ExternalLabel>NearBlocks</ExternalLabel>, onClick: () => window.open(explorerTxUrl(outcome.txHash!), "_blank", "noopener,noreferrer") }
+    action: href
+      ? { label: <ExternalLabel>Explorer</ExternalLabel>, onClick: () => window.open(href, "_blank", "noopener,noreferrer") }
       : undefined,
   }
   if (outcome.kind === "sending") toast.loading(outcome.title, opts)

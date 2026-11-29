@@ -2,12 +2,14 @@
 
 import Link from "next/link"
 import { cn } from "cn"
-import { ArrowDownIcon, NetworkIcon, SnowflakeIcon } from "lucide-react"
+import { ArrowDownIcon, CoinsIcon, KeyRoundIcon, NetworkIcon } from "lucide-react"
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { mindHref } from "@/components/layout/nav"
 import { isApiCode } from "@/lib/api"
 import { composerNote } from "@/modules/chat/data/intro"
+import { creditsBlock } from "@/modules/chat/data/thread"
+import { capsText, sessionActive } from "@/modules/wallet/data/checks"
 import { useChatRun } from "@/modules/chat/hooks/ChatRunProvider"
 import { useThread } from "@/modules/chat/hooks/useThread"
 import { TRY_OUT_MESSAGES, useTryOutLeft } from "@/modules/chat/hooks/useTryOut"
@@ -41,14 +43,17 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
 
   const name = mind?.name ?? "Your Mind"
   const templateId = mind?.templateId ?? "general-assistant"
-  const frozen = Boolean(wallet?.frozen)
-  // Try-out (T1.3 to T1.5): the shared test wallet, a message count, and a way to a real wallet.
+  // The session the owner granted was revoked or has ended: the Mind can chat, but can't pay until a new one.
+  const sessionOff = Boolean(wallet && !sessionActive(wallet))
+  // Try-out (T1.3 to T1.5): a message count, and a way to a real wallet.
   const tryOut = Boolean(session.data?.demo)
   const tryOutLeft = useTryOutLeft()
   const leaveTryOut = useLeaveTryOut()
   const outOfMessages =
     tryOut && (tryOutLeft === 0 || isApiCode(active?.failed, "demo_run_limit"))
-  const limit = wallet?.policy?.perTransactionNear ?? null
+  const caps = capsText(wallet)
+  // The last run was refused for credits (402 insufficient_credits or daily_cap_reached): say so above the composer.
+  const credits = creditsBlock(active?.failed)
 
   // The live view (C2, #17): beside the chat from 1280 px, remembered per device; a sheet below that.
   const liveOpen = useLiveOpen()
@@ -163,7 +168,7 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
           <p className="truncate text-xs text-muted-foreground">
             {templateLabel(templateId)}
             {/* Not "asks before every payment": an auto-approve rule (#167) can let small ones through. */}
-            {tryOut ? ", guest with a shared test wallet" : limit ? `, payments up to ${limit} NEAR each` : ""}
+            {tryOut ? ", guest without a wallet" : caps ? `, payments up to ${caps} a day` : ""}
           </p>
         </div>
         <Button variant="ghost" size="sm" onClick={toggleLive} aria-pressed={liveOpen} className="shrink-0 text-muted-foreground">
@@ -179,7 +184,7 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
           <p className="min-w-0 flex-1">
             Guest{tryOutLeft !== null ? `: ${tryOutLeft} of ${TRY_OUT_MESSAGES} messages left` : ""}.
             <span className="hidden sm:inline">
-              {" "}Payments come from a shared test wallet{limit ? `, up to ${limit} NEAR each,` : ""} to approved addresses only.
+              {" "}Guests have no wallet, so nothing is paid.
             </span>
           </p>
           <Button size="sm" variant="outline" className="w-fit shrink-0" onClick={leaveTryOut}>
@@ -188,12 +193,14 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
         </div>
       )}
 
-      {frozen && (
-        <div role="status" className="mx-4 mt-3 flex items-center gap-3 rounded-md bg-danger-soft px-4 py-2.5 text-sm text-foreground md:mx-8">
-          <SnowflakeIcon className="size-4 shrink-0 text-danger" />
-          <p className="min-w-0 flex-1">{name}&apos;s wallet is frozen. Nothing can be sent until you unfreeze it.</p>
-          <Link href={mindHref(mindId, "wallet")} className="shrink-0 rounded-sm font-semibold text-danger outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">
-            Unfreeze
+      {sessionOff && wallet && (
+        <div role="status" className="mx-4 mt-3 flex items-center gap-3 rounded-md bg-warning-soft px-4 py-2.5 text-sm text-foreground md:mx-8">
+          <KeyRoundIcon className="size-4 shrink-0 text-warning" />
+          <p className="min-w-0 flex-1">
+            {wallet.session.revoked ? `You revoked ${name}'s wallet session.` : `${name}'s wallet session has ended.`} It can chat, but can&apos;t pay until you grant a new one.
+          </p>
+          <Link href={mindHref(mindId, "wallet")} className="shrink-0 rounded-sm font-semibold text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">
+            Open Wallet
           </Link>
         </div>
       )}
@@ -243,7 +250,7 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
               <FirstChat
                 name={name}
                 templateId={templateId}
-                limit={limit}
+                limit={caps}
                 disabled={busy || !mind}
                 onPick={(text) => send(text, null)}
                 slotRef={slotRef}
@@ -273,7 +280,6 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
                       name={name}
                       templateId={templateId}
                       turn={s}
-                      policy={wallet?.policy ?? null}
                       busy={busy}
                       onRetry={() => s.message && send(s.message, threadId ?? activeHere?.threadId ?? null)}
                       wallet={wallet}
@@ -337,14 +343,23 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
                   You&apos;ve used all {TRY_OUT_MESSAGES} messages. Connect a wallet to keep going with your own Mind, wallet and limits. This guest session is deleted after 7 days.
                 </p>
                 <Button size="sm" onClick={leaveTryOut}>
-                  Connect Meteor
+                  Connect a wallet
                 </Button>
+              </div>
+            )}
+            {credits && !outOfMessages && (
+              <div role="status" className="mb-3 flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-foreground">
+                <CoinsIcon className="size-4 shrink-0 text-muted-foreground" />
+                <p className="min-w-0 flex-1">{credits.line}</p>
+                <Link href={mindHref(mindId, "credits")} className="shrink-0 rounded-sm font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">
+                  {credits.action}
+                </Link>
               </div>
             )}
             <Composer
               name={name}
               busy={busy}
-              note={outOfMessages ? "Connect a wallet to send more messages." : tryOut ? `Guest payments: ${limit ? `up to ${limit} NEAR, ` : ""}approved addresses only.` : composerNote(name, frozen)}
+              note={outOfMessages ? "Connect a wallet to send more messages." : tryOut ? "Guests have no wallet, so nothing is paid." : composerNote(name, sessionOff)}
               locked={outOfMessages ? "Guest session finished" : undefined}
               onSend={(text) => send(text, threadId)}
               onStop={stop}

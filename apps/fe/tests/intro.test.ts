@@ -15,6 +15,7 @@ describe("first chat intros", () => {
     expect(intro).not.toContain("never send email myself")
   })
   it("Payments Mind names the limit when there is one", () => {
-    expect(introFor("payments-mind", "0.1", null).intro).toContain("up to 0.1 NEAR at a time")
+    expect(introFor("payments-mind", "10.00 USDT", null).intro).toContain("up to 10.00 USDT a day")
+    expect(introFor("payments-mind", null, null).intro).toContain("inside the daily limits you set")
   })
 })

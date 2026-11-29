@@ -1,13 +1,15 @@
 "use client"
 
-import { CircleXIcon, ExternalLinkIcon, RotateCcwIcon } from "lucide-react"
+import Link from "next/link"
+import { CircleXIcon, CoinsIcon, ExternalLinkIcon, RotateCcwIcon } from "lucide-react"
 import { MindAvatar } from "@/components/elements/MindAvatar"
 import { CopyButton } from "@/components/elements/CopyButton"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { mindHref } from "@/components/layout/nav"
 import { STATUS_URL } from "@/lib/config"
 import { clockTime } from "@/lib/format"
-import { paymentOf, type ReplyPart, type RunView, type ToolStep } from "@/modules/runs/data/events"
+import { isRefusal, paymentOf, type ReplyPart, type RunView, type ToolStep } from "@/modules/runs/data/events"
 import { ReplyText } from "@/modules/runs/components/ReplyText"
 import { VerifiedBadge } from "@/modules/runs/components/VerifiedBadge"
 import { ApprovalCard, PaymentFailed, PaymentReceipt, PaymentRefused } from "@/modules/chat/components/RunCards"
@@ -15,7 +17,7 @@ import { StepRow, StepsSummary, ThoughtRow } from "@/modules/runs/components/Rep
 import { summaryLabel } from "@/modules/runs/data/steps"
 import { Working } from "@/modules/runs/components/Working"
 import type { ApiWallet } from "@/modules/wallet/api"
-import { failureText, mayBeOutage } from "@/modules/chat/data/thread"
+import { creditsBlock, failureText, mayBeOutage } from "@/modules/chat/data/thread"
 
 /** `read`: the run's events are in, so an empty reply is known to be empty, not still loading. */
 export type Shown = { key: string; message: string | null; createdAt: string; view: RunView; live: boolean; failed: unknown; read: boolean }
@@ -25,7 +27,6 @@ export function TurnView({
   name,
   templateId,
   turn,
-  policy,
   busy,
   onRetry,
   wallet,
@@ -39,7 +40,6 @@ export function TurnView({
   name: string
   templateId: string
   turn: Shown
-  policy: ApiWallet["policy"]
   busy: boolean
   onRetry: () => void
   wallet: ApiWallet | null
@@ -99,10 +99,8 @@ export function TurnView({
       return null
     }
     if (!payment || step.status === "running" || step.status === "declined" || step.status === "stopped") return <StepRow step={step} />
-    if (step.status === "ok") return <PaymentReceipt payment={payment} policy={policy} byRule={step.approvedByRule} />
-    if (step.status === "policy_denied" || step.status === "wallet_frozen") {
-      return <PaymentRefused step={step} payment={payment} policy={policy} mindName={name} />
-    }
+    if (step.status === "ok") return <PaymentReceipt payment={payment} byRule={step.approvedByRule} />
+    if (isRefusal(step.status)) return <PaymentRefused status={step.status} payment={payment} wallet={wallet} mindId={mindId} />
     return <PaymentFailed payment={payment} />
   }
 
@@ -176,16 +174,17 @@ export function TurnView({
       {/* Only once the run's events are read: a stopped reply has no text either, and flashed this
           card while its events were still loading (Ancung, 10 Nov). */}
       {!failed && !live && turn.read && view.status === "finished" && !view.text.trim() && view.tools.length === 0 && (
-        <FailedReply name={name} error="no_reply" canRetry={Boolean(turn.message) && !busy} onRetry={onRetry} />
+        <FailedReply mindId={mindId} name={name} error="no_reply" canRetry={Boolean(turn.message) && !busy} onRetry={onRetry} />
       )}
 
-      {failed && !live && <FailedReply name={name} error={turn.failed ?? view.error} canRetry={Boolean(turn.message) && !busy} onRetry={onRetry} />}
+      {failed && !live && <FailedReply mindId={mindId} name={name} error={turn.failed ?? view.error} canRetry={Boolean(turn.message) && !busy} onRetry={onRetry} />}
     </>
   )
 }
 
 /** C1.6: the reply didn't come. Says whether anything was kept, and offers one retry. */
-function FailedReply({ name, error, canRetry, onRetry }: { name: string; error: unknown; canRetry: boolean; onRetry: () => void }) {
+function FailedReply({ mindId, name, error, canRetry, onRetry }: { mindId: string; name: string; error: unknown; canRetry: boolean; onRetry: () => void }) {
+  const credits = creditsBlock(error)
   return (
     <div role="alert" className="flex w-full flex-col items-start gap-3 rounded-lg bg-danger-soft p-4 md:max-w-[480px]">
       <p className="flex items-start gap-2.5 text-sm text-foreground">
@@ -193,6 +192,12 @@ function FailedReply({ name, error, canRetry, onRetry }: { name: string; error: 
         {failureText(name, error)}
       </p>
       <div className="flex flex-wrap items-center gap-2">
+        {credits && (
+          <Button size="sm" nativeButton={false} render={<Link href={mindHref(mindId, "credits")} />}>
+            <CoinsIcon />
+            {credits.action}
+          </Button>
+        )}
         {canRetry && (
           <Button variant="outline" size="sm" onClick={onRetry}>
             <RotateCcwIcon />
