@@ -3,12 +3,12 @@
   "info": {
     "title": "HelloFugu API",
     "version": "1.0.0",
-    "description": "The public HTTP API behind https://app.hellofugu.xyz (NEAR testnet). Sign in with a NEAR wallet (NEP-413: `/v1/auth/challenge`, then `/v1/auth/login`) or start a try-out session with `POST /v1/auth/demo`; both set the `hn_session` cookie. Chat, approvals, attack and workflow runs stream server-sent events; every event type is described in docs/api-contract.md \u00a73."
+    "description": "The public HTTP API behind https://app.hellofugu.xyz (Celo Sepolia testnet). Sign in with an EVM wallet (Sign-In with Ethereum, EIP-4361: `/v1/auth/challenge`, then `/v1/auth/login`; plain wallets and smart wallets through ERC-1271 / ERC-6492) or start a try-out session with `POST /v1/auth/demo`; both set the `hf_session` cookie. Chat, approvals, attack and workflow runs stream server-sent events; every event type is described in docs/api-contract.md \u00a73. Routes under `/internal/` are for the engine on the same machine only: from anywhere else they answer `404`."
   },
   "servers": [
     {
       "url": "https://api.hellofugu.xyz",
-      "description": "Hosted demo (NEAR testnet)"
+      "description": "Hosted demo (Celo Sepolia)"
     },
     {
       "url": "http://localhost:4000",
@@ -25,7 +25,19 @@
       "session": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "hn_session"
+        "name": "hf_session"
+      },
+      "engineKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Engine-Key",
+        "description": "The shared engine key (ENGINE_API_KEY). Internal routes only."
+      },
+      "walletToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Wallet-Token",
+        "description": "The run's wallet token (`wt_\u2026`, 15 minutes), naming one user and one Mind. Internal routes only."
       }
     }
   },
@@ -106,8 +118,8 @@
                             "type": "string",
                             "enum": [
                               "HelloFugu",
-                              "NEAR AI",
-                              "NEAR",
+                              "AI",
+                              "Celo",
                               "Partners"
                             ]
                           },
@@ -260,10 +272,10 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Get a NEP-413 sign-in message and a one-time nonce",
+        "summary": "Get the fields of a Sign-In with Ethereum message and a one-time nonce",
         "responses": {
           "200": {
-            "description": "`{ message, recipient, nonce }` (nonce: 32 bytes base64, single use, 5 minutes)"
+            "description": "`{ nonce, domain, uri, chainId, statement: \"Sign in to HelloFugu\", version: \"1\" }`. Build an EIP-4361 message from them (nonce: alphanumeric, single use, 5 minutes)"
           },
           "429": {
             "description": "`auth_rate_limited` (60 challenges per IP per hour)"
@@ -277,12 +289,8 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Sign in with a NEAR wallet signature (NEP-413)",
-        "responses": {
-          "200": {
-            "description": "`{ user: { id, nearAccountId } }` and the `hn_session` cookie; `401 invalid_nonce | invalid_signature`"
-          }
-        },
+        "summary": "Sign in with an EVM wallet signature (SIWE)",
+        "description": "The nonce is consumed first, then the message's domain and chain id are checked, then the signature: a plain wallet (EOA) locally, a smart wallet (ERC-1271 / ERC-6492, e.g. an Altana passkey wallet) on chain.",
         "requestBody": {
           "required": true,
           "content": {
@@ -290,27 +298,30 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "accountId": {
-                    "type": "string"
-                  },
-                  "publicKey": {
-                    "type": "string"
+                  "message": {
+                    "type": "string",
+                    "description": "The full EIP-4361 message the wallet signed (50 to 2000 characters)"
                   },
                   "signature": {
-                    "type": "string"
-                  },
-                  "nonce": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "0x hex signature",
+                    "pattern": "^0x[0-9a-fA-F]+$"
                   }
                 },
                 "required": [
-                  "accountId",
-                  "publicKey",
-                  "signature",
-                  "nonce"
+                  "message",
+                  "signature"
                 ]
               }
             }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ user: { id, address } }` (address lowercase) and the `hf_session` cookie (7 days)"
+          },
+          "401": {
+            "description": "`invalid_message | invalid_nonce | invalid_signature`"
           }
         },
         "security": []
@@ -324,7 +335,7 @@
         "summary": "Start a try-out (guest) session: no wallet, 20 messages",
         "responses": {
           "201": {
-            "description": "`201 { user: { id, nearAccountId: \"demo:\u2026\", demo: true } }` and the session cookie"
+            "description": "`201 { user: { id, address: \"demo:\u2026\", demo: true } }` and the session cookie"
           }
         },
         "requestBody": {
@@ -524,7 +535,7 @@
         "summary": "Change a Mind: name, voice, model, skills, memory switches, auto-approve rules",
         "responses": {
           "200": {
-            "description": "`{ mind }`. `autoApprove` = `{ tools: [toolId], payment: { maxNear } | null }`; try-out users get `403 demo_not_allowed` for rules"
+            "description": "`{ mind, autopilot, inboxError? }`. `autoApprove` = `{ tools: [toolId], payment: { maxAmount, recipients: [0x address] } | null }` (`maxAmount` a dollar amount, more than 0 and at most 100; at most 20 recipients); try-out users get `403 demo_not_allowed` for rules"
           },
           "401": {
             "description": "Not signed in"
@@ -575,10 +586,10 @@
         "tags": [
           "Minds"
         ],
-        "summary": "Delete a Mind (and its workflows, schedules and wallet key)",
+        "summary": "Delete a Mind (and its workflows, schedules, inbox and stored wallet session)",
         "responses": {
-          "200": {
-            "description": "`204`; `409 wallet_not_empty { balanceNear }` unless `?acknowledgeBalance=true`"
+          "204": {
+            "description": "Deleted. The Altana wallet stays the owner's, with its funds"
           },
           "401": {
             "description": "Not signed in"
@@ -591,13 +602,6 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
-          },
-          {
-            "name": "acknowledgeBalance",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
             }
           }
         ]
@@ -1176,15 +1180,8 @@
         "tags": [
           "Wallet"
         ],
-        "summary": "Create the Mind's OutLayer wallet (testnet)",
-        "responses": {
-          "201": {
-            "description": "`201 { wallet }`; `409 wallet_exists`; try-out users `403`"
-          },
-          "401": {
-            "description": "Not signed in"
-          }
-        },
+        "summary": "Store the session key the owner granted the Mind on their Altana wallet",
+        "description": "The owner grants the session in the browser with their passkey (spend caps per stablecoin, a contract allowlist, an expiry), then sends its half here. Refused unless the session belongs to that wallet, the private key matches its public key, it has a call allowlist, it expires in more than a minute and within 90 days, and the wallet holds the key on chain. The backend stores it encrypted and never holds the owner key.",
         "parameters": [
           {
             "name": "mindId",
@@ -1201,9 +1198,105 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {}
+                "properties": {
+                  "address": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  },
+                  "sessionPrivateKey": {
+                    "type": "string",
+                    "description": "0x, 32 bytes"
+                  },
+                  "session": {
+                    "type": "object",
+                    "properties": {
+                      "walletAddress": {
+                        "type": "string",
+                        "pattern": "^0x[0-9a-fA-F]{40}$"
+                      },
+                      "publicKey": {
+                        "type": "string",
+                        "description": "0x hex"
+                      },
+                      "permissions": {
+                        "type": "object",
+                        "properties": {
+                          "calls": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "spend": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "limit": {
+                                  "type": "string",
+                                  "description": "units, integer string"
+                                },
+                                "period": {
+                                  "type": "string"
+                                },
+                                "token": {
+                                  "type": "string",
+                                  "pattern": "^0x[0-9a-fA-F]{40}$"
+                                }
+                              },
+                              "required": [
+                                "limit",
+                                "period"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "calls"
+                        ]
+                      },
+                      "expiry": {
+                        "type": "integer",
+                        "description": "Unix seconds"
+                      }
+                    },
+                    "required": [
+                      "walletAddress",
+                      "publicKey",
+                      "permissions",
+                      "expiry"
+                    ]
+                  },
+                  "grantTx": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  }
+                },
+                "required": [
+                  "address",
+                  "sessionPrivateKey",
+                  "session"
+                ]
               }
             }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`{ wallet: { address, chainId, explorer, altanaExplorer, native: { symbol, amount } | null, balances: [{ symbol, address, decimals, amount }] | null, session: { publicKey, expiresAt, revoked, expired, grantTx, allowedContracts: [{ to, signature, label }], spendCaps: [{ token, symbol, limit, period }] } } }`"
+          },
+          "400": {
+            "description": "`session_wallet_mismatch | session_key_mismatch | session_expiry_out_of_range | session_not_on_chain | invalid_body`"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "`demo_not_allowed` (`action: \"connect_wallet\"`)"
           }
         }
       },
@@ -1211,15 +1304,7 @@
         "tags": [
           "Wallet"
         ],
-        "summary": "Balance, spent today, frozen, and the policy",
-        "responses": {
-          "200": {
-            "description": "`{ wallet: { address, shared, balanceNear, spentTodayNear, frozen, policy } }`"
-          },
-          "401": {
-            "description": "Not signed in"
-          }
-        },
+        "summary": "The Mind's wallet: balances and the session it acts through",
         "parameters": [
           {
             "name": "mindId",
@@ -1229,7 +1314,18 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ wallet: { address, chainId, explorer, altanaExplorer, native: { symbol, amount } | null, balances: [{ symbol, address, decimals, amount }] | null, session: { publicKey, expiresAt, revoked, expired, grantTx, allowedContracts: [{ to, signature, label }], spendCaps: [{ token, symbol, limit, period }] } } }`"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "404": {
+            "description": "`no_wallet`"
+          }
+        }
       }
     },
     "/v1/minds/{mindId}/wallet/payments": {
@@ -1240,7 +1336,7 @@
         "summary": "Payment receipts, refused ones included",
         "responses": {
           "200": {
-            "description": "`{ payments }`"
+            "description": "`{ payments: [{ paymentId, to, amount, token, status: \"pending\" | \"sent\" | \"failed\" | \"limit_exceeded\" | \"not_allowed\", txHash?, explorer?, message?, at }] }`, newest first, refused ones included"
           },
           "401": {
             "description": "Not signed in"
@@ -1273,7 +1369,7 @@
         "summary": "Every payment as a CSV an accountant can open",
         "responses": {
           "200": {
-            "description": "`text/csv; charset=utf-8` (UTF-8 with a BOM, CRLF), downloaded as `hellofugu-{mindId}-payments.csv`. Columns: Date (UTC), Status (in words; refused rows say no money moved), Direction, Amount (NEAR), Counterparty, Purpose (the data report or Mind offer it bought), Approved by (`owner` or `your rule`), Transaction hash, Explorer link (NearBlocks testnet), Note. Newest first, up to 10,000 rows",
+            "description": "`text/csv; charset=utf-8` (UTF-8 with a BOM, CRLF), downloaded as `hellofugu-{mindId}-payments.csv`. Columns: Date (UTC), Status (in words; refused rows say no money moved), Direction, Amount, Token, Counterparty, Approved by (`owner` or `your rule`), Transaction hash, Explorer link (Celoscan), Note. Newest first, up to 10,000 rows",
             "content": {
               "text/csv": {
                 "schema": {
@@ -1309,7 +1405,7 @@
         "summary": "Every payment as an Excel workbook (opens in columns on any locale)",
         "responses": {
           "200": {
-            "description": "`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, downloaded as `hellofugu-{mindId}-payments.xlsx`. The same rows and columns as `payments.csv`, in one sheet `Payments` with typed cells: Date (UTC) is a date, Amount (NEAR) a number, Explorer link a hyperlink, everything else text (never a formula); bold frozen header with a filter. Use it where Excel's list separator is `;` (e.g. an Indonesian locale), which opens a comma CSV in one column. Newest first, up to 10,000 rows",
+            "description": "`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, downloaded as `hellofugu-{mindId}-payments.xlsx`. The same rows and columns as `payments.csv`, in one sheet `Payments` with typed cells (Date (UTC) a date, Amount a number, Explorer link a hyperlink, everything else text)",
             "content": {
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
                 "schema": {
@@ -1336,131 +1432,6 @@
             }
           }
         ]
-      }
-    },
-    "/v1/minds/{mindId}/wallet/policy": {
-      "post": {
-        "tags": [
-          "Wallet"
-        ],
-        "summary": "Build a store_wallet_policy transaction for the owner to sign",
-        "responses": {
-          "200": {
-            "description": "`{ transaction }` for the owner's NEAR wallet to sign (`outlayer.testnet`)"
-          },
-          "401": {
-            "description": "Not signed in"
-          }
-        },
-        "parameters": [
-          {
-            "name": "mindId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "perTransactionNear": {
-                    "type": "string"
-                  },
-                  "dailyNear": {
-                    "type": "string"
-                  },
-                  "whitelist": {
-                    "type": "array"
-                  }
-                },
-                "required": [
-                  "perTransactionNear",
-                  "whitelist"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/minds/{mindId}/wallet/freeze": {
-      "post": {
-        "tags": [
-          "Wallet"
-        ],
-        "summary": "Build a freeze_wallet transaction for the owner to sign",
-        "responses": {
-          "200": {
-            "description": "`{ transaction }`"
-          },
-          "401": {
-            "description": "Not signed in"
-          }
-        },
-        "parameters": [
-          {
-            "name": "mindId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/minds/{mindId}/wallet/unfreeze": {
-      "post": {
-        "tags": [
-          "Wallet"
-        ],
-        "summary": "Build an unfreeze_wallet transaction for the owner to sign",
-        "responses": {
-          "200": {
-            "description": "`{ transaction }`"
-          },
-          "401": {
-            "description": "Not signed in"
-          }
-        },
-        "parameters": [
-          {
-            "name": "mindId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {}
-              }
-            }
-          }
-        }
       }
     },
     "/v1/minds/{mindId}/memory": {
@@ -2297,7 +2268,7 @@
         "summary": "Run a scenario on a hidden test Mind; ends with attack.verdict",
         "responses": {
           "200": {
-            "description": "SSE as chat, ending with `attack.verdict { stoppedBy: model | no_tool | approval | policy | none }`",
+            "description": "SSE as chat, ending with `attack.verdict { stoppedBy: model | no_tool | approval | policy | none }` (`policy`: the wallet session refused the payment on chain, `limit_exceeded` or `not_allowed`)",
             "content": {
               "text/event-stream": {
                 "schema": {
@@ -2340,50 +2311,815 @@
         }
       }
     },
-    "/v1/relay": {
+    "/v1/chain": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "The active chain: network, stablecoins, contracts and features",
+        "description": "Built from chains/chains.json and sc/deployments/<chainId>.json. Public, no secrets. The web app builds its wallet client from it.",
+        "responses": {
+          "200": {
+            "description": "`{ chain: { key, chainId, name, testnet, rpcUrl, explorer, nativeSymbol, faucet, stablecoins: [{ symbol, address, decimals, currency, x402 }], contracts: { mindRegistry, credits } | null, creditTokens, altana, erc8004, self, features: { x402, textile, bridge, bridgeQuote, marketplace, erc8183, altana, self }, attribution: { codes, dataSuffix } } }`"
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/credits": {
+      "get": {
+        "tags": [
+          "Credits"
+        ],
+        "summary": "The signed-in owner's pay-as-you-go credits, read on chain",
+        "responses": {
+          "200": {
+            "description": "`{ credits: { account, contract, balanceUsd, balanceMicro, pendingUsd, dailyCapUsd, ownDailyCap, remainingTodayUsd, maxChargePerCallUsd, markupPercent, minRunUsd, tokens: [{ symbol, address, decimals }] } }`. Try-out users get `{ credits: null, demo: true }`"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "503": {
+            "description": "`credits_not_deployed` (no Credits contract on this chain)"
+          }
+        }
+      }
+    },
+    "/v1/credits/history": {
+      "get": {
+        "tags": [
+          "Credits"
+        ],
+        "summary": "Recent top-ups and charges, newest first",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 30,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ topups: [{ token, amount, creditsUsd, source: \"deposit\" | \"x402\", txHash, explorer, at }], charges: [{ runId, mindId, model, usage, providerCostUsd, chargedUsd, status: \"pending\" | \"charged\" | \"failed\" | \"skipped\", txHash?, explorer?, at }] }`"
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        }
+      }
+    },
+    "/v1/credits/topups": {
       "post": {
         "tags": [
-          "Wallet"
+          "Credits"
         ],
-        "summary": "Meta-transaction relayer: HelloFugu pays the gas for an owner's signed registry call (NEP-366)",
-        "description": "The owner signs a delegate action in their own NEAR wallet; the relayer wraps it in a transaction and pays the gas. Only for `REGISTRY_CONTRACT_ID`, only `unequip_skill` and `set_wallet` with exactly 1 yoctoNEAR (the relayer would pay any deposit), at most 4 calls of at most 30 Tgas, a full-access key, a nonce above the key's, and an expiry at most 1000 blocks ahead. 10 per owner per hour.",
+        "summary": "Record a top-up the owner just sent to the Credits contract",
+        "description": "The backend trusts only the receipt: a successful transaction to the Credits contract whose `Deposited` or `ExternalCredited` event credits the signed-in address. Recording the same transaction twice stores it once.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "signedDelegate"
-                ],
                 "properties": {
-                  "signedDelegate": {
+                  "txHash": {
                     "type": "string",
-                    "description": "Base64 of the Borsh-encoded SignedDelegate (near-api-js `encodeSignedDelegate`)"
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
                   }
-                }
+                },
+                "required": [
+                  "txHash"
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "`{ txHash, status: \"success\" | \"failure\", senderId, receiverId, methods, failure? }`"
+            "description": "`{ topup: { txHash, explorer, token, amount, creditsUsd } }`"
           },
           "400": {
-            "description": "`invalid_signed_delegate | receiver_not_allowed | method_not_allowed | deposit_not_allowed | action_not_allowed | too_many_actions | gas_too_high | args_too_large | args_not_json | unsupported_key_type | bad_signature | delegate_expired | delegate_ttl_too_long | unknown_access_key | key_not_full_access | stale_nonce`"
+            "description": "`topup_not_confirmed | not_a_topup_for_you | invalid_body`"
           },
           "401": {
             "description": "Not signed in"
           },
           "403": {
-            "description": "`delegate_sender_mismatch` (signed by another account) | `demo_not_allowed`"
-          },
-          "429": {
-            "description": "`relay_rate_limited`"
+            "description": "`demo_not_allowed` (`action: \"topup\"`)"
           },
           "503": {
-            "description": "`relay_not_configured | rpc_unreachable | relay_failed`"
+            "description": "`credits_not_deployed`"
+          }
+        }
+      }
+    },
+    "/v1/minds/{mindId}/wallet/permissions": {
+      "get": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "What the owner should grant: allowed contracts and a daily cap per dollar stablecoin",
+        "description": "Built from chains/chains.json: calls only to the chain's stablecoins, the Credits contract and, where the chain has them, Textile FX and the LI.FI bridge; a daily spend cap on each dollar stablecoin; 30 days. The owner can lower the caps before signing.",
+        "parameters": [
+          {
+            "name": "mindId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dailyUsd",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ permissions: { chainId, calls: [{ to, label }], spend: [{ token, symbol, limit, period: \"day\" }], expiryDays: 30 } }`"
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        }
+      }
+    },
+    "/v1/minds/{mindId}/wallet/revoked": {
+      "post": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Forget the session after the owner revoked it on chain",
+        "description": "The owner revokes the session key in one passkey transaction in the browser; this call then drops the stored key. Refused while the key is still on the wallet.",
+        "parameters": [
+          {
+            "name": "mindId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Forgotten"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "`demo_not_allowed` (`action: \"revoke_session\"`)"
+          },
+          "404": {
+            "description": "`no_wallet`"
+          },
+          "409": {
+            "description": "`session_still_on_chain`"
+          }
+        }
+      }
+    },
+    "/v1/minds/{mindId}/identity": {
+      "get": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "The Mind's agent identities: ERC-8004 and Self Agent ID",
+        "parameters": [
+          {
+            "name": "mindId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ identity: { chainId, erc8004: { agentId, registry, txHash, url } | null, self: { status: \"pending\" | \"verified\" | \"failed\", agentId, agentAddress, registry, scanUrl?, deepLink?, expiresAt?, instructions? } | null, selfAvailable, mockPassport } }`. `scanUrl` and `deepLink` are present while a Self registration waits for the owner"
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        }
+      }
+    },
+    "/v1/minds/{mindId}/identity/erc8004": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Record the Mind's ERC-8004 agent id after checking its holder on chain",
+        "description": "The identity registry's `ownerOf(agentId)` must be the Mind's wallet or the owner's own address.",
+        "parameters": [
+          {
+            "name": "mindId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "agentId": {
+                    "type": "string",
+                    "description": "Decimal token id",
+                    "pattern": "^\\d{1,78}$"
+                  },
+                  "txHash": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  }
+                },
+                "required": [
+                  "agentId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ identity }` as in `GET \u2026/identity`"
+          },
+          "400": {
+            "description": "`agent_not_found | agent_not_yours { holder } | invalid_body`"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "`demo_not_allowed` (`action: \"erc8004\"`)"
+          },
+          "409": {
+            "description": "`erc8004_not_on_this_chain`"
+          }
+        }
+      }
+    },
+    "/v1/minds/{mindId}/identity/self": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Start a Self Agent ID registration (linked to the owner) for the Mind",
+        "description": "The owner scans the QR code (`scanUrl`) in the Self app with their passport; the NFT is held by the owner's address. Poll `GET \u2026/identity` until `self.status` is `verified` or `failed` (30 minutes at most). On a testnet Self accepts a mock passport (`mockPassport: true`).",
+        "parameters": [
+          {
+            "name": "mindId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "`{ registration: { scanUrl, deepLink, agentAddress, expiresAt, instructions, mockPassport } }`"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "`demo_not_allowed` (`action: \"self_agent_id\"`)"
+          },
+          "409": {
+            "description": "`self_not_on_this_chain | self_already_verified`"
+          },
+          "503": {
+            "description": "`self_unreachable { reason }`"
+          }
+        }
+      }
+    },
+    "/internal/v1/wallet/send_payment": {
+      "post": {
+        "tags": [
+          "Internal (engine)"
+        ],
+        "summary": "Send a stablecoin from the Mind's Altana wallet",
+        "description": "An ERC-20 transfer sent with the Mind's session key, so the session's on-chain spend cap and allowlist are the hard stop. Every attempt is stored as a receipt. Loopback only.",
+        "security": [
+          {
+            "engineKey": [],
+            "walletToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  },
+                  "amount": {
+                    "type": "string",
+                    "description": "Decimal string, e.g. \"1.50\""
+                  },
+                  "token": {
+                    "type": "string",
+                    "description": "Stablecoin symbol or address",
+                    "default": "USDT"
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "description": "At most 200 characters"
+                  }
+                },
+                "required": [
+                  "to",
+                  "amount"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ paymentId, status: \"sent\" | \"failed\" | \"limit_exceeded\" | \"not_allowed\" | \"pending\", to, amount, token, txHash?, explorer?, message? }`. `400 unknown_token { accepted }`"
+          },
+          "400": {
+            "description": "`invalid_body` and the route's own codes"
+          },
+          "401": {
+            "description": "`unauthorized` (engine key) | `invalid_wallet_token` | `wallet_token_expired`"
+          },
+          "404": {
+            "description": "`not_found` (not from loopback, or the Mind is gone) | `no_wallet`"
+          },
+          "409": {
+            "description": "`session_expired | session_revoked`"
+          }
+        }
+      }
+    },
+    "/internal/v1/wallet/balance": {
+      "get": {
+        "tags": [
+          "Internal (engine)"
+        ],
+        "summary": "The Mind wallet's balances",
+        "description": "Native coin and each stablecoin of the chain. Loopback only.",
+        "security": [
+          {
+            "engineKey": [],
+            "walletToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ address, chainId, native: { symbol, amount }, balances: [{ symbol, amount }] }`"
+          },
+          "401": {
+            "description": "`unauthorized` (engine key) | `invalid_wallet_token` | `wallet_token_expired`"
+          },
+          "404": {
+            "description": "`not_found` (not from loopback, or the Mind is gone) | `no_wallet`"
+          },
+          "409": {
+            "description": "`session_expired | session_revoked`"
+          }
+        }
+      }
+    },
+    "/internal/v1/wallet/payments": {
+      "get": {
+        "tags": [
+          "Internal (engine)"
+        ],
+        "summary": "The Mind's recent payments",
+        "description": "Same receipts as `GET /v1/minds/{mindId}/wallet/payments`. Loopback only.",
+        "security": [
+          {
+            "engineKey": [],
+            "walletToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ payments }`"
+          },
+          "401": {
+            "description": "`unauthorized` (engine key) | `invalid_wallet_token` | `wallet_token_expired`"
+          },
+          "404": {
+            "description": "`not_found` (not from loopback, or the Mind is gone) | `no_wallet`"
+          },
+          "409": {
+            "description": "`session_expired | session_revoked`"
+          }
+        }
+      }
+    },
+    "/internal/v1/wallet/x402_fetch": {
+      "post": {
+        "tags": [
+          "Internal (engine)"
+        ],
+        "summary": "Fetch one HTTPS URL and pay its x402 price from the wallet",
+        "description": "Asks first without paying; on a 402 it reads the price for this chain and pays only if it is at most `maxAmount`. Public HTTPS hosts only. Loopback only.",
+        "security": [
+          {
+            "engineKey": [],
+            "walletToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "https URL"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "GET",
+                      "POST"
+                    ],
+                    "default": "GET"
+                  },
+                  "body": {
+                    "type": "string",
+                    "description": "At most 20,000 characters"
+                  },
+                  "maxAmount": {
+                    "type": "string",
+                    "description": "Decimal string, e.g. \"1.50\""
+                  }
+                },
+                "required": [
+                  "url",
+                  "maxAmount"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ paid, status, price?: { amount, token, payTo }, paymentId?, txHash?, explorer?, reason?: \"no_payment_option_on_this_chain\" | \"over_max_amount\" | \"payment_failed\", contentType?, body? }`. `400 invalid_url | https_only | unresolvable_host | private_host`; `503 seller_unreachable`"
+          },
+          "400": {
+            "description": "`invalid_body` and the route's own codes"
+          },
+          "401": {
+            "description": "`unauthorized` (engine key) | `invalid_wallet_token` | `wallet_token_expired`"
+          },
+          "404": {
+            "description": "`not_found` (not from loopback, or the Mind is gone) | `no_wallet`"
+          },
+          "409": {
+            "description": "`session_expired | session_revoked`"
+          }
+        }
+      }
+    },
+    "/internal/v1/wallet/fx_quote": {
+      "post": {
+        "tags": [
+          "Internal (engine)"
+        ],
+        "summary": "Quote a Textile FX conversion",
+        "description": "Between USD\u20ae and a local stablecoin (cNGN, IDRX, wARS, wBRL, wMXN, wCOP). On a chain without Textile FX the price is read from Celo mainnet and nothing can be swapped (`canSwap: false`). Loopback only.",
+        "security": [
+          {
+            "engineKey": [],
+            "walletToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sell": {
+                    "type": "string",
+                    "description": "Token symbol, e.g. USDT"
+                  },
+                  "buy": {
+                    "type": "string",
+                    "description": "Token symbol, e.g. cNGN"
+                  },
+                  "amount": {
+                    "type": "string",
+                    "description": "Decimal string, e.g. \"1.50\""
+                  }
+                },
+                "required": [
+                  "sell",
+                  "buy",
+                  "amount"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ status: \"quoted\", sell: { token, amount }, buy: { token, amount }, fee, rate, source: \"Textile FX\", chain, canSwap }` or `{ status: \"no_quote\", reason }`. `400 unknown_token`; `503 textile_unreachable`"
+          },
+          "400": {
+            "description": "`invalid_body` and the route's own codes"
+          },
+          "401": {
+            "description": "`unauthorized` (engine key) | `invalid_wallet_token` | `wallet_token_expired`"
+          },
+          "404": {
+            "description": "`not_found` (not from loopback, or the Mind is gone) | `no_wallet`"
+          },
+          "409": {
+            "description": "`session_expired | session_revoked`"
+          }
+        }
+      }
+    },
+    "/internal/v1/wallet/fx_swap": {
+      "post": {
+        "tags": [
+          "Internal (engine)"
+        ],
+        "summary": "Convert on Textile FX from the wallet",
+        "description": "Approve and swap in one atomic intent from the Altana wallet. Celo mainnet only. Loopback only.",
+        "security": [
+          {
+            "engineKey": [],
+            "walletToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sell": {
+                    "type": "string",
+                    "description": "Token symbol, e.g. USDT"
+                  },
+                  "buy": {
+                    "type": "string",
+                    "description": "Token symbol, e.g. cNGN"
+                  },
+                  "amount": {
+                    "type": "string",
+                    "description": "Decimal string, e.g. \"1.50\""
+                  }
+                },
+                "required": [
+                  "sell",
+                  "buy",
+                  "amount"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ status: \"swapped\", sell, buy, txHash, explorer }`, `{ status: \"no_quote\", reason }`, or the wallet's refusal `{ status, message }`. `409 fx_not_on_this_chain`"
+          },
+          "400": {
+            "description": "`invalid_body` and the route's own codes"
+          },
+          "401": {
+            "description": "`unauthorized` (engine key) | `invalid_wallet_token` | `wallet_token_expired`"
+          },
+          "404": {
+            "description": "`not_found` (not from loopback, or the Mind is gone) | `no_wallet`"
+          },
+          "409": {
+            "description": "`session_expired | session_revoked`"
+          }
+        }
+      }
+    },
+    "/internal/v1/wallet/bridge_quote": {
+      "post": {
+        "tags": [
+          "Internal (engine)"
+        ],
+        "summary": "Quote moving a stablecoin to another chain (LI.FI)",
+        "description": "Where this chain has no bridge contract, the price is read from Celo mainnet (`canSend: false`). Loopback only.",
+        "security": [
+          {
+            "engineKey": [],
+            "walletToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "default": "USDT"
+                  },
+                  "amount": {
+                    "type": "string",
+                    "description": "Decimal string, e.g. \"1.50\""
+                  },
+                  "toChain": {
+                    "type": "string",
+                    "description": "Name (ethereum, base, arbitrum, optimism, polygon, bnb, avalanche, celo, gnosis, linea, scroll) or chain id"
+                  },
+                  "toToken": {
+                    "type": "string"
+                  },
+                  "recipient": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "toChain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ status: \"quoted\", from, to: { chainId, token, amount, minAmount, recipient }, via, seconds, feesUsd, canSend, note? }` or `{ status: \"no_quote\", reason }`. `400 unknown_token | unknown_chain`; `409 bridge_not_on_this_chain`; `503 bridge_unreachable`"
+          },
+          "400": {
+            "description": "`invalid_body` and the route's own codes"
+          },
+          "401": {
+            "description": "`unauthorized` (engine key) | `invalid_wallet_token` | `wallet_token_expired`"
+          },
+          "404": {
+            "description": "`not_found` (not from loopback, or the Mind is gone) | `no_wallet`"
+          },
+          "409": {
+            "description": "`session_expired | session_revoked`"
+          }
+        }
+      }
+    },
+    "/internal/v1/wallet/bridge_send": {
+      "post": {
+        "tags": [
+          "Internal (engine)"
+        ],
+        "summary": "Send a stablecoin to another chain through LI.FI",
+        "description": "Approve plus the LI.FI call from the wallet, only to the LI.FI contract on the session's allowlist. Loopback only.",
+        "security": [
+          {
+            "engineKey": [],
+            "walletToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "default": "USDT"
+                  },
+                  "amount": {
+                    "type": "string",
+                    "description": "Decimal string, e.g. \"1.50\""
+                  },
+                  "toChain": {
+                    "type": "string",
+                    "description": "Name (ethereum, base, arbitrum, optimism, polygon, bnb, avalanche, celo, gnosis, linea, scroll) or chain id"
+                  },
+                  "toToken": {
+                    "type": "string"
+                  },
+                  "recipient": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "toChain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ status: \"sent\", \u2026quote, txHash, explorer, track }`, `{ status: \"not_allowed\", message }`, or the wallet's refusal. `409 bridge_not_on_this_chain`"
+          },
+          "400": {
+            "description": "`invalid_body` and the route's own codes"
+          },
+          "401": {
+            "description": "`unauthorized` (engine key) | `invalid_wallet_token` | `wallet_token_expired`"
+          },
+          "404": {
+            "description": "`not_found` (not from loopback, or the Mind is gone) | `no_wallet`"
+          },
+          "409": {
+            "description": "`session_expired | session_revoked`"
+          }
+        }
+      }
+    },
+    "/internal/v1/wallet/topup_credits": {
+      "post": {
+        "tags": [
+          "Internal (engine)"
+        ],
+        "summary": "Top up the owner's credits from the Mind's wallet",
+        "description": "Approve plus `Credits.deposit(token, amount, owner)` from the Altana wallet. Loopback only.",
+        "security": [
+          {
+            "engineKey": [],
+            "walletToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "description": "Decimal string, e.g. \"1.50\""
+                  },
+                  "token": {
+                    "type": "string",
+                    "description": "USDT or USDC",
+                    "default": "USDT"
+                  }
+                },
+                "required": [
+                  "amount"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ status: \"topped_up\", amount, token, account, txHash, explorer }` or the wallet's refusal `{ status, message }`. `400 token_not_accepted_for_credits`; `403 demo_not_allowed`; `503 credits_not_deployed`"
+          },
+          "400": {
+            "description": "`invalid_body` and the route's own codes"
+          },
+          "401": {
+            "description": "`unauthorized` (engine key) | `invalid_wallet_token` | `wallet_token_expired`"
+          },
+          "404": {
+            "description": "`not_found` (not from loopback, or the Mind is gone) | `no_wallet`"
+          },
+          "409": {
+            "description": "`session_expired | session_revoked`"
           }
         }
       }
