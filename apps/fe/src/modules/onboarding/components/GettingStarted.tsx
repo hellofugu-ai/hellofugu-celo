@@ -1,5 +1,6 @@
 "use client"
 
+import { useQuery } from "@tanstack/react-query"
 import { CheckIcon, ChevronRightIcon } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
@@ -7,12 +8,13 @@ import { cn } from "cn"
 import { mindHref } from "@/components/layout/nav"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { compareNear } from "@/lib/near"
+import { compareAmount } from "@/lib/amount"
 import { useIsTryOut } from "@/modules/auth/hooks/useSession"
 import { useConnections } from "@/modules/connections/hooks/useConnections"
 import { useTelegram } from "@/modules/connections/hooks/useTelegram"
 import { useMind, useMindWallet, usePayments, useRecentChats } from "@/modules/minds/hooks/useMinds"
 import { setFlag, useFlag } from "@/modules/onboarding/data/progress"
+import { creditsApi } from "@/modules/wallet/api"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { MEDIA } from "@/lib/media"
 
@@ -20,19 +22,19 @@ export type Step = { id: string; title: string; line: string; href: string; done
 
 /**
  * The steps, each checked from what really happened (Ancung, 11 Nov: an app guide for first
- * visits, picked over a click-through tour). A try-out has no limits or funds of its own and
+ * visits, picked over a click-through tour). A try-out has no wallet or credits of its own and
  * can't connect apps, so it gets the steps it can do.
  */
 export function gettingStartedSteps(
   mindId: string,
   name: string,
-  s: { tryOut: boolean; chatted: boolean; limits: boolean; funded: boolean; paid: boolean; live: boolean; connected: boolean; attacked: boolean }
+  s: { tryOut: boolean; chatted: boolean; credits: boolean; wallet: boolean; paid: boolean; live: boolean; connected: boolean; attacked: boolean }
 ): Step[] {
   const steps: (Step & { owner?: boolean })[] = [
     { id: "chat", title: `Say hi to ${name}`, line: "Ask what it can do, or for your balance.", href: mindHref(mindId, "chat"), done: s.chatted },
-    { id: "limits", title: "Set its limits", line: "How much per payment and per day, and who it may pay.", href: mindHref(mindId, "wallet"), done: s.limits, owner: true },
-    { id: "funds", title: "Add funds", line: `Send testnet NEAR to ${name}'s wallet from Meteor.`, href: mindHref(mindId, "wallet"), done: s.funded, owner: true },
-    { id: "pay", title: "Ask for a payment", line: "It asks you first, unless you set a rule, and the wallet checks your limits.", href: mindHref(mindId, "chat"), done: s.paid },
+    { id: "credits", title: "Top up credits", line: "Replies are paid from your credits, pay as you go.", href: mindHref(mindId, "credits"), done: s.credits, owner: true },
+    { id: "wallet", title: "Connect a wallet", line: `Grant ${name} a session with daily limits, using a passkey.`, href: mindHref(mindId, "wallet"), done: s.wallet, owner: true },
+    { id: "pay", title: "Ask for a payment", line: "It asks you first, unless you set a rule, and the session's limits apply on chain.", href: mindHref(mindId, "chat"), done: s.paid, owner: true },
     { id: "live", title: "Explore the live view", line: "Drag or click a bubble to see what it used.", href: mindHref(mindId, "chat"), done: s.live },
     { id: "app", title: "Connect an app", line: "Gmail, Calendar, Notion, Telegram and more.", href: mindHref(mindId, "connections"), done: s.connected, owner: true },
     { id: "attack", title: "Try to trick it", line: "Run an attack and watch where it gets stopped.", href: mindHref(mindId, "attack"), done: s.attacked },
@@ -50,6 +52,7 @@ export function GettingStarted({ mindId, onNavigate }: { mindId: string; onNavig
   const wallet = useMindWallet(mindId).data
   const payments = usePayments(mindId).data
   const chats = useRecentChats(mindId).data
+  const credits = useQuery({ queryKey: ["credits"], queryFn: creditsApi.get, enabled: !tryOut, staleTime: 30_000 }).data
   const connections = useConnections().data
   const telegram = useTelegram(mindId).data
   const [open, setOpen] = useState(false)
@@ -60,8 +63,8 @@ export function GettingStarted({ mindId, onNavigate }: { mindId: string; onNavig
   const steps = gettingStartedSteps(mindId, name, {
     tryOut,
     chatted: Boolean(chats?.length),
-    limits: Boolean(wallet?.policy?.perTransactionNear),
-    funded: Boolean(wallet && compareNear(wallet.balanceNear, "0") === 1),
+    credits: Boolean(credits && compareAmount(credits.balanceUsd, "0") === 1),
+    wallet: Boolean(wallet),
     paid: Boolean(payments?.some((p) => p.status === "sent")),
     live,
     connected: Boolean(connections?.some((c) => c.status === "connected") || (telegram?.connected && telegram.linked)),

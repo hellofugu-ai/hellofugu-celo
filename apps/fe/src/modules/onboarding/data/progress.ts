@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react"
 import { readPref, writePref } from "@/lib/storage"
 
 // Getting started (Ancung, 11 Nov): what the checklist can't read from the backend, kept on this
-// device. Most steps are read from real data (limits, balance, payments, connections); only "tried
+// device. Most steps are read from real data (credits, wallet, payments, connections); only "tried
 // the live view", "ran an attack" and "closed it when finished" live here.
 
 // "done": closed after every step was checked (it can't be hidden before: Ancung, 11 Nov, pressed
