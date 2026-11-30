@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Deploy the committed HEAD to a Proxmox LXC prepared as in deploy/README.md.
-# Usage: DEPLOY_HOST=root@<proxmox-node> DEPLOY_CT=<vmid> deploy/deploy.sh   (from an up-to-date main)
+# Deploy the committed HEAD to a server prepared as in deploy/README.md, from an up-to-date main.
+# Plain VPS:    DEPLOY_HOST=root@<server> DEPLOY_FE_API_URL=https://<api> deploy/deploy.sh
+# Proxmox LXC:  the same plus DEPLOY_CT=<vmid>, with DEPLOY_HOST=root@<proxmox-node>
 # Ships `git archive HEAD` (never the working tree, so no local .env), installs dependencies with the
 # lockfiles, swaps the release in, restarts the services and checks their health. The web app (apps/fe) is
 # built here, on the deploying machine (`next build` needs ~1.5 GB, more than the box can spare), and only
@@ -10,6 +11,7 @@
 # It stops by itself instead of overwriting or breaking things (deploy/README.md, "When to deploy"):
 #   - the box differs from git at the revision it runs (hand edits)      -> exit 3, nothing changed
 #   - a new or changed migration could destroy data                     -> exit 3, nothing changed
+#   - the box is a Proxmox node (DEPLOY_CT forgotten), or its be.env does not set a Celo CHAIN -> exit 3
 #   - the services are not healthy after the swap                       -> rolls back to release-old, exit 4
 # DEPLOY_CHECK_ONLY=1 runs the checks and exits (0 if a deploy would go ahead).
 # Overrides, only with Axel's approval for that deploy: DEPLOY_ALLOW_HAND_EDITS=1, DEPLOY_ALLOW_DESTRUCTIVE=1.
@@ -17,8 +19,9 @@
 # PATH, then /opt/node/bin and ~/.bun/bin. Landing build: DEPLOY_LANDING_VIDEO_URL (optional) becomes
 # NEXT_PUBLIC_DEMO_VIDEO_URL; without it the demo section shows its placeholder (the video is not in git).
 set -euo pipefail
-: "${DEPLOY_HOST:?set DEPLOY_HOST, e.g. root@proxmox-node}"
-: "${DEPLOY_CT:?set DEPLOY_CT, the LXC vmid}"
+: "${DEPLOY_HOST:?set DEPLOY_HOST, e.g. root@server}"
+# Runs each remote command inside the LXC when DEPLOY_CT is set, else on DEPLOY_HOST itself.
+in_ct=${DEPLOY_CT:+pct exec $DEPLOY_CT -- }
 cd "$(git rev-parse --show-toplevel)"
 [ -z "$(git status --porcelain -- engine apps/be apps/fe apps/landing deploy chains sc/deployments)" ] || { echo "commit engine/, apps/be/, apps/fe/, apps/landing/, deploy/, chains/ and sc/deployments/ first" >&2; exit 1; }
 # Only what is merged: HEAD must be origin/main (DEPLOY_ALLOW_BRANCH=1 to deploy a branch, e.g. to try a fix; ask first).
@@ -27,13 +30,25 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ] && [ "${DEPLOY_
   echo "HEAD is not origin/main; check out an up-to-date main, or set DEPLOY_ALLOW_BRANCH=1" >&2; exit 1
 fi
 rev=$(git rev-parse --short HEAD)
-ct() { ssh -o BatchMode=yes "$DEPLOY_HOST" "pct exec $DEPLOY_CT -- $*"; }
+ct() { ssh -o BatchMode=yes "$DEPLOY_HOST" "$in_ct$*"; }
 stop() { echo "STOP: $*" >&2; exit 3; }
 PATHS=(engine apps/be apps/fe apps/landing deploy chains sc/deployments)
 : "${DEPLOY_FE_API_URL:?set DEPLOY_FE_API_URL, the public origin of the API this deploy serves}"
 FE_API_URL=$DEPLOY_FE_API_URL
 case "$FE_API_URL" in https://api.hellofugu.xyz*|https://app.hellofugu.xyz*) stop "$FE_API_URL belongs to the BNB entry; use an API name of the Celo deploy";; esac
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+
+# 0. The right box. Other entries use the same paths and ports, so the box must say it is a Celo one. An SSH error
+# is not an answer: each check prints a word, and anything else stops.
+if [ -z "$in_ct" ]; then
+  case "$(ct "command -v pct >/dev/null && echo proxmox || echo plain")" in
+    plain) ;;
+    proxmox) stop "$DEPLOY_HOST is a Proxmox node; set DEPLOY_CT to the LXC's vmid";;
+    *) stop "cannot reach $DEPLOY_HOST";;
+  esac
+fi
+[ "$(ct bash -c "'grep -qE \"^CHAIN=celo(-sepolia)?\$\" /etc/hellofugu/be.env && echo celo || echo other'")" = celo ] \
+  || stop "/etc/hellofugu/be.env on the box does not set CHAIN=celo or CHAIN=celo-sepolia (wrong box, or not prepared)"
 
 # 1. Hand edits: the live release must be exactly git at the revision it was deployed from. Only the folders
 # the box has are compared (a release from before #125 has no apps/fe, one from before #266 no apps/landing); build
@@ -96,11 +111,11 @@ git archive HEAD apps/landing | tar -x -C "$tmp/landing"
 
 echo "deploying $rev"
 git archive --format=tar HEAD "${PATHS[@]}" | ssh -o BatchMode=yes "$DEPLOY_HOST" \
-  "pct exec $DEPLOY_CT -- bash -c 'rm -rf /opt/hellofugu/release-new && mkdir -p /opt/hellofugu/release-new && tar -x -C /opt/hellofugu/release-new'"
+  "${in_ct}bash -c 'rm -rf /opt/hellofugu/release-new && mkdir -p /opt/hellofugu/release-new && tar -x -C /opt/hellofugu/release-new'"
 tar -C "$tmp/fe/apps/fe" --exclude=.next/cache -cf - .next | ssh -o BatchMode=yes "$DEPLOY_HOST" \
-  "pct exec $DEPLOY_CT -- tar -x -C /opt/hellofugu/release-new/apps/fe"
+  "${in_ct}tar -x -C /opt/hellofugu/release-new/apps/fe"
 tar -C "$tmp/landing/apps/landing" --exclude=.next/cache -cf - .next | ssh -o BatchMode=yes "$DEPLOY_HOST" \
-  "pct exec $DEPLOY_CT -- tar -x -C /opt/hellofugu/release-new/apps/landing"
+  "${in_ct}tar -x -C /opt/hellofugu/release-new/apps/landing"
 ct bash -c "'set -e; cd /opt/hellofugu/release-new
   (cd engine && /usr/local/bin/bun install --frozen-lockfile)
   (cd apps/be && /usr/local/bin/bun install --frozen-lockfile)

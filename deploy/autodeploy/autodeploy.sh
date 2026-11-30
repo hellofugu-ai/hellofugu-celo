@@ -8,8 +8,8 @@
 # back is not retried; the next merge, or a person, takes it from there. Errors before the swap (network,
 # SSH) are retried up to 3 times.
 set -euo pipefail
-: "${DEPLOY_HOST:?set DEPLOY_HOST, e.g. root@proxmox-node}"
-: "${DEPLOY_CT:?set DEPLOY_CT, the LXC vmid}"
+: "${DEPLOY_HOST:?set DEPLOY_HOST, e.g. root@server}"
+DEPLOY_CT=${DEPLOY_CT:-}   # the LXC vmid when DEPLOY_HOST is a Proxmox node; empty for a plain server
 REPO=${AUTODEPLOY_REPO:-hellofugu-ai/hellofugu-celo}
 DIR=${AUTODEPLOY_DIR:-$HOME/.local/share/hellofugu-autodeploy}
 HEALTH_URL=${AUTODEPLOY_HEALTH_URL:?set AUTODEPLOY_HEALTH_URL, the /v1/health of this deploy}
@@ -27,7 +27,7 @@ git fetch -q origin main
 sha=$(git rev-parse origin/main)
 short=$(git rev-parse --short "$sha")
 
-live=$(ssh -o BatchMode=yes -o ConnectTimeout=10 "$DEPLOY_HOST" "pct exec $DEPLOY_CT -- cat /opt/hellofugu/app/REVISION" 2>/dev/null || true)
+live=$(ssh -o BatchMode=yes -o ConnectTimeout=10 "$DEPLOY_HOST" "${DEPLOY_CT:+pct exec $DEPLOY_CT -- }cat /opt/hellofugu/app/REVISION" 2>/dev/null || true)
 [ -n "$live" ] || { log "cannot read the live REVISION; trying again later"; exit 0; }
 [ "$(git rev-parse -q --verify "$live^{commit}" || true)" = "$sha" ] && exit 0   # already live
 state="$DIR/state/$sha"
