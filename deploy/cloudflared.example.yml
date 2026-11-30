@@ -1,0 +1,21 @@
+# Cloudflare Tunnel on the same server as the app (deploy/README.md, "Plain VPS (Celo build)").
+# Replace every <...>. Check with: cloudflared tunnel --config <file> ingress validate
+#
+# Two layers keep /internal/* private. Keep both:
+# 1. The first rule refuses any API path that contains "internal". Do not narrow it to ^/internal: the backend
+#    normalises paths, so /x/../internal/... and //x/internal/... would pass that rule and still reach /internal/.
+# 2. <server-ip> is the server's own address (e.g. from `ip -br addr`), never 127.0.0.1 or localhost. The backend
+#    answers /internal/* only to loopback connections, so requests from the tunnel get 404.
+tunnel: <tunnel-id>
+credentials-file: <path-to-credentials.json>
+ingress:
+  - hostname: <api-host>
+    path: (?i)internal
+    service: http_status:404
+  - hostname: <api-host>
+    service: http://<server-ip>:4000
+  - hostname: <app-host>
+    service: http://<server-ip>:3000
+  - hostname: <landing-host>
+    service: http://<server-ip>:3100
+  - service: http_status:404
