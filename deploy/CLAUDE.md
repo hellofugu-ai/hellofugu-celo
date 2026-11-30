@@ -10,6 +10,7 @@ Hosted demo: engine, backend, web app and landing page run natively in one Debia
 
 ## Checks before anything changes
 
+- The right box: not a Proxmox node when `DEPLOY_CT` is empty, and `CHAIN=celo` or `CHAIN=celo-sepolia` in its `be.env`.
 - The box's files must match git at its revision (no hand edits).
 - No destructive migration: `destructive-sql.sh` flags `drop`, `delete`, `truncate`, `alter … type`. Write migrations that only add (new tables, new columns with defaults). `bash test-destructive-sql.sh` must pass for every migration in the repo.
 - Health after the swap, else automatic rollback (exit 4).
@@ -20,4 +21,4 @@ Hosted demo: engine, backend, web app and landing page run natively in one Debia
 
 ## Status
 
-Not deployed for the Celo version yet. The Celo build gets **its own server and domain names**; the box and the `hellofugu.xyz` names in `README.md` belong to the BNB entry until its results are out. `deploy.sh` therefore has no default API origin: `DEPLOY_FE_API_URL` is required and `api.`/`app.hellofugu.xyz` are refused; `autodeploy.sh` needs `AUTODEPLOY_HEALTH_URL`. `deploy.sh` reaches the box through Proxmox (`pct exec`); a plain VPS needs that transport changed (ssh straight to the host) before it can be used.
+Not deployed for the Celo version yet. The Celo build gets **its own server and domain names**; the box and the `hellofugu.xyz` names in `README.md` belong to the BNB entry until its results are out. `deploy.sh` therefore has no default API origin: `DEPLOY_FE_API_URL` is required and `api.`/`app.hellofugu.xyz` are refused; `autodeploy.sh` needs `AUTODEPLOY_HEALTH_URL`. `deploy.sh` and `autodeploy.sh` run over SSH on `DEPLOY_HOST` itself, or through `pct exec` when `DEPLOY_CT` is set. `autodeploy.env.example` names no host on purpose. A VPS needs its own firewall, and `/internal/*` refused by any proxy on the same server: `README.md`, "Plain VPS (Celo build)".
