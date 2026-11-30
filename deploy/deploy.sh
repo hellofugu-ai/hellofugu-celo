@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Deploy the committed HEAD to a server prepared as in deploy/README.md, from an up-to-date main.
-# Plain VPS:    DEPLOY_HOST=root@<server> DEPLOY_FE_API_URL=https://<api> deploy/deploy.sh
+# Plain VPS:    DEPLOY_HOST=root@<server> DEPLOY_FE_API_URL=https://<api> DEPLOY_APP_URL=https://<app> deploy/deploy.sh
+#               (another SSH port: DEPLOY_HOST=ssh://root@<server>:<port>)
 # Proxmox LXC:  the same plus DEPLOY_CT=<vmid>, with DEPLOY_HOST=root@<proxmox-node>
 # Ships `git archive HEAD` (never the working tree, so no local .env), installs dependencies with the
 # lockfiles, swaps the release in, restarts the services and checks their health. The web app (apps/fe) is
@@ -16,7 +17,8 @@
 # DEPLOY_CHECK_ONLY=1 runs the checks and exits (0 if a deploy would go ahead).
 # Overrides, only with Axel's approval for that deploy: DEPLOY_ALLOW_HAND_EDITS=1, DEPLOY_ALLOW_DESTRUCTIVE=1.
 # FE build: DEPLOY_FE_API_URL (required: the Celo API's public origin; hellofugu.xyz names belong to the BNB entry) becomes NEXT_PUBLIC_API_URL; bun and node are taken from
-# PATH, then /opt/node/bin and ~/.bun/bin. Landing build: DEPLOY_LANDING_VIDEO_URL (optional) becomes
+# PATH, then /opt/node/bin and ~/.bun/bin. Landing build: DEPLOY_APP_URL (required: the web app's public origin) becomes
+# NEXT_PUBLIC_APP_URL; DEPLOY_LANDING_VIDEO_URL (optional) becomes
 # NEXT_PUBLIC_DEMO_VIDEO_URL; without it the demo section shows its placeholder (the video is not in git).
 set -euo pipefail
 : "${DEPLOY_HOST:?set DEPLOY_HOST, e.g. root@server}"
@@ -35,7 +37,11 @@ stop() { echo "STOP: $*" >&2; exit 3; }
 PATHS=(engine apps/be apps/fe apps/landing deploy chains sc/deployments)
 : "${DEPLOY_FE_API_URL:?set DEPLOY_FE_API_URL, the public origin of the API this deploy serves}"
 FE_API_URL=$DEPLOY_FE_API_URL
-case "$FE_API_URL" in https://api.hellofugu.xyz*|https://app.hellofugu.xyz*) stop "$FE_API_URL belongs to the BNB entry; use an API name of the Celo deploy";; esac
+# The landing page's links to the web app; without it they would point at the BNB entry's app.
+: "${DEPLOY_APP_URL:?set DEPLOY_APP_URL, the public origin of the web app this deploy serves}"
+for url in "$FE_API_URL" "$DEPLOY_APP_URL"; do
+  case "$url" in *hellofugu.xyz*) stop "$url belongs to the BNB entry; use a name of the Celo deploy";; esac
+done
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
 # 0. The right box. Other entries use the same paths and ports, so the box must say it is a Celo one. An SSH error
@@ -101,12 +107,12 @@ git archive HEAD apps/fe | tar -x -C "$tmp/fe"
   && bun install --frozen-lockfile >/dev/null \
   && NEXT_PUBLIC_API_URL="$FE_API_URL" NEXT_TELEMETRY_DISABLED=1 bun run build >/dev/null) \
   || { echo "apps/fe build failed; nothing changed on the box" >&2; exit 1; }
-echo "building apps/landing"
+echo "building apps/landing (NEXT_PUBLIC_APP_URL=$DEPLOY_APP_URL)"
 mkdir "$tmp/landing"
 git archive HEAD apps/landing | tar -x -C "$tmp/landing"
 (cd "$tmp/landing/apps/landing" && export PATH="$PATH:/opt/node/bin:$HOME/.bun/bin" \
   && bun install --frozen-lockfile >/dev/null \
-  && NEXT_PUBLIC_DEMO_VIDEO_URL="${DEPLOY_LANDING_VIDEO_URL:-}" NEXT_TELEMETRY_DISABLED=1 bun run build >/dev/null) \
+  && NEXT_PUBLIC_APP_URL="$DEPLOY_APP_URL" NEXT_PUBLIC_DEMO_VIDEO_URL="${DEPLOY_LANDING_VIDEO_URL:-}" NEXT_TELEMETRY_DISABLED=1 bun run build >/dev/null) \
   || { echo "apps/landing build failed; nothing changed on the box" >&2; exit 1; }
 
 echo "deploying $rev"
