@@ -26,10 +26,15 @@ Hosted demo (#22): the engine, the backend, the web app and the landing page run
 
 ## Plain VPS (Celo build)
 
-Not set up yet: no server or domain names chosen. Steps 2-4 and 7 above apply as they are. A VPS has no Proxmox firewall and a public IP, so steps 5 and 8 change:
+Prepared on 1 Dec, nothing deployed yet and no domain names yet: Ubuntu 24.04 (KVM, 2 vCPU, 4 GB RAM, 60 GB disk, no swap), behind the provider's NAT. Only an SSH port is forwarded to it, so HTTPS goes through a Cloudflare Tunnel, not Caddy; the tunnel's port (TCP 7844) is open outbound. James has the address. Installed: Postgres 17 + pgvector 0.8 from the PostgreSQL apt repository (Ubuntu ships 16), loopback only; Node 24.22.1 and Bun 1.3.9, checksums verified; user, role and database `hellofugu`; `ufw` lets in SSH only (IPv4 and IPv6). After a reboot the firewall and Postgres came back by themselves.
+
+Steps 3, 4 and 7 above apply, except `AUTH_RECIPIENT`, which this build does not read. Other differences:
 
 - **Firewall before the first start.** The backend, engine, web app and landing page listen on every interface (4000, 4100, 3000, 3100). Drop all incoming traffic except SSH and, with Caddy, 80/443, on IPv4 **and** IPv6. Check from another machine that 3000, 3100, 4000, 4100 and 5432 are closed.
-- **SSH keys only** (`PasswordAuthentication no`, `PermitRootLogin prohibit-password`) and automatic security updates.
+- **SSH keys only** (`PasswordAuthentication no`, `PermitRootLogin prohibit-password`) and automatic security updates. Security updates are on; password login is still on until James's other keys are on the box.
+- **Write only the env values you set.** An empty `AUTH_DOMAIN=` or `COMPOSIO_URL=` copied from `.env.example` replaces the default with an empty string and breaks sign-in or Composio.
+- **Keys from people** are typed on the box with `fugu-set-key NAME` (`/usr/local/sbin`, hidden input): it saves the value to the env files that use it. Restart the engine and the backend afterwards if they are running.
+- **Web app and API names must be on the same site** (e.g. `app.example.com` and `api.example.com`): the session cookie is `SameSite=Lax`.
 - **Caddy or `cloudflared` on the same server:** requests proxied to `127.0.0.1` pass the backend's `/internal/*` loopback check (step 5). The proxy must refuse `/internal/*` on the API name itself, before it forwards anything. Pointing it at the server's own non-loopback address as well keeps the backend's check working. Check both: `curl -s -o /dev/null -w '%{http_code}' https://<api>/internal/v1/wallet/balance` must print `404`. Without the engine key, `401` means the request passed the loopback check: take the API offline until it is fixed.
 - **`be.env` must set `CHAIN=celo-sepolia` or `CHAIN=celo`** (unquoted): `deploy.sh` refuses any other box.
 - **Keys are new for this server.** Never copy an env file or a key from another entry's box.
@@ -38,14 +43,16 @@ Not set up yet: no server or domain names chosen. Steps 2-4 and 7 above apply as
 
 ```sh
 # Plain VPS
-DEPLOY_HOST=root@<server> DEPLOY_FE_API_URL=https://<api> deploy/deploy.sh
+DEPLOY_HOST=root@<server> DEPLOY_FE_API_URL=https://<api> DEPLOY_APP_URL=https://<app> deploy/deploy.sh
 # Proxmox LXC
-DEPLOY_HOST=root@<proxmox-node> DEPLOY_CT=<vmid> DEPLOY_FE_API_URL=https://<api> deploy/deploy.sh
+DEPLOY_HOST=root@<proxmox-node> DEPLOY_CT=<vmid> DEPLOY_FE_API_URL=https://<api> DEPLOY_APP_URL=https://<app> deploy/deploy.sh
 ```
+
+For another SSH port use `DEPLOY_HOST=ssh://root@<server>:<port>`. `DEPLOY_APP_URL` becomes the landing page's `NEXT_PUBLIC_APP_URL` (its default is the BNB entry's app). Any `hellofugu.xyz` name in either URL is refused.
 
 Without `DEPLOY_CT` every command runs over SSH on `DEPLOY_HOST` itself; with it, through `pct exec` in that LXC.
 
-Run it from an up-to-date `main`: it refuses any other `HEAD` unless `DEPLOY_ALLOW_BRANCH=1`. It builds the web app on the machine that runs it (`next build` from `git archive HEAD` of `apps/fe/`, with `NEXT_PUBLIC_API_URL` = `DEPLOY_FE_API_URL`, required, and refused if it is an `hellofugu.xyz` app or API name, which belong to the BNB entry; it needs ~1.5 GB, more than the box can spare, so the box never builds; a failed build changes nothing), and the landing page the same way (`apps/landing/`, with `NEXT_PUBLIC_DEMO_VIDEO_URL` = `DEPLOY_LANDING_VIDEO_URL`, optional: without it the demo section shows its placeholder, since the video is not in git). Then it ships `git archive HEAD` of `engine/`, `apps/be/`, `apps/fe/`, `apps/landing/` and `deploy/` plus the built `.next` of both (without the cache) (never the working tree, so no local `.env`), runs `bun install --frozen-lockfile` (`--production` for `apps/fe` and `apps/landing`), swaps `/opt/hellofugu/app` (the previous release stays in `/opt/hellofugu/release-old`), restarts the four units and waits for both `/v1/health` (the backend's must report the new `revision`), the web app's home page and the landing's. Refuses to run with uncommitted changes in those folders.
+Run it from an up-to-date `main`: it refuses any other `HEAD` unless `DEPLOY_ALLOW_BRANCH=1`. It builds the web app on the machine that runs it (`next build` from `git archive HEAD` of `apps/fe/`, with `NEXT_PUBLIC_API_URL` = `DEPLOY_FE_API_URL`, required, and refused if it is a `hellofugu.xyz` name, which belong to the BNB entry; it needs ~1.5 GB, more than the box can spare, so the box never builds; a failed build changes nothing), and the landing page the same way (`apps/landing/`, with `NEXT_PUBLIC_APP_URL` = `DEPLOY_APP_URL`, required, and `NEXT_PUBLIC_DEMO_VIDEO_URL` = `DEPLOY_LANDING_VIDEO_URL`, optional: without it the demo section shows its placeholder, since the video is not in git). Then it ships `git archive HEAD` of `engine/`, `apps/be/`, `apps/fe/`, `apps/landing/` and `deploy/` plus the built `.next` of both (without the cache) (never the working tree, so no local `.env`), runs `bun install --frozen-lockfile` (`--production` for `apps/fe` and `apps/landing`), swaps `/opt/hellofugu/app` (the previous release stays in `/opt/hellofugu/release-old`), restarts the four units and waits for both `/v1/health` (the backend's must report the new `revision`), the web app's home page and the landing's. Refuses to run with uncommitted changes in those folders.
 
 Before it changes anything it checks the box, and it stops with exit `3` (nothing changed) when:
 - `DEPLOY_CT` is empty and `DEPLOY_HOST` is a Proxmox node or cannot be reached;
