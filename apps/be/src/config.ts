@@ -43,6 +43,9 @@ export const config = {
   authDomain: process.env.AUTH_DOMAIN ?? new URL(feOrigins[0]).host,
   authStatement: 'Sign in to HelloFugu',
   cookieSecure: process.env.COOKIE_SECURE === 'true',
+  // Web app on Vercel (proxy mode): every API request arrives from Vercel's address, so its proxy (apps/fe/proxy.ts)
+  // sends the visitor's IP in X-HelloFugu-Client-IP, with this shared secret. Without the secret the header is ignored.
+  proxySecret: (process.env.FE_PROXY_SECRET ?? '').trim(),
   // Judge try-out mode (#43). Off unless DEMO_MODE=true; the shared demo wallet's agent key is optional.
   demoMode: process.env.DEMO_MODE === 'true',
   demo: { runsPerUser: 20, runsPerIpPerHour: 60, signupsPerIpPerHour: 10, paymentsPerUser: 2, mailPerUser: 2, retentionDays: 7 },

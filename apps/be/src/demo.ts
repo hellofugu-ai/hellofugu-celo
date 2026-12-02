@@ -3,10 +3,10 @@
 // demo wallet alive: runs per demo user, runs and sign-ups per IP per hour, sent payments per demo user.
 // The run limits for every user (try-out or wallet) and the sign-in challenge limit live here too (`config.limits`).
 import type { IncomingMessage } from 'node:http'
-import { isIPv6 } from 'node:net'
+import { isIP, isIPv6 } from 'node:net'
 import { config } from './config.ts'
 import { assertCredits } from './credits.ts'
-import { newId, randomToken, sha256 } from './crypto.ts'
+import { newId, randomToken, sameSecret, sha256 } from './crypto.ts'
 import { query } from './db.ts'
 import { HttpError } from './http.ts'
 import type { User } from './auth.ts'
@@ -25,7 +25,16 @@ export function ipKey(ip: string): string {
   const groups = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - (tail ? tail.split(':').length : 0))).fill('0'), ...(tail ? tail.split(':') : [])]
   return `${groups.slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':')}::/64`
 }
-export const clientIp = (req: IncomingMessage) => ipKey(String(req.headers['cf-connecting-ip'] ?? req.socket.remoteAddress ?? 'unknown'))
+// The web app's proxy on Vercel (apps/fe/proxy.ts) reaches the backend from Vercel's address, so CF-Connecting-IP is
+// Vercel's and every visitor would share one limit. The proxy sends the visitor's address in X-HelloFugu-Client-IP;
+// it counts only with the shared secret (FE_PROXY_SECRET) and when it is an IP address.
+export function clientIp(req: IncomingMessage): string {
+  const secret = config.proxySecret
+  const given = req.headers['x-hellofugu-proxy-secret']
+  const forwarded = String(req.headers['x-hellofugu-client-ip'] ?? '').trim()
+  if (secret && typeof given === 'string' && sameSecret(given, secret) && isIP(forwarded)) return ipKey(forwarded)
+  return ipKey(String(req.headers['cf-connecting-ip'] ?? req.socket.remoteAddress ?? 'unknown'))
+}
 
 // In memory: one backend instance. A restart forgets the hourly windows, the per-user limits are in the DB.
 const windows = new Map<string, number[]>()

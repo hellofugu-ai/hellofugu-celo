@@ -1531,6 +1531,27 @@ describe('limits for every user', () => {
     assert.equal((await from('2001:db8:7:8::1')).status, 200, 'another /64 is another client')
   }))
 
+  test('behind the web app proxy, each visitor has its own limit, and only a request with the proxy secret can name the visitor', () => limited(async () => {
+    const savedSecret = config.proxySecret
+    try {
+      config.proxySecret = 'test-proxy-secret'
+      config.limits.challengesPerIpPerHour = 1
+      const vercel = '198.51.100.7'
+      const via = (visitor: string, secret = 'test-proxy-secret') => client()('POST', '/v1/auth/challenge', {}, { 'cf-connecting-ip': vercel, 'x-hellofugu-client-ip': visitor, 'x-hellofugu-proxy-secret': secret })
+      assert.equal((await via('203.0.113.1')).status, 200)
+      assert.equal((await via('203.0.113.2')).status, 200, 'a second visitor through the same proxy address has its own limit')
+      assert.equal((await via('203.0.113.1')).status, 429, 'the first visitor is at its limit')
+      // A wrong secret, or a value that is not an address, falls back to CF-Connecting-IP (the proxy's address).
+      assert.equal((await via('203.0.113.3', 'wrong')).status, 200, 'counted as the proxy address, its first request')
+      assert.equal((await via('203.0.113.4', 'wrong')).status, 429, 'the proxy address is now at its limit: the header was ignored')
+      assert.equal((await via('not-an-ip')).status, 429, 'not an address: counted as the proxy address')
+      config.proxySecret = ''
+      assert.equal((await via('203.0.113.5')).status, 429, 'without FE_PROXY_SECRET the header is never trusted')
+    } finally {
+      config.proxySecret = savedSecret
+    }
+  }))
+
   test('sign-in challenges per IP per hour', () => limited(async () => {
     config.limits.challengesPerIpPerHour = 2
     const from = (ip: string) => client()('POST', '/v1/auth/challenge', {}, { 'cf-connecting-ip': ip })
