@@ -34,19 +34,30 @@ Steps 3, 4 and 7 above apply, except `AUTH_RECIPIENT`, which this build does not
 - **SSH keys only** (`PasswordAuthentication no`, `PermitRootLogin prohibit-password`) and automatic security updates. Security updates are on; password login is still on until James's other keys are on the box.
 - **Write only the env values you set.** An empty `AUTH_DOMAIN=` or `COMPOSIO_URL=` copied from `.env.example` replaces the default with an empty string and breaks sign-in or Composio.
 - **Keys from people** are typed on the box with `fugu-set-key NAME` (`/usr/local/sbin`, hidden input): it saves the value to the env files that use it. Restart the engine and the backend afterwards if they are running.
-- **Web app and API names must be on the same site** (e.g. `app.example.com` and `api.example.com`): the session cookie is `SameSite=Lax`.
+- **If the web app calls the API directly** (`NEXT_PUBLIC_API_URL` set, not the Vercel setup above), **both names must be on the same site** (e.g. `app.example.com` and `api.example.com`): the session cookie is `SameSite=Lax`.
 - **`cloudflared` on the same server:** requests proxied to `127.0.0.1` pass the backend's `/internal/*` loopback check (step 5). Start from `deploy/cloudflared.example.yml` and keep both of its layers: it refuses every API path that contains "internal", and it points at the server's own address, never loopback. A rule on `^/internal` alone is not enough: the backend normalises paths, so `/x/../internal/…` and `//x/internal/…` pass that rule and still reach `/internal/…`. Checked 1 Dec without a live tunnel: `cloudflared tunnel ingress rule` sends every variant tried to 404, and the real backend answers these two and the plain path with `404` on the server's address (`401` from the engine-key check on loopback). `cloudflared` is installed; no tunnel exists yet. Once it runs, check all three: `curl -s -o /dev/null --path-as-is -w '%{http_code}' https://<api>/internal/v1/wallet/balance`, and the same with `/x/../internal/…` and `//x/internal/…`. Each must print `404`. These checks cover the two layers together, so also check the second one on the server: `curl` the same paths on `http://<server-ip>:4000`. On any `401`, take the API offline until it is fixed. Any other proxy needs both layers too.
+- **Web app and landing on Vercel for now** (Axel, 1 Dec). The server runs only the engine, the backend and Postgres: deploy with `DEPLOY_API_ONLY=1`. On Vercel:
+  - `apps/fe`: set `HELLOFUGU_API_URL=https://<api>` and leave `NEXT_PUBLIC_API_URL` unset, so the browser calls `/api/v1` on the app's own origin and Vercel forwards it. The session cookie is then first-party, so the app and the API do not need to share a site. It is read at build time: redeploy when it changes.
+  - `apps/landing`: set `NEXT_PUBLIC_APP_URL=<web app URL>`.
+  - `be.env`: `FE_ORIGIN=<web app URL>` first, `COOKIE_SECURE=true`, `TELEGRAM_WEBHOOK_BASE=https://<api>`.
+  - In `cloudflared.example.yml`, leave out the `<app-host>` and `<landing-host>` rules.
+  - Not tested yet: a long chat stream through Vercel's proxy. Per-IP limits (e.g. 60 sign-in challenges per hour) may count several visitors as one, because the backend sees the proxy's address.
+- **Use a named tunnel, not a quick tunnel (`trycloudflare.com`).** Cloudflare's docs say quick tunnels do not support Server-Sent Events, which the chat uses. A named tunnel also keeps its address, which the Vercel build and the Telegram webhooks depend on.
 - **`be.env` must set `CHAIN=celo-sepolia` or `CHAIN=celo`** (unquoted): `deploy.sh` refuses any other box.
 - **Keys are new for this server.** Never copy an env file or a key from another entry's box.
 
 ## Deploy
 
 ```sh
-# Plain VPS
+# Engine and backend only (web app and landing hosted elsewhere, e.g. Vercel)
+DEPLOY_API_ONLY=1 DEPLOY_HOST=root@<server> deploy/deploy.sh
+# Plain VPS, everything
 DEPLOY_HOST=root@<server> DEPLOY_FE_API_URL=https://<api> DEPLOY_APP_URL=https://<app> deploy/deploy.sh
 # Proxmox LXC
 DEPLOY_HOST=root@<proxmox-node> DEPLOY_CT=<vmid> DEPLOY_FE_API_URL=https://<api> DEPLOY_APP_URL=https://<app> deploy/deploy.sh
 ```
+
+With `DEPLOY_API_ONLY=1` nothing is built, the two URLs are not needed, only `engine/`, `apps/be/`, `deploy/`, `chains/` and `sc/deployments/` are shipped, and the web app and landing units are stopped and disabled if they were on. The other checks and the rollback are the same; if a rollback restores a release that has the web app and landing, it starts them again but does not enable them at boot.
 
 For another SSH port use `DEPLOY_HOST=ssh://root@<server>:<port>`. `DEPLOY_APP_URL` becomes the landing page's `NEXT_PUBLIC_APP_URL` (its default is the BNB entry's app). Any `hellofugu.xyz` name in either URL is refused.
 

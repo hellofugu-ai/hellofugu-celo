@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Deploy the committed HEAD to a server prepared as in deploy/README.md, from an up-to-date main.
 # Plain VPS:    DEPLOY_HOST=root@<server> DEPLOY_FE_API_URL=https://<api> DEPLOY_APP_URL=https://<app> deploy/deploy.sh
+# API only:     DEPLOY_API_ONLY=1 DEPLOY_HOST=root@<server> deploy/deploy.sh   (engine and backend; the web app and
+#               landing page are hosted elsewhere, so nothing is built and the two URLs are not needed)
 #               (another SSH port: DEPLOY_HOST=ssh://root@<server>:<port>)
 # Proxmox LXC:  the same plus DEPLOY_CT=<vmid>, with DEPLOY_HOST=root@<proxmox-node>
 # Ships `git archive HEAD` (never the working tree, so no local .env), installs dependencies with the
@@ -35,13 +37,23 @@ rev=$(git rev-parse --short HEAD)
 ct() { ssh -o BatchMode=yes "$DEPLOY_HOST" "$in_ct$*"; }
 stop() { echo "STOP: $*" >&2; exit 3; }
 PATHS=(engine apps/be apps/fe apps/landing deploy chains sc/deployments)
-: "${DEPLOY_FE_API_URL:?set DEPLOY_FE_API_URL, the public origin of the API this deploy serves}"
-FE_API_URL=$DEPLOY_FE_API_URL
-# The landing page's links to the web app; without it they would point at the BNB entry's app.
-: "${DEPLOY_APP_URL:?set DEPLOY_APP_URL, the public origin of the web app this deploy serves}"
-for url in "$FE_API_URL" "$DEPLOY_APP_URL"; do
-  case "$url" in *hellofugu.xyz*) stop "$url belongs to the BNB entry; use a name of the Celo deploy";; esac
-done
+units="hellofugu-engine hellofugu-be hellofugu-fe hellofugu-landing"
+web_install='(cd apps/fe && /usr/local/bin/bun install --frozen-lockfile --production)
+  (cd apps/landing && /usr/local/bin/bun install --frozen-lockfile --production)'
+stop_web=
+if [ "${DEPLOY_API_ONLY:-}" = 1 ]; then
+  units="hellofugu-engine hellofugu-be"
+  web_install=
+  stop_web='systemctl disable --now hellofugu-fe hellofugu-landing 2>/dev/null || true'
+else
+  : "${DEPLOY_FE_API_URL:?set DEPLOY_FE_API_URL, the public origin of the API this deploy serves}"
+  FE_API_URL=$DEPLOY_FE_API_URL
+  # The landing page's links to the web app; without it they would point at the BNB entry's app.
+  : "${DEPLOY_APP_URL:?set DEPLOY_APP_URL, the public origin of the web app this deploy serves}"
+  for url in "$FE_API_URL" "$DEPLOY_APP_URL"; do
+    case "$url" in *hellofugu.xyz*) stop "$url belongs to the BNB entry; use a name of the Celo deploy";; esac
+  done
+fi
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
 # 0. The right box. Other entries use the same paths and ports, so the box must say it is a Celo one. An SSH error
@@ -100,6 +112,7 @@ if [ "${DEPLOY_CHECK_ONLY:-}" = 1 ]; then echo "checks passed; would deploy $rev
 
 # 3. Build the web app and the landing page here from the same `git archive HEAD`; a failed build changes nothing
 # on the box.
+if [ "${DEPLOY_API_ONLY:-}" != 1 ]; then
 echo "building apps/fe (NEXT_PUBLIC_API_URL=$FE_API_URL)"
 mkdir "$tmp/fe"
 git archive HEAD apps/fe | tar -x -C "$tmp/fe"
@@ -114,27 +127,32 @@ git archive HEAD apps/landing | tar -x -C "$tmp/landing"
   && bun install --frozen-lockfile >/dev/null \
   && NEXT_PUBLIC_APP_URL="$DEPLOY_APP_URL" NEXT_PUBLIC_DEMO_VIDEO_URL="${DEPLOY_LANDING_VIDEO_URL:-}" NEXT_TELEMETRY_DISABLED=1 bun run build >/dev/null) \
   || { echo "apps/landing build failed; nothing changed on the box" >&2; exit 1; }
+fi
 
 echo "deploying $rev"
-git archive --format=tar HEAD "${PATHS[@]}" | ssh -o BatchMode=yes "$DEPLOY_HOST" \
+ship=("${PATHS[@]}")
+[ "${DEPLOY_API_ONLY:-}" != 1 ] || ship=(engine apps/be deploy chains sc/deployments)
+git archive --format=tar HEAD "${ship[@]}" | ssh -o BatchMode=yes "$DEPLOY_HOST" \
   "${in_ct}bash -c 'rm -rf /opt/hellofugu/release-new && mkdir -p /opt/hellofugu/release-new && tar -x -C /opt/hellofugu/release-new'"
+if [ "${DEPLOY_API_ONLY:-}" != 1 ]; then
 tar -C "$tmp/fe/apps/fe" --exclude=.next/cache -cf - .next | ssh -o BatchMode=yes "$DEPLOY_HOST" \
   "${in_ct}tar -x -C /opt/hellofugu/release-new/apps/fe"
 tar -C "$tmp/landing/apps/landing" --exclude=.next/cache -cf - .next | ssh -o BatchMode=yes "$DEPLOY_HOST" \
   "${in_ct}tar -x -C /opt/hellofugu/release-new/apps/landing"
+fi
 ct bash -c "'set -e; cd /opt/hellofugu/release-new
   (cd engine && /usr/local/bin/bun install --frozen-lockfile)
   (cd apps/be && /usr/local/bin/bun install --frozen-lockfile)
-  (cd apps/fe && /usr/local/bin/bun install --frozen-lockfile --production)
-  (cd apps/landing && /usr/local/bin/bun install --frozen-lockfile --production)
+  $web_install
   echo $rev > REVISION
   install -m644 deploy/systemd/hellofugu-*.service /etc/systemd/system/
   chown -R hellofugu:hellofugu /opt/hellofugu/release-new
   rm -rf /opt/hellofugu/release-old; [ -d /opt/hellofugu/app ] && mv /opt/hellofugu/app /opt/hellofugu/release-old
   mv /opt/hellofugu/release-new /opt/hellofugu/app
   systemctl daemon-reload
-  systemctl enable --now hellofugu-engine hellofugu-be hellofugu-fe hellofugu-landing >/dev/null
-  systemctl restart hellofugu-engine hellofugu-be hellofugu-fe hellofugu-landing'"
+  $stop_web
+  systemctl enable --now $units >/dev/null
+  systemctl restart $units'"
 
 # The services answer health, and the backend's health contains $1 (the new revision after a deploy, so the old
 # process is gone). The web app and the landing page must answer their home page when the release has them (not
