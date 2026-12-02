@@ -34,6 +34,7 @@ An agent that works for someone has to pay for things: data, compute, a supplier
 | From the web app with the owner's passkey: an Altana wallet funded with "Send from your wallet" and a session granted with the KeyStore record (2 × 0.189 CELO registrations, 0.52 USDC relay fee) | [`0xd6e46271…e5c1`](https://sepolia.celoscan.io/tx/0xd6e46271977c80b58f3ff0b834a27231e0f4d4de743d6c3a1dee2b68a8f0e5c1) |
 | The Mind's ERC-8004 identity registered from that wallet (agent #1219, held by the Altana wallet) | [`0x1fdc8fd1…9d28`](https://sepolia.celoscan.io/tx/0x1fdc8fd18b678a62b8b8df209135dd0ba54d4dc590838bf757c3f82984b99d28) |
 | The Mind's Self Agent ID (#107, linked mode, mock passport, NFT held by the owner) | [`0x51cc02d4…deeb`](https://sepolia.celoscan.io/tx/0x51cc02d46dbb759599067282deb5ec12dea08f047b9787d0838dbb84d8e9deeb) |
+| Verified agent payment (3 Dec): the Mind, signing as Self Agent #107, buys a Textile FX price from `POST /v1/x402/fx-quote` (only Self-verified agents served, `apps/be/src/x402Sell.ts`); 0.01 USDC over x402 from its Altana wallet to the payout address, settled by Celo's facilitator | [`0x40d8d753…99ba`](https://sepolia.celoscan.io/tx/0x40d8d7538889ba7c4bcf0377916f7aaec618cf263b086d9ade659d1107e199ba) |
 | From a chat, a Mind hired a buy marketplace agent (`instagram.profile`) after the owner approved, and paid 0.005 USDC over x402 from the Altana wallet | [`0xd6ded1a1…42ce`](https://sepolia.celoscan.io/tx/0xd6ded1a18280be9da8192fde5bf0f99f72a42cc974661edba69e52e34ada42ce) |
 
 ## Status: testnet first, then Celo mainnet
