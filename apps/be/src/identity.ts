@@ -6,12 +6,12 @@
 //    owner's wallet. The backend starts the registration with Self's API, the owner scans the QR code in the Self app,
 //    and the backend keeps polling until it is minted, then stores the agent key encrypted (AAD `self:{mindId}`).
 // Both registries come from chains/chains.json, so another chain only needs its entry.
-import { requestRegistration, getAgentsForHuman, type RegistrationSession } from '@selfxyz/agent-sdk'
+import { requestRegistration, getAgentsForHuman, SelfAgent, type RegistrationSession } from '@selfxyz/agent-sdk'
 import { getAddress, parseAbi, type Address } from 'viem'
 import { z } from 'zod'
 import { chain, rpc } from './chain.ts'
 import { config } from './config.ts'
-import { encrypt } from './crypto.ts'
+import { decrypt, encrypt } from './crypto.ts'
 import { query } from './db.ts'
 import { HttpError } from './http.ts'
 
@@ -113,4 +113,17 @@ export async function startSelf(mindId: string, ownerAddress: string) {
     await query(`update mind_identities set self_status = 'failed', updated_at = now() where mind_id = $1 and self_status = 'pending' and self_agent_address = $2`, [mindId, agent])
   }).finally(() => { if (live.get(mindId)?.session === session) live.delete(mindId) })
   return { scanUrl: session.scanUrl, deepLink: session.deepLink, agentAddress: session.agentAddress, expiresAt: session.expiresAt, instructions: session.humanInstructions, mockPassport: chain.testnet }
+}
+
+/**
+ * Self's agent signature headers for one outgoing request, when the Mind has a verified Self Agent ID with its key
+ * stored; otherwise none. x402 sellers that only serve human-backed agents check them (ours: src/x402Sell.ts). Each
+ * call signs anew (timestamp + method + path + body hash): sellers accept a signature once.
+ */
+export async function selfHeaders(mindId: string, method: string, url: string, body?: string): Promise<Record<string, string>> {
+  if (!chain.self) return {}
+  const [r] = await query<{ self_key_ciphertext: string | null }>(`select self_key_ciphertext from mind_identities where mind_id = $1 and self_status = 'verified'`, [mindId])
+  if (!r?.self_key_ciphertext) return {}
+  const agent = new SelfAgent({ privateKey: decrypt(config.secretsMasterKey, r.self_key_ciphertext, `self:${mindId}`), network: chain.self.network })
+  return agent.signRequest(method, url, body)
 }

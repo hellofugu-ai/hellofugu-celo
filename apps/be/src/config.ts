@@ -79,10 +79,13 @@ export const config = {
   // The shared try-out inbox (its inbox id, which is its address), on key slot 0. Empty: try-out Minds get no inbox.
   demoInbox: (process.env.DEMO_AGENTMAIL_INBOX ?? '').trim().toLowerCase(),
   mail: { maxRecipients: 5, sendsPerMindPerDay: 20 },
-  // x402 seller (src/x402Shop.ts): paid data reports a Mind (or anyone) can buy per request in a stablecoin.
-  // X402_API_KEY is the Celo facilitator key from x402.celo.org; X402_PAY_TO receives the payments. Off without both.
+  // x402 seller (src/x402Sell.ts): a live Textile FX price sold per request to Self-verified agents, in USDC.
+  // X402_PAY_TO receives the payments (the route answers 503 without it); X402_API_KEY is the Celo facilitator key from
+  // x402.celo.org, needed only to settle. X402_FACILITATOR_URL overrides chains.json (tests).
   x402ApiKey: process.env.X402_API_KEY ?? '',
   x402PayTo: (process.env.X402_PAY_TO ?? '').trim(),
+  x402FacilitatorUrl: (process.env.X402_FACILITATOR_URL ?? '').replace(/\/$/, ''),
+  x402FxQuotePrice: process.env.X402_FX_QUOTE_PRICE ?? '0.01',
   // Telegram (#168). The Bot API base (tests point it at a fake). The webhook base is the public API URL Telegram
   // calls (https://api.hellofugu.xyz); without it, local dev polls getUpdates instead (TELEGRAM_POLLING=true).
   telegramApiUrl: process.env.TELEGRAM_API_URL ?? 'https://api.telegram.org',

@@ -16,6 +16,7 @@ import { abi, chain, explorerTx, loadChain, stablecoin } from './chain.ts'
 import { newId } from './crypto.ts'
 import { query } from './db.ts'
 import { HttpError, UPSTREAM_ERROR, readBody } from './http.ts'
+import { selfHeaders } from './identity.ts'
 import { tokenOf } from './payments.ts'
 import { fromUnits, sessionOf, toUnits } from './wallets.ts'
 
@@ -75,8 +76,11 @@ async function x402Fetch(ctx: Ctx, req: IncomingMessage): Promise<Out> {
   const body = await readBody(req, x402Schema)
   const url = await assertPublicHttps(body.url)
   const init: RequestInit = { method: body.method, ...(body.body ? { body: body.body, headers: { 'content-type': 'application/json' } } : {}), redirect: 'manual' }
+  // With a Self Agent ID the Mind signs each request as a human-backed agent (sellers that require one check it; the
+  // others ignore the headers). A new signature per request: a seller accepts each one once.
+  const signed = async () => ({ ...(init.headers as Record<string, string> | undefined), ...(await selfHeaders(ctx.mindId, body.method, url.toString(), body.body)) })
   // First without paying: a free answer costs nothing, and a 402 tells us the price before anything is signed.
-  const first = await fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }).catch(() => { throw new HttpError(UPSTREAM_ERROR, 'seller_unreachable') })
+  const first = await fetch(url, { ...init, headers: await signed(), signal: AbortSignal.timeout(20_000) }).catch(() => { throw new HttpError(UPSTREAM_ERROR, 'seller_unreachable') })
   if (first.status !== 402) return { status: 200, body: { paid: false, status: first.status, contentType: first.headers.get('content-type'), body: (await first.text()).slice(0, 20_000) } }
   const challenge = await challengeOf(first)
   const reqs = challenge.accepts.filter(onThisChain)
@@ -95,7 +99,7 @@ async function x402Fetch(ctx: Ctx, req: IncomingMessage): Promise<Out> {
   try {
     const requirement = challenge.version === 2 ? { ...cheapest.r, resource: challenge.resource } : cheapest.r
     const header = await agentWallet().signX402(session, requirement, challenge.version)
-    const headers = { ...(init.headers as Record<string, string> | undefined), 'X-PAYMENT': header, ...(challenge.version === 2 ? { 'PAYMENT-SIGNATURE': header } : {}) }
+    const headers = { ...(await signed()), 'X-PAYMENT': header, ...(challenge.version === 2 ? { 'PAYMENT-SIGNATURE': header } : {}) }
     paid = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(150_000) })
   } catch (e) {
     const message = (e as Error).message.split('\n')[0].slice(0, 300)
@@ -113,7 +117,7 @@ async function x402Fetch(ctx: Ctx, req: IncomingMessage): Promise<Out> {
 // ---------------------------------------------------------------- Textile FX
 
 const MAINNET_TEXTILE = { apiUrl: 'https://api.textilecredit.com/v2', chainId: 42220 }
-const fxSchema = z.object({
+export const fxSchema = z.object({
   sell: z.string().min(2).max(10),
   buy: z.string().min(2).max(10),
   amount: z.string().regex(/^\d{1,12}(\.\d{1,18})?$/),
@@ -143,27 +147,33 @@ async function textile(path: string, body: unknown, headers: Record<string, stri
 }
 
 async function fxQuote(req: IncomingMessage): Promise<Out> {
-  const b = await readBody(req, fxSchema)
+  return { status: 200, body: await quoteFx(await readBody(req, fxSchema)) }
+}
+
+/**
+ * A Textile FX price for one conversion. Also sold to other agents over x402 (`src/x402Sell.ts`). Textile's
+ * `/rfq/preview` puts the amounts straight in `data` (`status: "preview"`, read live 2 Dec 2026); older answers nested
+ * them in `data.quote`, which this read alone, so every live quote came back `no_quote`.
+ */
+export async function quoteFx(b: z.infer<typeof fxSchema>) {
   const sell = fxToken(b.sell)
   const buy = fxToken(b.buy)
   const chainId = chain.textile ? chain.chainId : MAINNET_TEXTILE.chainId
   const { status, json } = await textile('/rfq/preview', { chainId, sellToken: sell.address, buyToken: buy.address, sellAmount: toUnits(b.amount, sell.decimals).toString() })
-  if (status !== 200) return { status: 200, body: { status: 'no_quote', reason: json.error?.code ?? json.error ?? `textile answered ${status}` } }
+  if (status !== 200) return { status: 'no_quote' as const, reason: String(json.error?.code ?? json.error ?? `textile answered ${status}`) }
   const d = json.data ?? {}
-  if (d.status === 'no_quote' || !d.quote) return { status: 200, body: { status: 'no_quote', reason: d.reason ?? 'no_quote' } }
-  const q = d.quote
+  const q = d.quote ?? (d.buyAmount ? d : null)
+  if (d.status === 'no_quote' || !q?.buyAmount) return { status: 'no_quote' as const, reason: String(d.reason ?? 'no_quote') }
   return {
-    status: 200,
-    body: {
-      status: 'quoted',
-      sell: { token: sell.symbol, amount: fromUnits(q.sellAmount ?? toUnits(b.amount, sell.decimals), sell.decimals) },
-      buy: { token: buy.symbol, amount: fromUnits(q.buyAmount, buy.decimals) },
-      fee: q.feeAmount ? fromUnits(q.feeAmount, sell.decimals) : null,
-      rate: Number(fromUnits(q.buyAmount, buy.decimals)) / Number(b.amount),
-      source: 'Textile FX',
-      chain: chain.textile ? chain.name : 'Celo mainnet (price only: this network has no Textile FX)',
-      canSwap: !!chain.textile,
-    },
+    status: 'quoted' as const,
+    sell: { token: sell.symbol, amount: fromUnits(BigInt(q.sellAmount ?? toUnits(b.amount, sell.decimals)), sell.decimals) },
+    buy: { token: buy.symbol, amount: fromUnits(BigInt(q.buyAmount), buy.decimals) },
+    fee: q.feeAmount ? fromUnits(BigInt(q.feeAmount), sell.decimals) : null,
+    rate: Number(fromUnits(BigInt(q.buyAmount), buy.decimals)) / Number(b.amount),
+    ...(d.availableSellAmount ? { available: { token: sell.symbol, amount: fromUnits(BigInt(d.availableSellAmount), sell.decimals) } } : {}),
+    source: 'Textile FX',
+    chain: chain.textile ? chain.name : 'Celo mainnet (price only: this network has no Textile FX)',
+    canSwap: !!chain.textile,
   }
 }
 

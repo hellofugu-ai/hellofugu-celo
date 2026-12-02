@@ -18,6 +18,7 @@ import { creditHistory, creditsOf, freePromptsLeft as freePromptsLeft_, recordTo
 import { publicChainInfo } from './chain.ts'
 import { agentToolRoute } from './agentTools.ts'
 import { erc8004Schema, getIdentity, linkErc8004, startSelf } from './identity.ts'
+import { FX_QUOTE_PATH, sellFxQuote } from './x402Sell.ts'
 import { listPayments, paymentsCsv, paymentsXlsx, sendPayment, sendPaymentSchema, walletBalance } from './payments.ts'
 import { issueMailToken, issueWalletToken, verifyMailToken, verifyWalletToken } from './walletToken.ts'
 import { EMAIL_SKILL, ensureInbox, inboxOf, listMail, listSends, mailEnabled, messageIdSchema, ownerMailSchema, readMail, releaseInbox, sendMail, sendMailSchema, sendMailToOwner } from './mail.ts'
@@ -224,6 +225,10 @@ export const server = createServer(async (req, res) => {
       const engine = await engineFetch('/v1/health').then((r) => r.ok, () => false)
       return sendJson(res, 200, { ok: true, engine, revision: REVISION })
     }
+
+    // Paid API for other agents (Self Agent ID: Verified Agent Payments, src/x402Sell.ts): no session, a Self agent
+    // signature and an x402 payment instead.
+    if (req.method === 'POST' && path === FX_QUOTE_PATH) return await sellFxQuote(req, res)
 
     // Auth (#8)
     if (route('POST', /^\/v1\/auth\/challenge$/)) {
