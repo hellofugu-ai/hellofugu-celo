@@ -40,8 +40,9 @@ Steps 3, 4 and 7 above apply, except `AUTH_RECIPIENT`, which this build does not
   - `apps/fe`: set `HELLOFUGU_API_URL=https://<api>` and leave `NEXT_PUBLIC_API_URL` unset, so the browser calls `/api/v1` on the app's own origin and Vercel forwards it. The session cookie is then first-party, so the app and the API do not need to share a site. It is read at build time: redeploy when it changes.
   - `apps/landing`: set `NEXT_PUBLIC_APP_URL=<web app URL>`.
   - `be.env`: `FE_ORIGIN=<web app URL>` first, `COOKIE_SECURE=true`, `TELEGRAM_WEBHOOK_BASE=https://<api>`.
+  - `FE_PROXY_SECRET`: one random value (`openssl rand -hex 32`) in both `be.env` and Vercel's `apps/fe` env (server-only, no `NEXT_PUBLIC_`). The web app's `proxy.ts` then sends each visitor's IP, so per-IP limits (60 sign-in challenges per hour, runs) count each visitor instead of Vercel's address.
   - In `cloudflared.example.yml`, leave out the `<app-host>` and `<landing-host>` rules.
-  - Not tested yet: a long chat stream through Vercel's proxy. Per-IP limits (e.g. 60 sign-in challenges per hour) may count several visitors as one, because the backend sees the proxy's address.
+  - Not tested yet: a long chat stream through Vercel's proxy. Without `FE_PROXY_SECRET`, per-IP limits count every visitor as one (the proxy's address).
 - **Use a named tunnel, not a quick tunnel (`trycloudflare.com`).** Cloudflare's docs say quick tunnels do not support Server-Sent Events, which the chat uses. A named tunnel also keeps its address, which the Vercel build and the Telegram webhooks depend on.
 - **`be.env` must set `CHAIN=celo-sepolia` or `CHAIN=celo`** (unquoted): `deploy.sh` refuses any other box.
 - **Keys are new for this server.** Never copy an env file or a key from another entry's box.
