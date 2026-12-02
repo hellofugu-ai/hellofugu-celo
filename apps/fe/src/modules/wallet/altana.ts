@@ -99,6 +99,13 @@ export type GrantInput = {
 /** The tokens Altana's relay fee may be paid in: the chain's dollar stablecoins (the relay picks the first one held). */
 export const feeTokensOf = (info: ChainInfo) => info.stablecoins.filter((t) => t.currency === "USD").map((t) => t.address)
 
+// x402 payments (the Mind hiring an agent per request) are ERC-1271 signatures from the wallet, and the account only
+// accepts a session key's signature from a checker it approved for that key: the token (EIP-3009 rail) and Permit2.
+// `x402Tokens` adds those approvals to the grant's own intent. Without them every x402 payment from a browser-granted
+// session was refused at the facilitator (`invalid_exact_evm_payload_signature`; Altana's checkX402Approvals:
+// checkerApproved false, Celo Sepolia, 2 Dec 2026). The same dollar stablecoins as the relay fee.
+const x402TokensOf = feeTokensOf
+
 const permissionsOf = (input: GrantInput) => ({
   calls: input.calls.map((c) => ({ to: c.to })),
   spend: input.spend.map((s) => ({ token: s.token, limit: s.limit, period: s.period })),
@@ -113,6 +120,7 @@ export async function quoteGrant(info: ChainInfo, wallet: PasskeyWallet, input: 
     permissions: permissionsOf(input),
     expiry: Math.floor(Date.now() / 1000) + input.expiryDays * 86_400,
     register: input.register,
+    x402Tokens: x402TokensOf(info),
   } as never)
 }
 
@@ -130,6 +138,7 @@ export async function grantMindSession(info: ChainInfo, wallet: PasskeyWallet, i
     permissions: permissionsOf(input),
     expiry: Math.floor(Date.now() / 1000) + input.expiryDays * 86_400,
     register: input.register,
+    x402Tokens: x402TokensOf(info),
   } as never)
   if (granted.status !== "granted") throw new Error("The wallet did not grant the session. Nothing was changed.")
   return {
