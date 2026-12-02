@@ -19,7 +19,7 @@ import { Switch } from "@/components/ui/switch"
 import { fromUnits, toUnits } from "@/lib/amount"
 import { mindKeys } from "@/lib/queryKeys"
 import { useChainInfo } from "@/providers/WalletProvider"
-import { createPasskeyWallet, forgetWalletMadeHere, walletsMadeHere, grantMindSession, quoteGrant, recoverPasskeyWallet, type GrantInput, type PasskeyWallet } from "@/modules/wallet/altana"
+import { createPasskeyWallet, forgetWalletMadeHere, walletsMadeHere, grantMindSession, quoteGrant, recoverPasskeyWallet, rememberOwnerPasskey, type GrantInput, type PasskeyWallet } from "@/modules/wallet/altana"
 import { RegisterIdentity } from "@/modules/wallet/components/RegisterIdentity"
 import { identityApi, walletApi } from "@/modules/wallet/api"
 
@@ -207,6 +207,7 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
       const granted = await grantMindSession(info, wallet, input)
       setStatus("Saving the session…")
       await walletApi.connect(mindId, { address: granted.address, sessionPrivateKey: granted.sessionPrivateKey, session: granted.session, grantTx: granted.grantTx })
+      rememberOwnerPasskey(wallet)
       forgetWalletMadeHere(granted.address)
       await queryClient.invalidateQueries({ queryKey: mindKeys.wallet(mindId) })
       // The wallet's ERC-8004 agent identity, held by the wallet the owner controls. A passkey wallet is never

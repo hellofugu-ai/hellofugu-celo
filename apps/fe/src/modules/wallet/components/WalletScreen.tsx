@@ -21,7 +21,7 @@ import { useChainInfo } from "@/providers/WalletProvider"
 import { TryOutLockedDialog, useTryOutLock } from "@/modules/auth/components/TryOutLockedDialog"
 import { useIsTryOut } from "@/modules/auth/hooks/useSession"
 import { useMind, useMindWallet, usePayments } from "@/modules/minds/hooks/useMinds"
-import { recoverPasskeyWallet, revokeMindSession, type PasskeyWallet } from "@/modules/wallet/altana"
+import { ownerPasskeyFor, revokeMindSession, type PasskeyWallet } from "@/modules/wallet/altana"
 import { identityApi, walletApi, type ApiWallet } from "@/modules/wallet/api"
 import { ConnectWalletDialog } from "@/modules/wallet/components/ConnectWalletDialog"
 import { FundFromWallet } from "@/modules/wallet/components/FundFromWallet"
@@ -136,14 +136,21 @@ function SessionCard({ mindId, name, wallet, readOnly, onRegrant }: { mindId: st
     if (!info) return
     setBusy(true)
     try {
-      const owner = await recoverPasskeyWallet(info)
-      if (owner.address.toLowerCase() !== wallet.address.toLowerCase()) throw new Error("That passkey holds another wallet. Pick the passkey you made for this Mind.")
+      const owner = await ownerPasskeyFor(info, wallet.address)
       await revokeMindSession(info, owner, s.publicKey as Hex)
       await walletApi.revoked(mindId)
       await queryClient.invalidateQueries({ queryKey: mindKeys.wallet(mindId) })
       toast.success("Session revoked", { description: `${name} can no longer spend from the wallet.` })
     } catch (err) {
-      toast.error("Could not revoke the session", { description: err instanceof Error ? err.message.split("\n")[0].slice(0, 160) : undefined })
+      // The passkey picker lists every passkey for this site; one of a wallet that was never activated used to show
+      // as a raw code (Axel, 3 Dec).
+      console.error("revoke failed", err)
+      const m = err instanceof Error ? err.message.split("\n")[0] : ""
+      const other = /NOT_ACTIVATED_ELSEWHERE/.test(m) ? m.match(/0x[0-9a-fA-F]{40}/)?.[0] : undefined
+      const description = /NOT_ACTIVATED_ELSEWHERE/.test(m)
+        ? `That passkey belongs to another wallet${other ? ` (${other.slice(0, 6)}…${other.slice(-4)})` : ""}. Try again and pick the passkey you made for ${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}. Nothing was changed.`
+        : /NotAllowedError|cancel|abort/i.test(m) ? "The passkey prompt was closed. Nothing was changed." : m.slice(0, 400) || undefined
+      toast.error("Could not revoke the session", { description })
     } finally {
       setBusy(false)
     }
@@ -192,12 +199,11 @@ function IdentityCard({ mindId, name, readOnly, walletAddress }: { mindId: strin
     if (!info) return
     setOpening(true)
     try {
-      const w = await recoverPasskeyWallet(info)
-      if (w.address.toLowerCase() !== walletAddress.toLowerCase()) throw new Error(`That passkey opens ${shortAddress(w.address)}, not ${name}'s wallet ${shortAddress(walletAddress)}. Pick the passkey you connected it with.`)
-      setOwner(w)
+      setOwner(await ownerPasskeyFor(info, walletAddress))
     } catch (err) {
       const m = err instanceof Error ? err.message.split("\n")[0] : ""
-      toast.error("Could not open the wallet", { description: /NotAllowed|cancel/i.test(m) ? "The passkey was canceled. No changes were made." : m.slice(0, 200) })
+      const other = /NOT_ACTIVATED_ELSEWHERE/.test(m) ? m.match(/0x[0-9a-fA-F]{40}/)?.[0] : undefined
+      toast.error("Could not open the wallet", { description: /NotAllowed|cancel/i.test(m) ? "The passkey was canceled. No changes were made." : other ? `That passkey opens ${shortAddress(other)}, not ${name}'s wallet ${shortAddress(walletAddress)}. Try again and pick another one.` : m.slice(0, 200) })
     } finally {
       setOpening(false)
     }
