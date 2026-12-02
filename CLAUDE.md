@@ -53,7 +53,7 @@ Proven live on Celo Sepolia (29 Nov 2026): a reply from `z-ai/glm-5.3-flash` (TE
 - Contracts: always upgradeable (UUPS, ERC-7201 storage), deployed and upgraded only through the OpenZeppelin Upgrades scripts, always verified.
 - LLM: NEAR AI Cloud through Mastra (`@ai-sdk/openai-compatible` + `includeUsage: true`); only verifiable models get the TEE badge (`engine/CLAUDE.md`).
 - Wallets: owner signs in with any injected EVM wallet; the Mind's wallet is Altana (`@altananetwork/sdk` 1.2.0). Session relay fees are paid in a dollar stablecoin (`feeToken`). x402 payments are signed in the seller's protocol version (buy's gateway accepts v1 from Altana, not v2).
-- Packages pinned; do not upgrade during the hackathon.
+- Packages pinned; do not upgrade during the hackathon, except security fixes Axel approves (Next 16.4.4 -> 16.4.6, 3 Dec 2026).
 
 ## Package manager
 
