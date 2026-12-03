@@ -78,7 +78,7 @@ PROXY=<proxy> CONTRACT=CreditsV2.sol REFERENCE=Credits.sol \
 | MindRegistry | [`0x56979C925faA2b84637f2991c31fD6B1b33624b0`](https://sepolia.celoscan.io/address/0x56979C925faA2b84637f2991c31fD6B1b33624b0#code) | [`0x6CEaf0D037e628d8c08e1462f628BDE4dA633813`](https://sepolia.celoscan.io/address/0x6CEaf0D037e628d8c08e1462f628BDE4dA633813#code) |
 | Credits | [`0xf93eDd26E4F8065F3B1D99785b1DFcc82faa0810`](https://sepolia.celoscan.io/address/0xf93eDd26E4F8065F3B1D99785b1DFcc82faa0810#code) | [`0x9E2dbB4930607e58401c3F55cBE2e0819A8A0523`](https://sepolia.celoscan.io/address/0x9E2dbB4930607e58401c3F55cBE2e0819A8A0523#code) |
 
-- Admin / treasury: `0x56A2950ddE6B1040d1DCC4b4C4Fc314Bd56eFB0E` (deployer). Biller (`BILLER_ROLE`): `0x5fe6Bac0232EC3307F0EE5876840e81334039bd2`.
+- Admin / treasury: `0x56A2950ddE6B1040d1DCC4b4C4Fc314Bd56eFB0E` (deployer). Billers (`BILLER_ROLE`): `0x5fe6Bac0232EC3307F0EE5876840e81334039bd2` (local development, set at deploy) and `0x71Ba1dDae739e26655C667CAB034aaa71448fD25` (the hosted backend on James's VPS, `grantRole` on 4 Dec 2026, tx `0x9c76a6953d3649cb47d99da40973c4050fabc370fe1883d7175675bebfd435b1`). Revoke `0x5fe6…` once the team test is over.
 - Accepted top-up tokens: USD₮ `0xd077A400968890Eacc75cdc901F0356c943e4fDb`, USDC `0x01C5C0122039549AD1493B8220cABEdD739BC44E` (both 6 decimals).
 - Limits: $20/day default cap per account, $2 max per charge.
 - Full record: `deployments/11142220.json` and `broadcast/Deploy.s.sol/11142220/`.
