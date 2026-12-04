@@ -17,7 +17,7 @@ const buttonVariants = cva(
           "border-border-strong bg-surface text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover",
         outline:
           "border-border-strong bg-surface text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover",
-        // Button/Accent: the lime, used sparingly
+        // Button/Accent: the aqua, used sparingly
         brand: "bg-brand text-on-brand hover:bg-brand-hover",
         // Button/Danger: deeper red in dark mode so white text keeps about 5:1
         destructive: "bg-danger-fill text-on-danger hover:bg-danger-hover",
