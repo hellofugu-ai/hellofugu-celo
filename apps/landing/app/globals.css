@@ -29,6 +29,7 @@
   --color-node-app: #9b6cf0;
   --color-node-wallet: #f0a93c;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-outfit), var(--font-geist), ui-sans-serif, sans-serif;
 }
 
 /* Motion tokens (design/CLAUDE.md, Motion v0.3). */
@@ -920,3 +921,5 @@ label[for] {
 @media (prefers-reduced-motion: reduce) {
   .ld-mark, .ld-bubble, .ld-sprout, .ld-eyes, .ld-bar.is-sweep, .ld-bar.is-creep { animation: none; }
 }
+
+h1, h2, h3 { font-family: var(--font-heading); }

@@ -4,9 +4,9 @@ import { cn } from "cn"
 // The app theme is a class on <html>, so we swap the dark and light files with `dark:` instead of
 // relying on the files' own prefers-color-scheme, which follows the OS, not the account menu.
 
-/** Mark + "HelloFugu" wordmark (viewBox 933 x 196). */
+/** Mark + "HelloFugu" wordmark (viewBox 713 x 153). */
 export function Logo({ height = 32, className }: { height?: number; className?: string }) {
-  const width = Math.round((933 / 196) * height)
+  const width = Math.round((713 / 153) * height)
   return (
     <span className={cn("relative block shrink-0", className)} style={{ width, height }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVGs, no optimisation needed */}
