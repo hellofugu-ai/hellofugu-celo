@@ -66,9 +66,9 @@ export function SignInScreen() {
     <div className="flex min-h-dvh bg-background lg:p-4">
       <aside className="relative hidden w-[42%] max-w-[600px] shrink-0 overflow-hidden rounded-xl bg-muted lg:block">
         <Image src="/sign-in/forest.jpg" alt="" fill priority sizes="600px" className="object-cover" />
-        <div className="absolute bottom-4 left-4 flex max-w-[340px] flex-col gap-1 rounded-lg bg-white/90 px-4 py-3 text-[#161614]">
+        <div className="absolute bottom-4 left-4 flex max-w-[340px] flex-col gap-1 rounded-lg bg-white/90 px-4 py-3 text-[#0C2530]">
           <p className="text-[15px] font-semibold">Your limits stay yours.</p>
-          <p className="text-[13px] text-[#5c5a54]">Even if someone tricks your Mind, it can&apos;t spend more than you allow.</p>
+          <p className="text-[13px] text-[#4A6470]">Even if someone tricks your Mind, it can&apos;t spend more than you allow.</p>
         </div>
       </aside>
 

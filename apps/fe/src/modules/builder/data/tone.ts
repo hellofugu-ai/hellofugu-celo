@@ -1,7 +1,7 @@
 // Each kind of block has its own colour, on its icon tile in the Builder's palette, on the canvas,
 // in its settings, and in a job's steps on Autopilot (design B1.0: Start neutral, Ask the Mind's
 // own colour, tools info blue, If warning amber; Ancung, 9 Nov: every kind different, so the
-// website block takes the design's "app" purple). Green and red stay for run results, and lime
+// website block takes the design's "app" purple). Green and red stay for run results, and aqua
 // stays the one brand accent.
 
 export type Tone = "start" | "agent" | "tool" | "if" | "http"

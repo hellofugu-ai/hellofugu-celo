@@ -92,140 +92,140 @@
 }
 
 :root {
-    /* shadcn names, filled from the design tokens (design/hellofugu.pen, Stone & Lime v0.2) */
-    --background: #F3F2EE;
-    --foreground: #161614;
+    /* shadcn names, filled from the design tokens (design/hellofugu.pen, Reef v0.3) */
+    --background: #EFF5F4;
+    --foreground: #0C2530;
     --card: #FFFFFF;
-    --card-foreground: #161614;
+    --card-foreground: #0C2530;
     --popover: #FFFFFF;
-    --popover-foreground: #161614;
-    --primary: #161614;
+    --popover-foreground: #0C2530;
+    --primary: #0C2530;
     --primary-foreground: #FFFFFF;
-    --secondary: #EAE8E2;
-    --secondary-foreground: #161614;
-    --muted: #EAE8E2;
-    --muted-foreground: #5C5A54;
-    --accent: #EAE8E2;
-    --accent-foreground: #161614;
-    --destructive: #BF3220;
-    --border: #E0DED6;
-    --input: #CFCCC3;
-    --ring: #5E6B00;
+    --secondary: #DEE9E7;
+    --secondary-foreground: #0C2530;
+    --muted: #DEE9E7;
+    --muted-foreground: #4A6470;
+    --accent: #DEE9E7;
+    --accent-foreground: #0C2530;
+    --destructive: #B42F1E;
+    --border: #D3E0DE;
+    --input: #B9CCCA;
+    --ring: #0B6B68;
     --sidebar: #FFFFFF;
-    --sidebar-foreground: #161614;
-    --sidebar-primary: #161614;
+    --sidebar-foreground: #0C2530;
+    --sidebar-primary: #0C2530;
     --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #EAE8E2;
-    --sidebar-accent-foreground: #161614;
-    --sidebar-border: #E0DED6;
-    --sidebar-ring: #5E6B00;
-    --chart-1: #D8F04A;
+    --sidebar-accent: #DEE9E7;
+    --sidebar-accent-foreground: #0C2530;
+    --sidebar-border: #D3E0DE;
+    --sidebar-ring: #0B6B68;
+    --chart-1: #3DD6C4;
     --chart-2: #4C7DF0;
     --chart-3: #9B6CF0;
-    --chart-4: #F0A93C;
-    --chart-5: #2FB5A3;
-    /* design tokens shadcn has no name for; design `accent` (lime) is `brand` here */
+    --chart-4: #FF8A3D;
+    --chart-5: #E7739B;
+    /* design tokens shadcn has no name for; design `accent` (aqua) is `brand` here */
     --surface: #FFFFFF;
-    --surface-muted: #EAE8E2;
-    --surface-hover: #F7F6F2;
-    --border-strong: #CFCCC3;
-    --tertiary-foreground: #696660;
-    --primary-hover: #33332F;
-    --brand: #D8F04A;
-    --on-brand: #161614;
-    --brand-soft: #F1F8C9;
-    --brand-strong: #5E6B00;
-    --brand-hover: #C8E033;
-    --success: #1A7340;
-    --success-soft: #E3F2E8;
-    --warning: #945800;
-    --warning-soft: #FBEFD9;
-    --danger: #BF3220;
+    --surface-muted: #DEE9E7;
+    --surface-hover: #F6FAF9;
+    --border-strong: #B9CCCA;
+    --tertiary-foreground: #4F6874;
+    --primary-hover: #1B3A48;
+    --brand: #3DD6C4;
+    --on-brand: #062A26;
+    --brand-soft: #D3F5F0;
+    --brand-strong: #0B6B68;
+    --brand-hover: #2EC4B2;
+    --success: #256B2A;
+    --success-soft: #E1F1E3;
+    --warning: #8C5A00;
+    --warning-soft: #FBF0DA;
+    --danger: #B42F1E;
     --danger-soft: #FBE6E2;
-    --danger-fill: #BF3220;
-    --danger-hover: #A32A1A;
+    --danger-fill: #B42F1E;
+    --danger-hover: #9A2617;
     --on-danger: #FFFFFF;
-    --info: #2A5BC7;
-    --info-soft: #E3ECFB;
-    --focus: #5E6B00;
-    --toast-bg: #161614;
+    --info: #245CB8;
+    --info-soft: #E2ECFA;
+    --focus: #0B6B68;
+    --toast-bg: #0C2530;
     --toast-fg: #FFFFFF;
-    --scrim: #16161466;
-    --scrim-soft: #16161440;
-    --shadow: #16161410;
-    --node-mind: #161614;
-    --node-skill: #D8F04A;
+    --scrim: #0C253066;
+    --scrim-soft: #0C253040;
+    --shadow: #0C253012;
+    --node-mind: #0C2530;
+    --node-skill: #3DD6C4;
     --node-tool: #4C7DF0;
     --node-app: #9B6CF0;
-    --node-wallet: #F0A93C;
-    --node-memory: #2FB5A3;
-    --node-model: #9A978F;
+    --node-wallet: #FF8A3D;
+    --node-memory: #E7739B;
+    --node-model: #8FA3AA;
     --radius: 1rem;
 }
 
 .dark {
-    /* shadcn names, filled from the design tokens (design/hellofugu.pen, Stone & Lime v0.2) */
-    --background: #11110F;
-    --foreground: #F2F1EC;
-    --card: #1A1A18;
-    --card-foreground: #F2F1EC;
-    --popover: #1A1A18;
-    --popover-foreground: #F2F1EC;
-    --primary: #F2F1EC;
-    --primary-foreground: #161614;
-    --secondary: #242421;
-    --secondary-foreground: #F2F1EC;
-    --muted: #242421;
-    --muted-foreground: #A6A39B;
-    --accent: #242421;
-    --accent-foreground: #F2F1EC;
+    /* shadcn names, filled from the design tokens (design/hellofugu.pen, Reef v0.3) */
+    --background: #071A22;
+    --foreground: #E8F3F4;
+    --card: #0E2530;
+    --card-foreground: #E8F3F4;
+    --popover: #0E2530;
+    --popover-foreground: #E8F3F4;
+    --primary: #E8F3F4;
+    --primary-foreground: #0C2530;
+    --secondary: #15303B;
+    --secondary-foreground: #E8F3F4;
+    --muted: #15303B;
+    --muted-foreground: #9DB5BD;
+    --accent: #15303B;
+    --accent-foreground: #E8F3F4;
     --destructive: #FF6A55;
-    --border: #2C2C29;
-    --input: #3A3A36;
-    --ring: #D8F04A;
-    --sidebar: #1A1A18;
-    --sidebar-foreground: #F2F1EC;
-    --sidebar-primary: #F2F1EC;
-    --sidebar-primary-foreground: #161614;
-    --sidebar-accent: #242421;
-    --sidebar-accent-foreground: #F2F1EC;
-    --sidebar-border: #2C2C29;
-    --sidebar-ring: #D8F04A;
-    --chart-1: #D8F04A;
+    --border: #1B3844;
+    --input: #29495A;
+    --ring: #3DD6C4;
+    --sidebar: #0E2530;
+    --sidebar-foreground: #E8F3F4;
+    --sidebar-primary: #E8F3F4;
+    --sidebar-primary-foreground: #0C2530;
+    --sidebar-accent: #15303B;
+    --sidebar-accent-foreground: #E8F3F4;
+    --sidebar-border: #1B3844;
+    --sidebar-ring: #3DD6C4;
+    --chart-1: #3DD6C4;
     --chart-2: #4C7DF0;
     --chart-3: #9B6CF0;
-    --chart-4: #F0A93C;
-    --chart-5: #2FB5A3;
-    /* design tokens shadcn has no name for; design `accent` (lime) is `brand` here */
-    --surface: #1A1A18;
-    --surface-muted: #242421;
-    --surface-hover: #20201E;
-    --border-strong: #3A3A36;
-    --tertiary-foreground: #8E8B83;
-    --primary-hover: #DAD8D1;
-    --brand: #D8F04A;
-    --on-brand: #161614;
-    --brand-soft: #2A3009;
-    --brand-strong: #D8F04A;
-    --brand-hover: #E3F57A;
-    --success: #46C27A;
-    --success-soft: #12261A;
+    --chart-4: #FF8A3D;
+    --chart-5: #E7739B;
+    /* design tokens shadcn has no name for; design `accent` (aqua) is `brand` here */
+    --surface: #0E2530;
+    --surface-muted: #15303B;
+    --surface-hover: #122A35;
+    --border-strong: #29495A;
+    --tertiary-foreground: #86A1AB;
+    --primary-hover: #C9DEE2;
+    --brand: #3DD6C4;
+    --on-brand: #062A26;
+    --brand-soft: #0D3A3A;
+    --brand-strong: #5FE3D3;
+    --brand-hover: #6BE3D5;
+    --success: #5CC97A;
+    --success-soft: #0F2A1C;
     --warning: #F0B43C;
     --warning-soft: #2B2210;
     --danger: #FF6A55;
-    --danger-soft: #2E1512;
+    --danger-soft: #33161A;
     --danger-fill: #C93A26;
     --danger-hover: #B53322;
     --on-danger: #FFFFFF;
-    --info: #6E9BFF;
-    --info-soft: #121D33;
-    --focus: #D8F04A;
-    --toast-bg: #2C2C29;
-    --toast-fg: #F2F1EC;
+    --info: #7AA7FF;
+    --info-soft: #11233D;
+    --focus: #3DD6C4;
+    --toast-bg: #15303B;
+    --toast-fg: #E8F3F4;
     --scrim: #000000B3;
     --scrim-soft: #00000080;
     --shadow: #00000066;
-    --node-mind: #F2F1EC;
+    --node-mind: #E8F3F4;
 }
 
 @layer base {
@@ -402,12 +402,12 @@
 }
 
 /* The composer's beam (border-beam, Composer.tsx) has no colour of its own to set: its "mono" light
-   is tinted to the brand lime here, on the beam's own layers only so the text keeps its colour.
+   is tinted to the brand aqua here (sepia is about 38deg, + 135deg lands near the aqua accent's 173deg), on the beam's own layers only so the text keeps its colour.
    The bloom keeps the 6 px blur the library gives it (Ancung, 11 Nov). */
 .composer-beam::before,
 .composer-beam::after {
-  filter: sepia(1) saturate(6) hue-rotate(28deg) brightness(1.08);
+  filter: sepia(1) saturate(6) hue-rotate(135deg) brightness(1.08);
 }
 .composer-beam [data-beam-bloom] {
-  filter: blur(6px) sepia(1) saturate(6) hue-rotate(28deg) brightness(1.08);
+  filter: blur(6px) sepia(1) saturate(6) hue-rotate(135deg) brightness(1.08);
 }

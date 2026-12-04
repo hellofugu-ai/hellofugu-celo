@@ -13,7 +13,7 @@ import { readColors, FILL } from "@/modules/graph/data/colors"
 
 // The Mind Graph drawn on a plain canvas (Ancung, 10 Nov: Obsidian-like, no library): bubbles that
 // settle with a small force layout, lines that carry moving dots while a tool runs, rings that
-// pulse with the result, the apps' own logos, a lime torch on the lines under the mouse, drag to
+// pulse with the result, the apps' own logos, an aqua torch on the lines under the mouse, drag to
 // move a bubble, drag the background to pan, and the wheel to zoom. Hover dims nothing (Ancung,
 // 10 Nov: dimming the rest felt odd); the hovered label turns bold.
 
@@ -383,14 +383,14 @@ export function MindGraph({ mindId, nodes, links, avatarSrc, selected, onSelect,
         ctx.stroke()
       }
 
-      // A torch under the cursor (Ancung, 10 Nov): the parts of the lines near it catch a lime
+      // A torch under the cursor (Ancung, 10 Nov): the parts of the lines near it catch an aqua
       // light that fades out with distance, as if the pointer shone on them.
       const tp = torch.current
       if (tp) {
         const reach = 90 / v.k
         const g = ctx.createRadialGradient(tp.x, tp.y, 0, tp.x, tp.y, reach)
         g.addColorStop(0, colors.glow)
-        // Fade to the same lime at zero alpha, not "transparent" (black), so no grey band shows.
+        // Fade to the same aqua at zero alpha, not "transparent" (black), so no grey band shows.
         g.addColorStop(1, /^#[0-9a-f]{6}$/i.test(colors.glow) ? `${colors.glow}00` : "transparent")
         ctx.save()
         ctx.strokeStyle = g
