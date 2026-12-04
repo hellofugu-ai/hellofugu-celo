@@ -296551,73 +296551,45 @@
           "children": [
             {
               "type": "rectangle",
-              "id": "gcwRh",
-              "x": 41,
-              "y": 51,
+              "id": "Eml5y",
+              "x": 142,
+              "y": 80,
               "fill": {
                 "type": "image",
                 "enabled": true,
-                "url": "hellofugu-assets/char-ref/image.png",
-                "mode": "cover"
-              },
-              "width": 969,
-              "height": 1817
-            },
-            {
-              "type": "rectangle",
-              "id": "rQbeT",
-              "x": 1010,
-              "y": 96,
-              "fill": {
-                "type": "image",
-                "enabled": true,
-                "url": "hellofugu-assets/char-ref/image-1.png",
-                "mode": "cover"
-              },
-              "width": 1233,
-              "height": 1772
-            },
-            {
-              "type": "rectangle",
-              "id": "skUUo",
-              "x": 2316,
-              "y": 96,
-              "fill": {
-                "type": "image",
-                "enabled": true,
-                "url": "hellofugu-assets/char-ref/image-2.png",
+                "url": "image.png",
                 "mode": "cover"
               },
               "width": 1000,
-              "height": 1500
+              "height": 1212
             },
             {
               "type": "rectangle",
-              "id": "edkHI",
-              "x": 3408,
-              "y": 136,
+              "id": "VzeVS",
+              "x": 1259,
+              "y": 80,
               "fill": {
                 "type": "image",
                 "enabled": true,
-                "url": "hellofugu-assets/char-ref/image-3.png",
+                "url": "image-1.png",
                 "mode": "cover"
               },
-              "width": 1051,
-              "height": 2022
+              "width": 984,
+              "height": 1310
             },
             {
               "type": "rectangle",
-              "id": "m6itcz",
-              "x": 2316,
-              "y": 1682,
+              "id": "I43138",
+              "x": 2368,
+              "y": 80,
               "fill": {
                 "type": "image",
                 "enabled": true,
-                "url": "hellofugu-assets/char-ref/image-4.png",
+                "url": "image-2.png",
                 "mode": "cover"
               },
-              "width": 1000,
-              "height": 1599
+              "width": 1310,
+              "height": 1310
             }
           ]
         }
@@ -296688,6 +296660,3916 @@
       "theme": {
         "mode": "dark"
       }
+    },
+    {
+      "type": "frame",
+      "id": "z4gBb0",
+      "x": 38012,
+      "y": -2002,
+      "name": "Fugu Characters v1 (concept)",
+      "fill": "#F4F1EC",
+      "layout": "vertical",
+      "gap": 32,
+      "padding": 64,
+      "children": [
+        {
+          "type": "text",
+          "id": "YO3RL",
+          "name": "Title",
+          "fill": "#1A1A18",
+          "content": "FUGU · MIND CHARACTERS · v1 CONCEPT",
+          "fontFamily": "Geist",
+          "fontSize": 28,
+          "fontWeight": "600"
+        },
+        {
+          "type": "frame",
+          "id": "wk1ja",
+          "name": "Row",
+          "gap": 32,
+          "children": [
+            {
+              "type": "frame",
+              "id": "kwxvT",
+              "name": "Fugu · Base column",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "QcHpg",
+                  "name": "Fugu · Base",
+                  "width": 640,
+                  "height": 800,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "generated-2.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 24
+                },
+                {
+                  "type": "text",
+                  "id": "uxYdI",
+                  "name": "Fugu · Base label",
+                  "fill": "#1A1A18",
+                  "content": "Fugu · Base",
+                  "fontFamily": "Geist",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "KgusN",
+              "name": "General Assistant column",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "yQAqw",
+                  "name": "General Assistant",
+                  "width": 640,
+                  "height": 800,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "generated-4.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 24
+                },
+                {
+                  "type": "text",
+                  "id": "H5fyU",
+                  "name": "General Assistant label",
+                  "fill": "#1A1A18",
+                  "content": "General Assistant",
+                  "fontFamily": "Geist",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "G8L8G",
+              "name": "Payments Mind column",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "iTzQh",
+                  "name": "Payments Mind",
+                  "width": 640,
+                  "height": 800,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "generated-3.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 24
+                },
+                {
+                  "type": "text",
+                  "id": "Hi0lh",
+                  "name": "Payments Mind label",
+                  "fill": "#1A1A18",
+                  "content": "Payments Mind",
+                  "fontFamily": "Geist",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "l2aTxJ",
+              "name": "Email Manager column",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "e3VHY",
+                  "name": "Email Manager",
+                  "width": 640,
+                  "height": 800,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "generated-1.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 24
+                },
+                {
+                  "type": "text",
+                  "id": "GEfAf",
+                  "name": "Email Manager label",
+                  "fill": "#1A1A18",
+                  "content": "Email Manager",
+                  "fontFamily": "Geist",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "nm1ri",
+      "x": 38012,
+      "y": -761,
+      "name": "Fugu Character v2 (main, no limbs)",
+      "fill": "#F4F1EC",
+      "layout": "vertical",
+      "gap": 32,
+      "padding": 64,
+      "children": [
+        {
+          "type": "text",
+          "id": "Dv9GB",
+          "name": "Title",
+          "fill": "#1A1A18",
+          "content": "FUGU · MAIN CHARACTER · v2 (fins only, big eyes)",
+          "fontFamily": "Geist",
+          "fontSize": 28,
+          "fontWeight": "600"
+        },
+        {
+          "type": "frame",
+          "id": "F5GxT",
+          "name": "Row",
+          "gap": 32,
+          "children": [
+            {
+              "type": "frame",
+              "id": "VJ1R7",
+              "name": "Fugu v2 · A front column",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "bsBin",
+                  "name": "Fugu v2 · A front",
+                  "width": 704,
+                  "height": 384,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "generated-5.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 24
+                },
+                {
+                  "type": "text",
+                  "id": "A3yFfr",
+                  "name": "Fugu v2 · A front label",
+                  "fill": "#1A1A18",
+                  "content": "Fugu v2 · A front",
+                  "fontFamily": "Geist",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "wGElm",
+              "name": "Fugu v2 · B three-quarter column",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "rA2Dt",
+                  "name": "Fugu v2 · B three-quarter",
+                  "width": 704,
+                  "height": 384,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "generated-6.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 24
+                },
+                {
+                  "type": "text",
+                  "id": "Du5Qp",
+                  "name": "Fugu v2 · B three-quarter label",
+                  "fill": "#1A1A18",
+                  "content": "Fugu v2 · B three-quarter",
+                  "fontFamily": "Geist",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "bOhXb",
+              "name": "Fugu v2 · C side column",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "x6D4uV",
+                  "name": "Fugu v2 · C side",
+                  "width": 704,
+                  "height": 384,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "generated-7.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 24
+                },
+                {
+                  "type": "text",
+                  "id": "v3SfJT",
+                  "name": "Fugu v2 · C side label",
+                  "fill": "#1A1A18",
+                  "content": "Fugu v2 · C side",
+                  "fontFamily": "Geist",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "lJIpT",
+      "x": 38012,
+      "y": 64,
+      "name": "Fugu Character v3 (deadpan, toy style)",
+      "fill": "#F4F1EC",
+      "layout": "vertical",
+      "gap": 24,
+      "padding": 64,
+      "children": [
+        {
+          "type": "text",
+          "id": "zPh3v",
+          "name": "Title",
+          "fill": "#1A1A18",
+          "content": "FUGU · MAIN CHARACTER · v3 (flat eyes, chunky toy)",
+          "fontFamily": "Geist",
+          "fontSize": 28,
+          "fontWeight": "600"
+        },
+        {
+          "type": "frame",
+          "id": "yvyoj",
+          "name": "Fugu v3",
+          "width": 704,
+          "height": 384,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "generated-8.png",
+            "mode": "cover"
+          },
+          "cornerRadius": 24
+        },
+        {
+          "type": "frame",
+          "id": "nBMo7",
+          "name": "Fugu v4",
+          "width": 704,
+          "height": 384,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "generated-9.png",
+            "mode": "cover"
+          },
+          "cornerRadius": 24
+        },
+        {
+          "type": "frame",
+          "id": "MAMB3",
+          "name": "Fugu v5",
+          "width": 704,
+          "height": 384,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "generated-15.png",
+            "mode": "cover"
+          },
+          "cornerRadius": 24
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "OAzTI",
+      "x": 38012,
+      "y": 1652,
+      "name": "Fugu Minds v1 (outfits on v5)",
+      "fill": "#F4F1EC",
+      "layout": "vertical",
+      "gap": 24,
+      "padding": 64,
+      "children": [
+        {
+          "type": "text",
+          "id": "w0xbIt",
+          "name": "Title",
+          "fill": "#1A1A18",
+          "content": "FUGU · MIND OUTFITS · v1 (base: v5)",
+          "fontFamily": "Geist",
+          "fontSize": 28,
+          "fontWeight": "600"
+        },
+        {
+          "type": "frame",
+          "id": "o64N0",
+          "name": "Row",
+          "gap": 32,
+          "children": [
+            {
+              "type": "frame",
+              "id": "CTNJd",
+              "name": "General Assistant column",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "H7yU84",
+                  "name": "General Assistant",
+                  "width": 704,
+                  "height": 384,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "generated-16.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 24
+                },
+                {
+                  "type": "text",
+                  "id": "NMf4x",
+                  "name": "General Assistant label",
+                  "fill": "#1A1A18",
+                  "content": "General Assistant",
+                  "fontFamily": "Geist",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "b86lyF",
+              "name": "Payments Mind column",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "K8GuVd",
+                  "name": "Payments Mind",
+                  "width": 704,
+                  "height": 384,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "generated-18.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 24
+                },
+                {
+                  "type": "text",
+                  "id": "B2ATP",
+                  "name": "Payments Mind label",
+                  "fill": "#1A1A18",
+                  "content": "Payments Mind",
+                  "fontFamily": "Geist",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "m3j0E",
+              "name": "Email Manager column",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "X2mOSf",
+                  "name": "Email Manager",
+                  "width": 704,
+                  "height": 384,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "generated-17.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 24
+                },
+                {
+                  "type": "text",
+                  "id": "Bq9I3",
+                  "name": "Email Manager label",
+                  "fill": "#1A1A18",
+                  "content": "Email Manager",
+                  "fontFamily": "Geist",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "laEtu",
+      "x": 38012,
+      "y": 2469,
+      "name": "Palette options v1 (Fugu)",
+      "fill": "#FFFFFF",
+      "layout": "vertical",
+      "gap": 32,
+      "padding": 64,
+      "children": [
+        {
+          "type": "text",
+          "id": "ZjwHz",
+          "name": "Title",
+          "fill": "#1A1A18",
+          "content": "PALETTE OPTIONS · v1 (for the Fugu character)",
+          "fontFamily": "Geist",
+          "fontSize": 28,
+          "fontWeight": "600"
+        },
+        {
+          "type": "frame",
+          "id": "avKYp",
+          "name": "Row",
+          "gap": 32,
+          "children": [
+            {
+              "type": "frame",
+              "id": "DOkQG",
+              "name": "A · Coral Sand",
+              "width": 720,
+              "fill": "#F6F1EA",
+              "cornerRadius": 24,
+              "layout": "vertical",
+              "gap": 20,
+              "padding": 32,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "g4Hf0",
+                  "name": "A · Coral Sand",
+                  "fill": "#1F1A16",
+                  "content": "A · Coral Sand",
+                  "fontFamily": "Geist",
+                  "fontSize": 26,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "td2rN",
+                  "name": "Desc",
+                  "fill": "#6B625A",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Warm sand neutrals, Fugu orange as the one accent",
+                  "fontFamily": "Geist",
+                  "fontSize": 16,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "T0itr",
+                  "name": "Swatches",
+                  "width": "fill_container",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "p5P2Q",
+                      "name": "bg",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "NUIaJ",
+                          "name": "bg chip",
+                          "fill": "#F6F1EA",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "mnl0K",
+                          "name": "bg",
+                          "fill": "#6B625A",
+                          "content": "bg",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "bi4R9",
+                          "name": "#F6F1EA",
+                          "fill": "#1F1A16",
+                          "content": "#F6F1EA",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "l5msJv",
+                      "name": "surface",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "qSzk3",
+                          "name": "surface chip",
+                          "fill": "#FFFFFF",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "uy88J",
+                          "name": "surface",
+                          "fill": "#6B625A",
+                          "content": "surface",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "GDzg3",
+                          "name": "#FFFFFF",
+                          "fill": "#1F1A16",
+                          "content": "#FFFFFF",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "KIBnA",
+                      "name": "muted",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "U7e06y",
+                          "name": "muted chip",
+                          "fill": "#EDE5DA",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "Z33yS",
+                          "name": "muted",
+                          "fill": "#6B625A",
+                          "content": "muted",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "CQYhY",
+                          "name": "#EDE5DA",
+                          "fill": "#1F1A16",
+                          "content": "#EDE5DA",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "PwDXb",
+                      "name": "primary",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "FIPBl",
+                          "name": "primary chip",
+                          "fill": "#1F1A16",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "q17X3",
+                          "name": "primary",
+                          "fill": "#6B625A",
+                          "content": "primary",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "ogYAV",
+                          "name": "#1F1A16",
+                          "fill": "#1F1A16",
+                          "content": "#1F1A16",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "uNhBC",
+                      "name": "accent",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "De3xr",
+                          "name": "accent chip",
+                          "fill": "#FF8A3D",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "i9dSC",
+                          "name": "accent",
+                          "fill": "#6B625A",
+                          "content": "accent",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "LVeKl",
+                          "name": "#FF8A3D",
+                          "fill": "#1F1A16",
+                          "content": "#FF8A3D",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "g4vmE",
+                      "name": "accent-strong",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "GsAQu",
+                          "name": "accent-strong chip",
+                          "fill": "#A84E10",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "R7SQSL",
+                          "name": "accent-strong",
+                          "fill": "#6B625A",
+                          "content": "accent-strong",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "uUii0",
+                          "name": "#A84E10",
+                          "fill": "#1F1A16",
+                          "content": "#A84E10",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "W9K94O",
+                      "name": "accent-soft",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "eFnCT",
+                          "name": "accent-soft chip",
+                          "fill": "#FFE7D6",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "IvPuM",
+                          "name": "accent-soft",
+                          "fill": "#6B625A",
+                          "content": "accent-soft",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "wTAwB",
+                          "name": "#FFE7D6",
+                          "fill": "#1F1A16",
+                          "content": "#FFE7D6",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "i7vMS",
+                  "name": "Mind card",
+                  "width": "fill_container",
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 16,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "HS51T",
+                      "name": "Character",
+                      "width": "fill_container",
+                      "height": 300,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "generated-18.png",
+                        "mode": "cover"
+                      },
+                      "cornerRadius": 12
+                    },
+                    {
+                      "type": "text",
+                      "id": "tMzHn",
+                      "name": "Penny · Payments Min",
+                      "fill": "#1F1A16",
+                      "content": "Penny · Payments Mind",
+                      "fontFamily": "Geist",
+                      "fontSize": 20,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "u8mwq",
+                      "name": "Badges",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "UjOds",
+                          "name": "Badge",
+                          "fill": "#FFE7D6",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ujj3O",
+                              "name": "Verified",
+                              "fill": "#A84E10",
+                              "content": "Verified",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "M6TGXo",
+                          "name": "Badge2",
+                          "fill": "#EDE5DA",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "A0pCYR",
+                              "name": "2.50 USDT today",
+                              "fill": "#6B625A",
+                              "content": "2.50 USDT today",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "v6eFp1",
+                      "name": "Buttons",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "U69jD",
+                          "name": "Primary",
+                          "fill": "#1F1A16",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "rlYSe",
+                              "name": "Approve",
+                              "fill": "#FFFFFF",
+                              "content": "Approve",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "auztI",
+                          "name": "Accent",
+                          "fill": "#FF8A3D",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "B0SmQ",
+                              "name": "Top up credits",
+                              "fill": "#1F1A16",
+                              "content": "Top up credits",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "NgEKw",
+                  "name": "Dark strip",
+                  "width": "fill_container",
+                  "fill": "#141210",
+                  "cornerRadius": 16,
+                  "gap": 12,
+                  "padding": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "cnHms",
+                      "name": "Dark card",
+                      "fill": "#1E1B18",
+                      "cornerRadius": 12,
+                      "padding": [
+                        10,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "eLVwU",
+                          "name": "Dark mode",
+                          "fill": "#F5EFE8",
+                          "content": "Dark mode",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "zEZqo",
+                      "name": "Dark accent",
+                      "fill": "#FF8A3D",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Ak6OT",
+                          "name": "Top up",
+                          "fill": "#1F1A16",
+                          "content": "Top up",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "q7yyFO",
+                      "name": "Dark primary",
+                      "fill": "#F5EFE8",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "icUYa",
+                          "name": "Approve",
+                          "fill": "#141210",
+                          "content": "Approve",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "FIfrV",
+              "name": "B · Deep Sea",
+              "width": 720,
+              "fill": "#F4F1EA",
+              "cornerRadius": 24,
+              "layout": "vertical",
+              "gap": 20,
+              "padding": 32,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "PLAvB",
+                  "name": "B · Deep Sea",
+                  "fill": "#0F2A36",
+                  "content": "B · Deep Sea",
+                  "fontFamily": "Geist",
+                  "fontSize": 26,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "CX1G4",
+                  "name": "Desc",
+                  "fill": "#4F6670",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Cream background, deep ocean ink for actions, orange accent",
+                  "fontFamily": "Geist",
+                  "fontSize": 16,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "JKjV1",
+                  "name": "Swatches",
+                  "width": "fill_container",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "y0LNU",
+                      "name": "bg",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "b5dplO",
+                          "name": "bg chip",
+                          "fill": "#F4F1EA",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "B355rl",
+                          "name": "bg",
+                          "fill": "#4F6670",
+                          "content": "bg",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "xKC3u",
+                          "name": "#F4F1EA",
+                          "fill": "#0F2A36",
+                          "content": "#F4F1EA",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "t3zjW",
+                      "name": "surface",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "hKo7E",
+                          "name": "surface chip",
+                          "fill": "#FFFFFF",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "vyasd",
+                          "name": "surface",
+                          "fill": "#4F6670",
+                          "content": "surface",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "UkSSf",
+                          "name": "#FFFFFF",
+                          "fill": "#0F2A36",
+                          "content": "#FFFFFF",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "h9ErB",
+                      "name": "muted",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "md0RY",
+                          "name": "muted chip",
+                          "fill": "#E6E3DA",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "O1TNK",
+                          "name": "muted",
+                          "fill": "#4F6670",
+                          "content": "muted",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "t7F28",
+                          "name": "#E6E3DA",
+                          "fill": "#0F2A36",
+                          "content": "#E6E3DA",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ojNBS",
+                      "name": "primary",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "nrmLP",
+                          "name": "primary chip",
+                          "fill": "#0F2A36",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "dVcFb",
+                          "name": "primary",
+                          "fill": "#4F6670",
+                          "content": "primary",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "vHBuE",
+                          "name": "#0F2A36",
+                          "fill": "#0F2A36",
+                          "content": "#0F2A36",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "m4E7h",
+                      "name": "accent",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "BaU7R",
+                          "name": "accent chip",
+                          "fill": "#FF7A2F",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "Onvqp",
+                          "name": "accent",
+                          "fill": "#4F6670",
+                          "content": "accent",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "wog8R",
+                          "name": "#FF7A2F",
+                          "fill": "#0F2A36",
+                          "content": "#FF7A2F",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "jT7CI",
+                      "name": "accent-strong",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "ZPXiy",
+                          "name": "accent-strong chip",
+                          "fill": "#A8480F",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "f4wZu",
+                          "name": "accent-strong",
+                          "fill": "#4F6670",
+                          "content": "accent-strong",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "GurkZ",
+                          "name": "#A8480F",
+                          "fill": "#0F2A36",
+                          "content": "#A8480F",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "O8wsYQ",
+                      "name": "accent-soft",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "k6aRW9",
+                          "name": "accent-soft chip",
+                          "fill": "#FFE4D3",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "s4USaa",
+                          "name": "accent-soft",
+                          "fill": "#4F6670",
+                          "content": "accent-soft",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "fXALu",
+                          "name": "#FFE4D3",
+                          "fill": "#0F2A36",
+                          "content": "#FFE4D3",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "R43o8J",
+                  "name": "Mind card",
+                  "width": "fill_container",
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 16,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "bLyoF",
+                      "name": "Character",
+                      "width": "fill_container",
+                      "height": 300,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "generated-18.png",
+                        "mode": "cover"
+                      },
+                      "cornerRadius": 12
+                    },
+                    {
+                      "type": "text",
+                      "id": "S3mg8",
+                      "name": "Penny · Payments Min",
+                      "fill": "#0F2A36",
+                      "content": "Penny · Payments Mind",
+                      "fontFamily": "Geist",
+                      "fontSize": 20,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "pz8V9",
+                      "name": "Badges",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "V5KKN",
+                          "name": "Badge",
+                          "fill": "#FFE4D3",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ddegn",
+                              "name": "Verified",
+                              "fill": "#A8480F",
+                              "content": "Verified",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "d1HIn5",
+                          "name": "Badge2",
+                          "fill": "#E6E3DA",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "zLMMF",
+                              "name": "2.50 USDT today",
+                              "fill": "#4F6670",
+                              "content": "2.50 USDT today",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "wwbmI",
+                      "name": "Buttons",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Rusck",
+                          "name": "Primary",
+                          "fill": "#0F2A36",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "J31r0",
+                              "name": "Approve",
+                              "fill": "#FFFFFF",
+                              "content": "Approve",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Z34F6",
+                          "name": "Accent",
+                          "fill": "#FF7A2F",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "uxTgX",
+                              "name": "Top up credits",
+                              "fill": "#0F2A36",
+                              "content": "Top up credits",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "UYYfw",
+                  "name": "Dark strip",
+                  "width": "fill_container",
+                  "fill": "#08161D",
+                  "cornerRadius": 16,
+                  "gap": 12,
+                  "padding": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ZWygA",
+                      "name": "Dark card",
+                      "fill": "#0F222B",
+                      "cornerRadius": 12,
+                      "padding": [
+                        10,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "HPvqW",
+                          "name": "Dark mode",
+                          "fill": "#EEF3F4",
+                          "content": "Dark mode",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Vg3HZ",
+                      "name": "Dark accent",
+                      "fill": "#FF7A2F",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "VkWLB",
+                          "name": "Top up",
+                          "fill": "#0F2A36",
+                          "content": "Top up",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "tQDxJ",
+                      "name": "Dark primary",
+                      "fill": "#EEF3F4",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lyc63",
+                          "name": "Approve",
+                          "fill": "#08161D",
+                          "content": "Approve",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "iumIm",
+              "name": "C · Lagoon",
+              "width": 720,
+              "fill": "#F4F2EE",
+              "cornerRadius": 24,
+              "layout": "vertical",
+              "gap": 20,
+              "padding": 32,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "t3reOT",
+                  "name": "C · Lagoon",
+                  "fill": "#171615",
+                  "content": "C · Lagoon",
+                  "fontFamily": "Geist",
+                  "fontSize": 26,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "BxB82",
+                  "name": "Desc",
+                  "fill": "#5E5B56",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Warm neutrals, sea teal accent; the orange lives in Fugu only",
+                  "fontFamily": "Geist",
+                  "fontSize": 16,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "rFI0u",
+                  "name": "Swatches",
+                  "width": "fill_container",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "P5bTZS",
+                      "name": "bg",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "iNGiB",
+                          "name": "bg chip",
+                          "fill": "#F4F2EE",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "Yjf8h",
+                          "name": "bg",
+                          "fill": "#5E5B56",
+                          "content": "bg",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "mC9jZ",
+                          "name": "#F4F2EE",
+                          "fill": "#171615",
+                          "content": "#F4F2EE",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "YL2VI",
+                      "name": "surface",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "sM177",
+                          "name": "surface chip",
+                          "fill": "#FFFFFF",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "Dd4Sc",
+                          "name": "surface",
+                          "fill": "#5E5B56",
+                          "content": "surface",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "l12wWa",
+                          "name": "#FFFFFF",
+                          "fill": "#171615",
+                          "content": "#FFFFFF",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "fVZbO",
+                      "name": "muted",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "enwA2",
+                          "name": "muted chip",
+                          "fill": "#E7E5DF",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "M8SYQ",
+                          "name": "muted",
+                          "fill": "#5E5B56",
+                          "content": "muted",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "wK5wj",
+                          "name": "#E7E5DF",
+                          "fill": "#171615",
+                          "content": "#E7E5DF",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "juZj5",
+                      "name": "primary",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "ELgEr",
+                          "name": "primary chip",
+                          "fill": "#171615",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "RU0ST",
+                          "name": "primary",
+                          "fill": "#5E5B56",
+                          "content": "primary",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "e0prDs",
+                          "name": "#171615",
+                          "fill": "#171615",
+                          "content": "#171615",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "okk6k",
+                      "name": "accent",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "sZr85",
+                          "name": "accent chip",
+                          "fill": "#2EC4B0",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "vq7Eo",
+                          "name": "accent",
+                          "fill": "#5E5B56",
+                          "content": "accent",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "N17qO",
+                          "name": "#2EC4B0",
+                          "fill": "#171615",
+                          "content": "#2EC4B0",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ohrq2",
+                      "name": "accent-strong",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "lDVZe",
+                          "name": "accent-strong chip",
+                          "fill": "#0F6E62",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "a2TW7",
+                          "name": "accent-strong",
+                          "fill": "#5E5B56",
+                          "content": "accent-strong",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "XsHTD",
+                          "name": "#0F6E62",
+                          "fill": "#171615",
+                          "content": "#0F6E62",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "khDR5",
+                      "name": "accent-soft",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "xQsbL",
+                          "name": "accent-soft chip",
+                          "fill": "#D7F4EF",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "VspG8",
+                          "name": "accent-soft",
+                          "fill": "#5E5B56",
+                          "content": "accent-soft",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "DEkeK",
+                          "name": "#D7F4EF",
+                          "fill": "#171615",
+                          "content": "#D7F4EF",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "P7X4e",
+                  "name": "Mind card",
+                  "width": "fill_container",
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 16,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ZICWY",
+                      "name": "Character",
+                      "width": "fill_container",
+                      "height": 300,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "generated-18.png",
+                        "mode": "cover"
+                      },
+                      "cornerRadius": 12
+                    },
+                    {
+                      "type": "text",
+                      "id": "e5CcUV",
+                      "name": "Penny · Payments Min",
+                      "fill": "#171615",
+                      "content": "Penny · Payments Mind",
+                      "fontFamily": "Geist",
+                      "fontSize": 20,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "M9kMo",
+                      "name": "Badges",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "b0pk7",
+                          "name": "Badge",
+                          "fill": "#D7F4EF",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "b51gUb",
+                              "name": "Verified",
+                              "fill": "#0F6E62",
+                              "content": "Verified",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "w5Xf5M",
+                          "name": "Badge2",
+                          "fill": "#E7E5DF",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "BBYKJ",
+                              "name": "2.50 USDT today",
+                              "fill": "#5E5B56",
+                              "content": "2.50 USDT today",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "s3ire",
+                      "name": "Buttons",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "OWnAK",
+                          "name": "Primary",
+                          "fill": "#171615",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "U5izAD",
+                              "name": "Approve",
+                              "fill": "#FFFFFF",
+                              "content": "Approve",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "VOGOd",
+                          "name": "Accent",
+                          "fill": "#2EC4B0",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ey8St",
+                              "name": "Top up credits",
+                              "fill": "#0B1F1C",
+                              "content": "Top up credits",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "aoWa8",
+                  "name": "Dark strip",
+                  "width": "fill_container",
+                  "fill": "#101211",
+                  "cornerRadius": 16,
+                  "gap": 12,
+                  "padding": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "NRQq4",
+                      "name": "Dark card",
+                      "fill": "#191C1B",
+                      "cornerRadius": 12,
+                      "padding": [
+                        10,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "RSN2s",
+                          "name": "Dark mode",
+                          "fill": "#F1F2EF",
+                          "content": "Dark mode",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "zTBvV",
+                      "name": "Dark accent",
+                      "fill": "#2EC4B0",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "asfWd",
+                          "name": "Top up",
+                          "fill": "#0B1F1C",
+                          "content": "Top up",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "XD7ua",
+                      "name": "Dark primary",
+                      "fill": "#F1F2EF",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "RFi0p",
+                          "name": "Approve",
+                          "fill": "#101211",
+                          "content": "Approve",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "V9oS2U",
+      "x": 38012,
+      "y": 3712,
+      "name": "Palette options v2 (ocean, from C)",
+      "fill": "#FFFFFF",
+      "layout": "vertical",
+      "gap": 32,
+      "padding": 64,
+      "children": [
+        {
+          "type": "text",
+          "id": "g8EOi",
+          "name": "Title",
+          "fill": "#1A1A18",
+          "content": "PALETTE OPTIONS · v2 · OCEAN (based on C · Lagoon)",
+          "fontFamily": "Geist",
+          "fontSize": 28,
+          "fontWeight": "600"
+        },
+        {
+          "type": "frame",
+          "id": "dlrHc",
+          "name": "Row",
+          "gap": 32,
+          "children": [
+            {
+              "type": "frame",
+              "id": "TnyEw",
+              "name": "C1 · Shallow Lagoon",
+              "width": 720,
+              "fill": "#F5F2EC",
+              "cornerRadius": 24,
+              "layout": "vertical",
+              "gap": 20,
+              "padding": 32,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "S87qVO",
+                  "name": "C1 · Shallow Lagoon",
+                  "fill": "#14201F",
+                  "content": "C1 · Shallow Lagoon",
+                  "fontFamily": "Geist",
+                  "fontSize": 26,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "aomBG",
+                  "name": "Desc",
+                  "fill": "#55625F",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Sand-and-foam neutrals, bright lagoon teal accent, black actions. Sunny beach feel.",
+                  "fontFamily": "Geist",
+                  "fontSize": 16,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "C4kqk",
+                  "name": "Swatches",
+                  "width": "fill_container",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "GHNPr",
+                      "name": "bg",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "tbmez",
+                          "name": "bg chip",
+                          "fill": "#F5F2EC",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "e0r6QD",
+                          "name": "bg",
+                          "fill": "#55625F",
+                          "content": "bg",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "F6Cybc",
+                          "name": "#F5F2EC",
+                          "fill": "#14201F",
+                          "content": "#F5F2EC",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "EhMxF",
+                      "name": "muted",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "HjuqF",
+                          "name": "muted chip",
+                          "fill": "#E8E4DA",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "rh5ce",
+                          "name": "muted",
+                          "fill": "#55625F",
+                          "content": "muted",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "PhjFa",
+                          "name": "#E8E4DA",
+                          "fill": "#14201F",
+                          "content": "#E8E4DA",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Nw5l2",
+                      "name": "primary",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "BElGq",
+                          "name": "primary chip",
+                          "fill": "#14201F",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "IIt6F",
+                          "name": "primary",
+                          "fill": "#55625F",
+                          "content": "primary",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "d2JRb",
+                          "name": "#14201F",
+                          "fill": "#14201F",
+                          "content": "#14201F",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "x0a2Z",
+                      "name": "accent",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "Duqp0",
+                          "name": "accent chip",
+                          "fill": "#2EC4B0",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "PtQ2F",
+                          "name": "accent",
+                          "fill": "#55625F",
+                          "content": "accent",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "u8KicS",
+                          "name": "#2EC4B0",
+                          "fill": "#14201F",
+                          "content": "#2EC4B0",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "c1pYBp",
+                      "name": "accent-strong",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "QXRRu",
+                          "name": "accent-strong chip",
+                          "fill": "#0E6A5E",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "HCxIU",
+                          "name": "accent-strong",
+                          "fill": "#55625F",
+                          "content": "accent-strong",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "qa7Zm",
+                          "name": "#0E6A5E",
+                          "fill": "#14201F",
+                          "content": "#0E6A5E",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Yevu3",
+                      "name": "accent-soft",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "QsAPI",
+                          "name": "accent-soft chip",
+                          "fill": "#D6F3EE",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "jG2cc",
+                          "name": "accent-soft",
+                          "fill": "#55625F",
+                          "content": "accent-soft",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "w9U7j4",
+                          "name": "#D6F3EE",
+                          "fill": "#14201F",
+                          "content": "#D6F3EE",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "G3H8j",
+                      "name": "success",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "f3Kb2B",
+                          "name": "success chip",
+                          "fill": "#2E7D32",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "JqkHp",
+                          "name": "success",
+                          "fill": "#55625F",
+                          "content": "success",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "dapVq",
+                          "name": "#2E7D32",
+                          "fill": "#14201F",
+                          "content": "#2E7D32",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "RErzi",
+                      "name": "warning",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "g26z9",
+                          "name": "warning chip",
+                          "fill": "#9A6500",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "a67SP",
+                          "name": "warning",
+                          "fill": "#55625F",
+                          "content": "warning",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "Lt0FY",
+                          "name": "#9A6500",
+                          "fill": "#14201F",
+                          "content": "#9A6500",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ML868",
+                  "name": "Mind card",
+                  "width": "fill_container",
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 16,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "A3rC7",
+                      "name": "Character",
+                      "width": "fill_container",
+                      "height": 300,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "generated-15.png",
+                        "mode": "cover"
+                      },
+                      "cornerRadius": 12
+                    },
+                    {
+                      "type": "text",
+                      "id": "NGcXq",
+                      "name": "Fugu · your Mind",
+                      "fill": "#14201F",
+                      "content": "Fugu · your Mind",
+                      "fontFamily": "Geist",
+                      "fontSize": 20,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "kyEAF",
+                      "name": "Badges",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "b8cwE",
+                          "name": "Badge",
+                          "fill": "#D6F3EE",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "x8tEaf",
+                              "name": "Verified",
+                              "fill": "#0E6A5E",
+                              "content": "Verified",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "sXsee",
+                          "name": "Badge2",
+                          "fill": "#E8E4DA",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "wH438",
+                              "name": "2.50 USDT today",
+                              "fill": "#55625F",
+                              "content": "2.50 USDT today",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "iXkcb",
+                          "name": "Badge3",
+                          "fill": "#E8E4DA",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "mRCRA",
+                              "name": "Sent",
+                              "fill": "#2E7D32",
+                              "content": "Sent",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "epzUP",
+                      "name": "Buttons",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "xL8PE",
+                          "name": "Primary",
+                          "fill": "#14201F",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "C2oVh",
+                              "name": "Approve",
+                              "fill": "#FFFFFF",
+                              "content": "Approve",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "le1AI",
+                          "name": "Accent",
+                          "fill": "#2EC4B0",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ae4sk",
+                              "name": "Top up credits",
+                              "fill": "#062420",
+                              "content": "Top up credits",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "xdEHD",
+                  "name": "Dark strip",
+                  "width": "fill_container",
+                  "fill": "#0E1514",
+                  "cornerRadius": 16,
+                  "gap": 12,
+                  "padding": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "EOhMt",
+                      "name": "Dark card",
+                      "fill": "#172120",
+                      "cornerRadius": 12,
+                      "padding": [
+                        10,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "SWpIX",
+                          "name": "Dark mode",
+                          "fill": "#EEF4F2",
+                          "content": "Dark mode",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "w43zrO",
+                      "name": "Dark accent",
+                      "fill": "#2EC4B0",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "qYIFy",
+                          "name": "Top up",
+                          "fill": "#062420",
+                          "content": "Top up",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "CdhjI",
+                      "name": "Dark primary",
+                      "fill": "#EEF4F2",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "gsdex",
+                          "name": "Approve",
+                          "fill": "#0E1514",
+                          "content": "Approve",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "NZLYo",
+              "name": "C2 · Reef",
+              "width": 720,
+              "fill": "#EFF5F4",
+              "cornerRadius": 24,
+              "layout": "vertical",
+              "gap": 20,
+              "padding": 32,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "f75e2",
+                  "name": "C2 · Reef",
+                  "fill": "#0C2530",
+                  "content": "C2 · Reef",
+                  "fontFamily": "Geist",
+                  "fontSize": 26,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "YRK4F",
+                  "name": "Desc",
+                  "fill": "#4A6470",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Pale sea-foam background, deep reef blue for actions, aqua accent. Calm, trustworthy, most 'ocean'.",
+                  "fontFamily": "Geist",
+                  "fontSize": 16,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "X5RKE",
+                  "name": "Swatches",
+                  "width": "fill_container",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "p5OVY2",
+                      "name": "bg",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "eDMFb",
+                          "name": "bg chip",
+                          "fill": "#EFF5F4",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "f18jtK",
+                          "name": "bg",
+                          "fill": "#4A6470",
+                          "content": "bg",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "S8djt",
+                          "name": "#EFF5F4",
+                          "fill": "#0C2530",
+                          "content": "#EFF5F4",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "EcvsW",
+                      "name": "muted",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "JiUzo",
+                          "name": "muted chip",
+                          "fill": "#DEE9E7",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "v6q4rs",
+                          "name": "muted",
+                          "fill": "#4A6470",
+                          "content": "muted",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "TH5a0",
+                          "name": "#DEE9E7",
+                          "fill": "#0C2530",
+                          "content": "#DEE9E7",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "AjyEz",
+                      "name": "primary",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "t2iim",
+                          "name": "primary chip",
+                          "fill": "#0C2530",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "GgfrF",
+                          "name": "primary",
+                          "fill": "#4A6470",
+                          "content": "primary",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "J7xtdT",
+                          "name": "#0C2530",
+                          "fill": "#0C2530",
+                          "content": "#0C2530",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Y9rcw",
+                      "name": "accent",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "B6SRV",
+                          "name": "accent chip",
+                          "fill": "#3DD6C4",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "EmJ23",
+                          "name": "accent",
+                          "fill": "#4A6470",
+                          "content": "accent",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "K8kGA",
+                          "name": "#3DD6C4",
+                          "fill": "#0C2530",
+                          "content": "#3DD6C4",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "xlJfp",
+                      "name": "accent-strong",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "VGlhZ",
+                          "name": "accent-strong chip",
+                          "fill": "#0B6B68",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "urXB5",
+                          "name": "accent-strong",
+                          "fill": "#4A6470",
+                          "content": "accent-strong",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "H3rIRJ",
+                          "name": "#0B6B68",
+                          "fill": "#0C2530",
+                          "content": "#0B6B68",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "NE2sA",
+                      "name": "accent-soft",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "armhe",
+                          "name": "accent-soft chip",
+                          "fill": "#D3F5F0",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "jggkM",
+                          "name": "accent-soft",
+                          "fill": "#4A6470",
+                          "content": "accent-soft",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "W2e7lc",
+                          "name": "#D3F5F0",
+                          "fill": "#0C2530",
+                          "content": "#D3F5F0",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "yIw6v",
+                      "name": "success",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "OXRr8",
+                          "name": "success chip",
+                          "fill": "#2E7D32",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "Vv9si",
+                          "name": "success",
+                          "fill": "#4A6470",
+                          "content": "success",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "Pa3kL",
+                          "name": "#2E7D32",
+                          "fill": "#0C2530",
+                          "content": "#2E7D32",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "DyS3P",
+                      "name": "warning",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "Cl1jL",
+                          "name": "warning chip",
+                          "fill": "#9A6500",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "QuobI",
+                          "name": "warning",
+                          "fill": "#4A6470",
+                          "content": "warning",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "bVFiy",
+                          "name": "#9A6500",
+                          "fill": "#0C2530",
+                          "content": "#9A6500",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "WWM73",
+                  "name": "Mind card",
+                  "width": "fill_container",
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 16,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "hkhUl",
+                      "name": "Character",
+                      "width": "fill_container",
+                      "height": 300,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "generated-15.png",
+                        "mode": "cover"
+                      },
+                      "cornerRadius": 12
+                    },
+                    {
+                      "type": "text",
+                      "id": "p2yFJg",
+                      "name": "Fugu · your Mind",
+                      "fill": "#0C2530",
+                      "content": "Fugu · your Mind",
+                      "fontFamily": "Geist",
+                      "fontSize": 20,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "FojK2",
+                      "name": "Badges",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "w0QkS",
+                          "name": "Badge",
+                          "fill": "#D3F5F0",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "B8qZX",
+                              "name": "Verified",
+                              "fill": "#0B6B68",
+                              "content": "Verified",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "N02dJZ",
+                          "name": "Badge2",
+                          "fill": "#DEE9E7",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "QWRHd",
+                              "name": "2.50 USDT today",
+                              "fill": "#4A6470",
+                              "content": "2.50 USDT today",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "t86Ob",
+                          "name": "Badge3",
+                          "fill": "#DEE9E7",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "r81I4",
+                              "name": "Sent",
+                              "fill": "#2E7D32",
+                              "content": "Sent",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "n0itVQ",
+                      "name": "Buttons",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "X9a1X2",
+                          "name": "Primary",
+                          "fill": "#0C2530",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "KsUuI",
+                              "name": "Approve",
+                              "fill": "#FFFFFF",
+                              "content": "Approve",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "nWjhj",
+                          "name": "Accent",
+                          "fill": "#3DD6C4",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "mMDDd",
+                              "name": "Top up credits",
+                              "fill": "#062A26",
+                              "content": "Top up credits",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "CR5qE",
+                  "name": "Dark strip",
+                  "width": "fill_container",
+                  "fill": "#071A22",
+                  "cornerRadius": 16,
+                  "gap": 12,
+                  "padding": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "IEZhV",
+                      "name": "Dark card",
+                      "fill": "#0E2530",
+                      "cornerRadius": 12,
+                      "padding": [
+                        10,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "pCgwq",
+                          "name": "Dark mode",
+                          "fill": "#E8F3F4",
+                          "content": "Dark mode",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "awB57",
+                      "name": "Dark accent",
+                      "fill": "#3DD6C4",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "FPreF",
+                          "name": "Top up",
+                          "fill": "#062A26",
+                          "content": "Top up",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Qogjz",
+                      "name": "Dark primary",
+                      "fill": "#E8F3F4",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Kboc8",
+                          "name": "Approve",
+                          "fill": "#071A22",
+                          "content": "Approve",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "BBYI4",
+              "name": "C3 · Deep Tide",
+              "width": 720,
+              "fill": "#F1F4F3",
+              "cornerRadius": 24,
+              "layout": "vertical",
+              "gap": 20,
+              "padding": 32,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "RhSkm",
+                  "name": "C3 · Deep Tide",
+                  "fill": "#0A1D2B",
+                  "content": "C3 · Deep Tide",
+                  "fontFamily": "Geist",
+                  "fontSize": 26,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "FRF9C",
+                  "name": "Desc",
+                  "fill": "#4C5F6B",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Cool foam neutrals, ocean navy for actions, sea-glass green-teal accent. Dark mode is the deep sea.",
+                  "fontFamily": "Geist",
+                  "fontSize": 16,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "WoDNu",
+                  "name": "Swatches",
+                  "width": "fill_container",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "d26EL",
+                      "name": "bg",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "qIdwr",
+                          "name": "bg chip",
+                          "fill": "#F1F4F3",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "zL5uW",
+                          "name": "bg",
+                          "fill": "#4C5F6B",
+                          "content": "bg",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "jIWYP",
+                          "name": "#F1F4F3",
+                          "fill": "#0A1D2B",
+                          "content": "#F1F4F3",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "QE58Y",
+                      "name": "muted",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "qo1un",
+                          "name": "muted chip",
+                          "fill": "#E1E8E6",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "r8MxMt",
+                          "name": "muted",
+                          "fill": "#4C5F6B",
+                          "content": "muted",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "RaLLz",
+                          "name": "#E1E8E6",
+                          "fill": "#0A1D2B",
+                          "content": "#E1E8E6",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "KOIt7",
+                      "name": "primary",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "FK6Cl",
+                          "name": "primary chip",
+                          "fill": "#0A3550",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "PkQOV",
+                          "name": "primary",
+                          "fill": "#4C5F6B",
+                          "content": "primary",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "ydpv6",
+                          "name": "#0A3550",
+                          "fill": "#0A1D2B",
+                          "content": "#0A3550",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dSZxm",
+                      "name": "accent",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "S88lC",
+                          "name": "accent chip",
+                          "fill": "#5FD3A6",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "XlpXz",
+                          "name": "accent",
+                          "fill": "#4C5F6B",
+                          "content": "accent",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "QmiOK",
+                          "name": "#5FD3A6",
+                          "fill": "#0A1D2B",
+                          "content": "#5FD3A6",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "LfYkC",
+                      "name": "accent-strong",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "rsysR",
+                          "name": "accent-strong chip",
+                          "fill": "#16704F",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "bBZji",
+                          "name": "accent-strong",
+                          "fill": "#4C5F6B",
+                          "content": "accent-strong",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "c0UmjF",
+                          "name": "#16704F",
+                          "fill": "#0A1D2B",
+                          "content": "#16704F",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "VxRH8",
+                      "name": "accent-soft",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "xUT2b",
+                          "name": "accent-soft chip",
+                          "fill": "#DAF5EA",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "u4Rzf",
+                          "name": "accent-soft",
+                          "fill": "#4C5F6B",
+                          "content": "accent-soft",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "nU8AE",
+                          "name": "#DAF5EA",
+                          "fill": "#0A1D2B",
+                          "content": "#DAF5EA",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "PdMfq",
+                      "name": "success",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "EiDpx",
+                          "name": "success chip",
+                          "fill": "#2C7A3B",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "Y39az",
+                          "name": "success",
+                          "fill": "#4C5F6B",
+                          "content": "success",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "Nz1rJ",
+                          "name": "#2C7A3B",
+                          "fill": "#0A1D2B",
+                          "content": "#2C7A3B",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "reehY",
+                      "name": "warning",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": 12,
+                          "id": "MNHOi",
+                          "name": "warning chip",
+                          "fill": "#9A6500",
+                          "width": "fill_container",
+                          "height": 56
+                        },
+                        {
+                          "type": "text",
+                          "id": "P8r62F",
+                          "name": "warning",
+                          "fill": "#4C5F6B",
+                          "content": "warning",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        },
+                        {
+                          "type": "text",
+                          "id": "U7eKF",
+                          "name": "#9A6500",
+                          "fill": "#0A1D2B",
+                          "content": "#9A6500",
+                          "fontFamily": "Geist",
+                          "fontSize": 11
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "y9wpyZ",
+                  "name": "Mind card",
+                  "width": "fill_container",
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 16,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "q9B6A",
+                      "name": "Character",
+                      "width": "fill_container",
+                      "height": 300,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "generated-15.png",
+                        "mode": "cover"
+                      },
+                      "cornerRadius": 12
+                    },
+                    {
+                      "type": "text",
+                      "id": "Qvtlo",
+                      "name": "Fugu · your Mind",
+                      "fill": "#0A1D2B",
+                      "content": "Fugu · your Mind",
+                      "fontFamily": "Geist",
+                      "fontSize": 20,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "P7vJA",
+                      "name": "Badges",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "UdY3A",
+                          "name": "Badge",
+                          "fill": "#DAF5EA",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "B4DSxy",
+                              "name": "Verified",
+                              "fill": "#16704F",
+                              "content": "Verified",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "pBLeE",
+                          "name": "Badge2",
+                          "fill": "#E1E8E6",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ZZPj6",
+                              "name": "2.50 USDT today",
+                              "fill": "#4C5F6B",
+                              "content": "2.50 USDT today",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "h0Tyz",
+                          "name": "Badge3",
+                          "fill": "#E1E8E6",
+                          "cornerRadius": 999,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "t2T1tx",
+                              "name": "Sent",
+                              "fill": "#2C7A3B",
+                              "content": "Sent",
+                              "fontFamily": "Geist",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "e6kYP8",
+                      "name": "Buttons",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "JhvvY",
+                          "name": "Primary",
+                          "fill": "#0A3550",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "r0hwA",
+                              "name": "Approve",
+                              "fill": "#FFFFFF",
+                              "content": "Approve",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "RLSwv",
+                          "name": "Accent",
+                          "fill": "#5FD3A6",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "DaUYW",
+                              "name": "Top up credits",
+                              "fill": "#06261A",
+                              "content": "Top up credits",
+                              "fontFamily": "Geist",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "hUl7u",
+                  "name": "Dark strip",
+                  "width": "fill_container",
+                  "fill": "#061420",
+                  "cornerRadius": 16,
+                  "gap": 12,
+                  "padding": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "bgCnB",
+                      "name": "Dark card",
+                      "fill": "#0B2233",
+                      "cornerRadius": 12,
+                      "padding": [
+                        10,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "qLVvY",
+                          "name": "Dark mode",
+                          "fill": "#E6F1F5",
+                          "content": "Dark mode",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Ir8ro",
+                      "name": "Dark accent",
+                      "fill": "#5FD3A6",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "HDmX0",
+                          "name": "Top up",
+                          "fill": "#06261A",
+                          "content": "Top up",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "la1Ys",
+                      "name": "Dark primary",
+                      "fill": "#E6F1F5",
+                      "cornerRadius": 999,
+                      "padding": [
+                        10,
+                        16
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "g3dF66",
+                          "name": "Approve",
+                          "fill": "#061420",
+                          "content": "Approve",
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "themes": {
@@ -296701,13 +300583,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#F3F2EE",
+          "value": "#EFF5F4",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#11110F",
+          "value": "#071A22",
           "theme": {
             "mode": "dark"
           }
@@ -296724,7 +300606,7 @@
           }
         },
         {
-          "value": "#1A1A18",
+          "value": "#0E2530",
           "theme": {
             "mode": "dark"
           }
@@ -296735,13 +300617,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#EAE8E2",
+          "value": "#DEE9E7",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#242421",
+          "value": "#15303B",
           "theme": {
             "mode": "dark"
           }
@@ -296752,13 +300634,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#E0DED6",
+          "value": "#D3E0DE",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#2C2C29",
+          "value": "#1B3844",
           "theme": {
             "mode": "dark"
           }
@@ -296769,13 +300651,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#CFCCC3",
+          "value": "#B9CCCA",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#3A3A36",
+          "value": "#29495A",
           "theme": {
             "mode": "dark"
           }
@@ -296786,13 +300668,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#161614",
+          "value": "#0C2530",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#F2F1EC",
+          "value": "#E8F3F4",
           "theme": {
             "mode": "dark"
           }
@@ -296803,13 +300685,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#5C5A54",
+          "value": "#4A6470",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#A6A39B",
+          "value": "#9DB5BD",
           "theme": {
             "mode": "dark"
           }
@@ -296820,13 +300702,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#696660",
+          "value": "#4F6874",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#8E8B83",
+          "value": "#86A1AB",
           "theme": {
             "mode": "dark"
           }
@@ -296837,13 +300719,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#161614",
+          "value": "#0C2530",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#F2F1EC",
+          "value": "#E8F3F4",
           "theme": {
             "mode": "dark"
           }
@@ -296860,7 +300742,7 @@
           }
         },
         {
-          "value": "#161614",
+          "value": "#0C2530",
           "theme": {
             "mode": "dark"
           }
@@ -296869,23 +300751,49 @@
     },
     "accent": {
       "type": "color",
-      "value": "#D8F04A"
-    },
-    "on-accent": {
-      "type": "color",
-      "value": "#161614"
-    },
-    "accent-soft": {
-      "type": "color",
       "value": [
         {
-          "value": "#F1F8C9",
+          "value": "#3DD6C4",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#2A3009",
+          "value": "#3DD6C4",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "on-accent": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#062A26",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#062A26",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "accent-soft": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#D3F5F0",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#0D3A3A",
           "theme": {
             "mode": "dark"
           }
@@ -296896,13 +300804,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#5E6B00",
+          "value": "#0B6B68",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#D8F04A",
+          "value": "#5FE3D3",
           "theme": {
             "mode": "dark"
           }
@@ -296913,13 +300821,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#1A7340",
+          "value": "#256B2A",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#46C27A",
+          "value": "#5CC97A",
           "theme": {
             "mode": "dark"
           }
@@ -296930,13 +300838,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#E3F2E8",
+          "value": "#E1F1E3",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#12261A",
+          "value": "#0F2A1C",
           "theme": {
             "mode": "dark"
           }
@@ -296947,7 +300855,7 @@
       "type": "color",
       "value": [
         {
-          "value": "#945800",
+          "value": "#8C5A00",
           "theme": {
             "mode": "light"
           }
@@ -296964,7 +300872,7 @@
       "type": "color",
       "value": [
         {
-          "value": "#FBEFD9",
+          "value": "#FBF0DA",
           "theme": {
             "mode": "light"
           }
@@ -296981,7 +300889,7 @@
       "type": "color",
       "value": [
         {
-          "value": "#BF3220",
+          "value": "#B42F1E",
           "theme": {
             "mode": "light"
           }
@@ -297004,7 +300912,7 @@
           }
         },
         {
-          "value": "#2E1512",
+          "value": "#33161A",
           "theme": {
             "mode": "dark"
           }
@@ -297015,13 +300923,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#2A5BC7",
+          "value": "#245CB8",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#6E9BFF",
+          "value": "#7AA7FF",
           "theme": {
             "mode": "dark"
           }
@@ -297032,13 +300940,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#E3ECFB",
+          "value": "#E2ECFA",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#121D33",
+          "value": "#11233D",
           "theme": {
             "mode": "dark"
           }
@@ -297049,7 +300957,7 @@
       "type": "color",
       "value": [
         {
-          "value": "#16161410",
+          "value": "#0C253012",
           "theme": {
             "mode": "light"
           }
@@ -297066,13 +300974,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#161614",
+          "value": "#0C2530",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#F2F1EC",
+          "value": "#E8F3F4",
           "theme": {
             "mode": "dark"
           }
@@ -297081,27 +300989,105 @@
     },
     "node-skill": {
       "type": "color",
-      "value": "#D8F04A"
+      "value": [
+        {
+          "value": "#3DD6C4",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#3DD6C4",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
     },
     "node-tool": {
       "type": "color",
-      "value": "#4C7DF0"
+      "value": [
+        {
+          "value": "#4C7DF0",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#4C7DF0",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
     },
     "node-app": {
       "type": "color",
-      "value": "#9B6CF0"
+      "value": [
+        {
+          "value": "#9B6CF0",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#9B6CF0",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
     },
     "node-wallet": {
       "type": "color",
-      "value": "#F0A93C"
+      "value": [
+        {
+          "value": "#FF8A3D",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FF8A3D",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
     },
     "node-memory": {
       "type": "color",
-      "value": "#2FB5A3"
+      "value": [
+        {
+          "value": "#E7739B",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#E7739B",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
     },
     "node-model": {
       "type": "color",
-      "value": "#9A978F"
+      "value": [
+        {
+          "value": "#8FA3AA",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#8FA3AA",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
     },
     "font-heading": {
       "type": "string",
@@ -297224,13 +301210,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#33332F",
+          "value": "#1B3A48",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#DAD8D1",
+          "value": "#C9DEE2",
           "theme": {
             "mode": "dark"
           }
@@ -297241,13 +301227,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#C8E033",
+          "value": "#2EC4B2",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#E3F57A",
+          "value": "#6BE3D5",
           "theme": {
             "mode": "dark"
           }
@@ -297258,7 +301244,7 @@
       "type": "color",
       "value": [
         {
-          "value": "#A32A1A",
+          "value": "#9A2617",
           "theme": {
             "mode": "light"
           }
@@ -297275,13 +301261,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#F7F6F2",
+          "value": "#F6FAF9",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#20201E",
+          "value": "#122A35",
           "theme": {
             "mode": "dark"
           }
@@ -297292,13 +301278,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#5E6B00",
+          "value": "#0B6B68",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#D8F04A",
+          "value": "#3DD6C4",
           "theme": {
             "mode": "dark"
           }
@@ -297309,13 +301295,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#161614",
+          "value": "#0C2530",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#2C2C29",
+          "value": "#15303B",
           "theme": {
             "mode": "dark"
           }
@@ -297332,7 +301318,7 @@
           }
         },
         {
-          "value": "#F2F1EC",
+          "value": "#E8F3F4",
           "theme": {
             "mode": "dark"
           }
@@ -297343,7 +301329,7 @@
       "type": "color",
       "value": [
         {
-          "value": "#16161466",
+          "value": "#0C253066",
           "theme": {
             "mode": "light"
           }
@@ -297360,7 +301346,7 @@
       "type": "color",
       "value": [
         {
-          "value": "#16161440",
+          "value": "#0C253040",
           "theme": {
             "mode": "light"
           }
@@ -297377,7 +301363,7 @@
       "type": "color",
       "value": [
         {
-          "value": "#BF3220",
+          "value": "#B42F1E",
           "theme": {
             "mode": "light"
           }

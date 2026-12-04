@@ -10,17 +10,35 @@ Source of truth for HelloFugu's visual design: design tokens, app screens, Mind 
 |---|---|
 | `hellofugu.pen` | Main design file (pen.dev / Pencil). Frames: `0 · Start here` (how to read the file), Design Reference, Font Reference, Design Tokens · Light/Dark, `HelloFugu · Atomic Components`, `HelloFugu · States & Interactions`, `HelloFugu · Product map`, sections `3 · Start` to `8 · Attack Playground`, and `Archive · v0.1 screens` |
 | `brands/` | Logos of the services HelloFugu runs on, from each company's own brand kit or site, with sources and usage notes in `brands/README.md`. Used by the landing's "Powered by" strip (#99) |
+| `generated-*.png` | Images made in pen.dev (Google generative AI; JPEG data despite the `.png` name) and referenced by frames in `hellofugu.pen`: `-10` to `-14` are the earlier characters, `-1` to `-9` and `-15` to `-18` the Fugu work (see Mind characters) |
 | `hellofugu-assets/` | Reference images (third-party, from Pinterest) used by the Design Reference and Font Reference frames. **Gitignored and kept on Nabil's machine only**, so those two frames look empty for everyone else. Never commit or ship them |
 
 Open `.pen` files in pen.dev or through the Pencil MCP tools. `hellofugu.pen` is plain JSON on disk, but edit it only through pen.dev / Pencil so ids and layout stay valid. pen.dev keeps edits in memory until you press Ctrl+S; check `git diff` before committing.
 
-## Design tokens (v0.1 draft, "Stone & Lime")
+## Design tokens (v0.3, "Reef", 4 Dec 2026)
 
-Tokens live as variables in `hellofugu.pen`, with a `mode` theme (`light`, `dark`). Code in `apps/fe` and `apps/landing` should use the same token names.
+Tokens live as variables in `hellofugu.pen`, with a `mode` theme (`light`, `dark`). Code in `apps/fe` and `apps/landing` should use the same token names. v0.3 replaced the "Stone & Lime" palette (warm stone and a lime accent, kept in git history) with an ocean theme picked by Nabil from three options drawn in the file (`Palette options v1` and `v2`): sea-foam neutrals, a deep reef blue for main actions, and aqua as the one accent, so the orange Fugu characters stand out.
 
-- Color: `bg`, `surface`, `surface-muted`, `border`, `border-strong`, `text-primary`, `text-secondary`, `text-tertiary`, `primary`, `on-primary`, `accent` (lime), `on-accent`, `accent-soft`, `accent-strong`, `success`, `warning`, `danger`, `on-danger`, `info` (each status has a `-soft` background), `shadow`.
-- Interaction colors (v0.2): `primary-hover`, `accent-hover`, `danger-hover`, `surface-hover`, `focus` (keyboard focus ring; dark lime in light mode because bright lime on cream is about 1.2:1), `toast-bg`, `toast-fg`, `scrim`, `scrim-soft` (backdrops behind dialogs and sheets), `danger-fill` (solid red buttons; a deeper red in dark mode so `on-danger`, white in both modes, keeps about 5:1; `danger` stays the bright red for red text and icons).
-- Contrast (v0.2): light-mode `success` #1A7340, `warning` #945800, `danger` #BF3220, `info` #2A5BC7 and `text-tertiary` (#696660 light, #8E8B83 dark) were darkened so text on `bg`, `surface` and the `-soft` backgrounds passes WCAG AA (4.5:1). The v0.1 values measured 3.5 to 4.49.
+| Token | Light | Dark |
+|---|---|---|
+| `bg` / `surface` / `surface-muted` / `surface-hover` | `#EFF5F4` / `#FFFFFF` / `#DEE9E7` / `#F6FAF9` | `#071A22` / `#0E2530` / `#15303B` / `#122A35` |
+| `border` / `border-strong` | `#D3E0DE` / `#B9CCCA` | `#1B3844` / `#29495A` |
+| `text-primary` / `text-secondary` / `text-tertiary` | `#0C2530` / `#4A6470` / `#4F6874` | `#E8F3F4` / `#9DB5BD` / `#86A1AB` |
+| `primary` / `on-primary` / `primary-hover` | `#0C2530` / `#FFFFFF` / `#1B3A48` | `#E8F3F4` / `#0C2530` / `#C9DEE2` |
+| `accent` (aqua) / `on-accent` | `#3DD6C4` / `#062A26` | same |
+| `accent-soft` / `accent-strong` / `accent-hover` / `focus` | `#D3F5F0` / `#0B6B68` / `#2EC4B2` / `#0B6B68` | `#0D3A3A` / `#5FE3D3` / `#6BE3D5` / `#3DD6C4` |
+| `success` / `success-soft` | `#256B2A` / `#E1F1E3` | `#5CC97A` / `#0F2A1C` |
+| `warning` / `warning-soft` | `#8C5A00` / `#FBF0DA` | `#F0B43C` / `#2B2210` |
+| `danger` / `danger-soft` / `danger-fill` / `danger-hover` / `on-danger` | `#B42F1E` / `#FBE6E2` / `#B42F1E` / `#9A2617` / `#FFFFFF` | `#FF6A55` / `#33161A` / `#C93A26` / `#B53322` / `#FFFFFF` |
+| `info` / `info-soft` | `#245CB8` / `#E2ECFA` | `#7AA7FF` / `#11233D` |
+| `toast-bg` / `toast-fg` | `#0C2530` / `#FFFFFF` | `#15303B` / `#E8F3F4` |
+| `scrim` / `scrim-soft` / `shadow` | `#0C253066` / `#0C253040` / `#0C253012` | `#000000B3` / `#00000080` / `#00000066` |
+| `node-mind` | `#0C2530` | `#E8F3F4` |
+| `node-skill` / `node-tool` / `node-app` / `node-wallet` / `node-memory` / `node-model` | `#3DD6C4` / `#4C7DF0` / `#9B6CF0` / `#FF8A3D` (Fugu orange) / `#E7739B` (coral) / `#8FA3AA` | same |
+
+- Contrast (v0.3, checked with a script on 4 Dec 2026): every text token on `bg`, `surface`, `surface-muted` and its own `-soft` background, `on-primary` on `primary`, `on-accent` on `accent`, `on-danger` on `danger-fill` and `toast-fg` on `toast-bg` pass WCAG AA (4.5:1) in both modes; `focus` is 5.7:1 (light) and 9.8:1 (dark) on `bg`. Bright aqua is not a text colour on light backgrounds (about 1.6:1): use `accent-strong` for aqua text and icons.
+- `success` is leaf green and `warning` amber so neither reads as the aqua accent.
+- Interaction colors: `primary-hover`, `accent-hover`, `danger-hover`, `surface-hover`, `focus` (keyboard focus ring), `toast-bg`, `toast-fg`, `scrim`, `scrim-soft` (backdrops behind dialogs and sheets), `danger-fill` (solid red buttons; `on-danger` stays white in both modes).
 - Mind Graph node colors: `node-mind`, `node-skill`, `node-tool`, `node-app`, `node-wallet`, `node-memory`, `node-model`; denied/error edges use `danger`.
 - Type: `font-heading` (Geist, placeholder until a heading font is chosen), `font-body` (Geist), `font-mono` (Geist Mono). Sizes `size-display` 64, `size-h1` 48, `size-h2` 36, `size-h3` 24, `size-title` 18, `size-body` 16, `size-small` 14, `size-caption` 12.
 - Spacing: `space-1` 4 … `space-24` 96 (4-pt scale).
@@ -28,9 +46,9 @@ Tokens live as variables in `hellofugu.pen`, with a `mode` theme (`light`, `dark
 
 ## Rules
 
-- Visual direction: minimal and modern (Apple-like), clean with a warm touch. Warmth comes from warm neutrals and photography, not from many UI colors.
+- Visual direction: minimal and modern (Apple-like), with an ocean theme (Reef, v0.3). The warmth comes from the orange Fugu characters, not from many UI colors.
 - **No gradients on UI elements** (buttons, cards, badges, inputs, chips). Gradients are fine inside photos and background imagery.
-- One accent color (lime), used sparingly. Primary actions are solid black (light mode) / off-white (dark mode).
+- One accent color (aqua), used sparingly. Primary actions are solid deep reef blue (light mode) / off-white (dark mode).
 - **Mono font only for wallet addresses.** Nowhere else, not for amounts, ids or hashes.
 - Every screen must work in light and dark mode.
 - Mind characters: do not copy existing characters or another product's "collector toy box" look.
@@ -51,7 +69,7 @@ Tokens live as variables in `hellofugu.pen`, with a `mode` theme (`light`, `dark
 - Not components on purpose: phone sheets (only the shell and the `Grabber` are shared; each sheet's content is its own, and pen.dev components have no slot for free content) and the one-off Wallet loading layout (W1.5).
 - No shield, zap, sparkles or rocket icons; the verification badge uses `badge-check`.
 - Verification badge wording follows `docs/api-contract.md` §4: a normal chat reply is "Verified via NEAR AI TEE gateway" (`gateway_tee`, the `Badge/Verified` default); "Verified private (model TEE)" only when every step ran in the model TEE; anything else, incognito models included, gets no badge. In the model picker, TEE models are marked "Private (model TEE)".
-- `node-mind` flips to near-white in dark mode, so icons on it use `on-primary` there (lime on near-white is unreadable).
+- `node-mind` flips to near-white in dark mode, so icons on it use `on-primary` there (aqua on near-white is unreadable).
 - The live view map sits in a centered 360 x 240 `Graph` frame, so it stays centered in any panel width.
 
 ## Motion (v0.3, 6 Nov)
@@ -97,6 +115,17 @@ Based on Emil Kowalski's rules (`emil-design-eng` skill): the more often people 
 
 ## Mind characters (#13, v0.4)
 
+**Being replaced (4 Dec 2026, #3): Fugu, an orange pufferfish.** The characters below came over from the earlier codebase and are not original to HelloFugu, so they are being redrawn. Work so far, in `hellofugu.pen`:
+
+- `Fugu Characters v1 (concept)` (`generated-1` to `-4`): a standing pufferfish with arms and legs, plus three outfits. Dropped: no limbs wanted.
+- `Fugu Character v2 (main, no limbs)` (`generated-5` to `-7`): fins only, big round eyes, three views.
+- `Fugu Character v3 (deadpan, toy style)`: v3 (`generated-8`, half-lidded eyes, two buck teeth), v4 (`generated-9`, open eyes, many teeth) and **v5 (`generated-15`), the chosen main character**: a round orange pufferfish sitting on the ground, no arms or legs (pectoral fins as hands, a fan tail fin, a small dorsal fin), smooth matte finish like a 3D-printed toy, a puffy cream lower lip and belly like a wide muzzle, a row of small crooked white teeth sticking out over it, short blunt spike nubs over the back, big friendly eyes with large dark brown pupils and sparkle highlights, no blush.
+- `Fugu Minds v1 (outfits on v5)` (`generated-16` General Assistant, `-18` Payments Mind, `-17` Email Manager): role props (headset, planner and coffee; visor, puffer vest, coin pouch, padlock pin and calculator; postal cap, messenger bag, sealed envelope and magnifying glass). Not final: pen.dev's generator takes text only, so the face drifts and small legs appeared. Nabil redoes them in an image-to-image generator (Gemini) with v5 as the reference image.
+
+Mood references (a 3D crocodile figure, a designer-toy bird, a 3D-printed anglerfish, a chunky purple creature) are in `hellofugu-assets/char-ref/fugu/` (gitignored), for mood only. The final art keeps the file names below (`characters/minds/<template-id>.webp` and `-hover.webp`).
+
+Earlier art (still shipped until the Fugu art replaces it):
+
 Frame `Mind Characters v0.3` in `hellofugu.pen` (earlier tries were removed). One shared base character for every Mind; the outfit color and one prop change with its job.
 
 - Same for all: big puffy cloud-shaped head on a small body with short limbs, matte vinyl finish, **charcoal** base color (cream was the alternative), flat half-moon eyes with a heavy lid and pupils glancing sideways (deadpan but cute), a small rounded **lime beak**, pink blush, and a lime sprout on top (the HelloFugu mark).
@@ -124,7 +153,7 @@ Frame `Mind Characters v0.3` in `hellofugu.pen` (earlier tries were removed). On
 Screens live in sections `3 · Start` to `8 · Attack Playground`, one board per screen code from the Product map (L1 to L3, T1 try-out, C1, C2, N1 navigation, M1 Mind settings, E1 app states (signed out, offline, not found), W1 to W5, A1, S1 to S3, K1, K2, P1, B1, X1). Also W1.6 (a Mind with no wallet yet), W5.5 (a failed payment) and C1.7 (Email helper: summary and a Gmail draft, never sent by the Mind). Removed by #55: W1.3 (near the daily limit), A1.5 (expired approval), S2.3 (waiting for Meteor), S3.2 and S3.3 (skill wallet limits and taking money back). Each row of a board is one state with a code (`W1.2`), a name and a note; frames are drawn at desktop 1440, tablet 834 and phone 390 ("full page" phone frames show the whole scroll). Every main screen has its empty, loading, error and blocked states.
 
 - Content follows what the backend and engine really do (`docs/api-contract.md`): the five real skills, Gmail as the only app, keys with allowed sites, Autopilot that can't move money or use keys, Attack Playground stops from the per payment limit, the address list and freeze (#16), plus a fake bill that Penny flags instead of paying (X1.7), after the approval layer (X1.3 to X1.6), no transaction link for a stop.
-- Try-out (T1, #43): "Try without a wallet" sits under the wallets on sign-in and skips Set limits. A lime banner shows messages left (20) and the shared test wallet's limit (0.05 NEAR per payment, approved addresses). Owner actions (freeze, limits, keys, Autopilot, own wallet) open "Connect a wallet to do this"; after 20 messages the chat ends with Connect Meteor.
+- Try-out (T1, #43): "Try without a wallet" sits under the wallets on sign-in and skips Set limits. An aqua banner shows messages left (20) and the shared test wallet's limit (0.05 NEAR per payment, approved addresses). Owner actions (freeze, limits, keys, Autopilot, own wallet) open "Connect a wallet to do this"; after 20 messages the chat ends with Connect Meteor.
 - Mind wallets are the owner's Altana smart wallets (0x addresses, shown shortened like `0x1234…abcd`).
 - Builder is a full-screen mode, like a design tool: no sidebar or rail, only a top bar with a back arrow (no label, since people may arrive from a link; it always goes to Autopilot), approvals with their count, Test run and Save. It opens only from Autopilot (Edit steps, New job); there is no Builder menu item (decided 6 Nov). Adding a block: drag from the block list on desktop, and on every size a + marks each spot the engine accepts (between steps, before the If, an empty Yes or No ending; never before Start or after an ending). On phones there is no dragging: tap a +, pick from a sheet that only lists blocks that fit there, and the new block's settings open (WCAG 2.2, 2.5.7). A tapped block opens its settings in a sheet. Phones have no schedule switch in Builder; turning a job on or off lives in Autopilot. The If block's endings are labeled Yes and No.
 - Empty, no results and couldn't-load states fill the whole content area (full width and height, content centered) instead of a small box at the top. Phone frames for those states are one screen (844), not full page.
