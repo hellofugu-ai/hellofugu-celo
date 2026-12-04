@@ -10,7 +10,7 @@ Source of truth for HelloFugu's visual design: design tokens, app screens, Mind 
 |---|---|
 | `hellofugu.pen` | Main design file (pen.dev / Pencil). Frames: `0 · Start here` (how to read the file), Design Reference, Font Reference, Design Tokens · Light/Dark, `HelloFugu · Atomic Components`, `HelloFugu · States & Interactions`, `HelloFugu · Product map`, sections `3 · Start` to `8 · Attack Playground`, and `Archive · v0.1 screens` |
 | `brands/` | Logos of the services HelloFugu runs on, from each company's own brand kit or site, with sources and usage notes in `brands/README.md`. Used by the landing's "Powered by" strip (#99) |
-| `generated-*.png` | Images made in pen.dev (Google generative AI; JPEG data despite the `.png` name) and referenced by frames in `hellofugu.pen`: `-10` to `-14` are the earlier characters, `-1` to `-9` and `-15` to `-18` the Fugu work (see Mind characters) |
+| `generated-*.png` | Images made in pen.dev (Google generative AI; JPEG data despite the `.png` name) and referenced by frames in `hellofugu.pen`: `-10` to `-14`, the earlier characters still used by the app screens |
 | `hellofugu-assets/` | Reference images (third-party, from Pinterest) used by the Design Reference and Font Reference frames. **Gitignored and kept on Nabil's machine only**, so those two frames look empty for everyone else. Never commit or ship them |
 
 Open `.pen` files in pen.dev or through the Pencil MCP tools. `hellofugu.pen` is plain JSON on disk, but edit it only through pen.dev / Pencil so ids and layout stay valid. pen.dev keeps edits in memory until you press Ctrl+S; check `git diff` before committing.
@@ -114,13 +114,11 @@ Based on Emil Kowalski's rules (`emil-design-eng` skill): the more often people 
 | Builder drag | While building | Block follows the pointer on a spring, + spots fade in (120 ms), the block settles with a small bounce |
 
 ## Mind characters (#13, v0.4)
+- Fugu base (`characters/fugu-base.png`, pen.dev v5, 4 Dec 2026): a round orange pufferfish sitting on the ground, no arms or legs (fins only), matte 3D-printed toy finish, puffy cream lip and belly, crooked white teeth sticking out, short blunt spikes, big friendly brown eyes with sparkles. The concepts before it (v1 to v4, pen.dev outfits) were dropped and their images deleted.
+- `Fugu Minds v1 (front, for review)`: the three templates made in Gemini from the base, front view, quirky outfits: Payments Mind (crooked visor, monocle, gold "$" chain, fanny pack with a receipt, a big key), Email Manager (huge glasses, sticky notes, overflowing messenger bag), General Assistant (headset, propeller beanie, aqua bow, tool belt, lightbulb). Files in `characters/minds/`: `<id>.png` and `<id>-hover.png` (1376 x 768) and `-portrait.png` versions (4:5, centre 864 px with the background extended top and bottom, for cards). PNG until Ancung and Axel approve; then webp replaces the current art in `apps/fe` and `apps/landing`.
 
 **Being replaced (4 Dec 2026, #3): Fugu, an orange pufferfish.** The characters below came over from the earlier codebase and are not original to HelloFugu, so they are being redrawn. Work so far, in `hellofugu.pen`:
 
-- `Fugu Characters v1 (concept)` (`generated-1` to `-4`): a standing pufferfish with arms and legs, plus three outfits. Dropped: no limbs wanted.
-- `Fugu Character v2 (main, no limbs)` (`generated-5` to `-7`): fins only, big round eyes, three views.
-- `Fugu Character v3 (deadpan, toy style)`: v3 (`generated-8`, half-lidded eyes, two buck teeth), v4 (`generated-9`, open eyes, many teeth) and **v5 (`generated-15`), the chosen main character**: a round orange pufferfish sitting on the ground, no arms or legs (pectoral fins as hands, a fan tail fin, a small dorsal fin), smooth matte finish like a 3D-printed toy, a puffy cream lower lip and belly like a wide muzzle, a row of small crooked white teeth sticking out over it, short blunt spike nubs over the back, big friendly eyes with large dark brown pupils and sparkle highlights, no blush.
-- `Fugu Minds v1 (outfits on v5)` (`generated-16` General Assistant, `-18` Payments Mind, `-17` Email Manager): role props (headset, planner and coffee; visor, puffer vest, coin pouch, padlock pin and calculator; postal cap, messenger bag, sealed envelope and magnifying glass). Not final: pen.dev's generator takes text only, so the face drifts and small legs appeared. Nabil redoes them in an image-to-image generator (Gemini) with v5 as the reference image.
 
 Mood references (a 3D crocodile figure, a designer-toy bird, a 3D-printed anglerfish, a chunky purple creature) are in `hellofugu-assets/char-ref/fugu/` (gitignored), for mood only. The final art keeps the file names below (`characters/minds/<template-id>.webp` and `-hover.webp`).
 
