@@ -17,6 +17,7 @@ import { formatAmount, shortAddress } from "@/lib/format"
 import { useChainInfo } from "@/providers/WalletProvider"
 import { useSession } from "@/modules/auth/hooks/useSession"
 import { creditsApi } from "@/modules/wallet/api"
+import { ownerWalletError } from "@/modules/wallet/data/ownerWalletError"
 import { LogoSelect, type LogoChoice } from "@/modules/credits/components/LogoSelect"
 
 // The Credits contract, only what top-ups and the daily cap call.
@@ -90,8 +91,7 @@ export function TopUpPanel({ account, contract, onDone, compact = false }: { acc
       toast.success("Credits added", { description: `$${t.creditsUsd} from ${t.amount} ${t.token}.` })
       onDone?.()
     } catch (err) {
-      const m = err instanceof Error ? err.message.split("\n")[0] : ""
-      toast.error("Top-up did not go through", { description: /rejected|denied/i.test(m) ? "You declined it in the wallet. Nothing was sent." : m.slice(0, 160) })
+      toast.error("Top-up did not go through", { description: ownerWalletError(err, info.name) })
     } finally {
       setStep("idle")
     }

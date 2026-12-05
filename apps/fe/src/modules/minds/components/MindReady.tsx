@@ -1,10 +1,11 @@
 "use client"
 
 import Image from "next/image"
-import Link from "next/link"
+import Link, { useLinkStatus } from "next/link"
 import { CheckIcon, FingerprintIcon, MessageCircleIcon } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/elements/Spinner"
 import { mindHref } from "@/components/layout/nav"
 import { templateAvatar } from "@/modules/minds/data/minds"
 import { useMindWallet } from "@/modules/minds/hooks/useMinds"
@@ -48,11 +49,20 @@ export function MindReady({ mindId, name, templateId }: { mindId: string; name: 
           </Button>
         )}
         <Button nativeButton={false} render={<Link href={mindHref(mindId)} />}>
-          <MessageCircleIcon />
+          <LinkPendingIcon />
           Say hi to {name}
         </Button>
       </div>
       <ConnectWalletDialog mindId={mindId} mindName={name} open={connect} onOpenChange={setConnect} />
     </main>
   )
+}
+
+/**
+ * The chat icon turns into a spinner while the chat opens. On a first visit the chat page took a few seconds to load
+ * and the button gave no sign it was pressed (Ancung, 5 Dec). Same size in both states, so nothing shifts.
+ */
+function LinkPendingIcon() {
+  const { pending } = useLinkStatus()
+  return pending ? <Spinner /> : <MessageCircleIcon />
 }

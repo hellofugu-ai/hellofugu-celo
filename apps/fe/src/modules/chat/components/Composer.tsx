@@ -5,9 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { Spinner } from "@/components/elements/Spinner"
 import { Button } from "@/components/ui/button"
 import { readPref, writePref } from "@/lib/storage"
-import { MEDIA, matches } from "@/lib/media"
-import { BorderBeam } from "border-beam"
-import { useTheme } from "next-themes"
+import { MEDIA, matches, prefersReducedMotion } from "@/lib/media"
 
 /**
  * The message box (C1.1). Enter sends, Shift+Enter adds a line. While the Mind replies, the send
@@ -22,6 +20,7 @@ export function Composer({
   stopping = false,
   draftKey,
   locked,
+  hints = [],
 }: {
   name: string
   busy: boolean
@@ -35,6 +34,8 @@ export function Composer({
   draftKey?: string
   /** Why nothing can be sent (a try-out with no messages left, T1.5): the box shows this and locks. */
   locked?: string
+  /** Things to ask, shown in turn in the empty box (the Mind's suggestions). */
+  hints?: string[]
 }) {
   const [value, setValue] = useState("")
   const input = useRef<HTMLTextAreaElement>(null)
@@ -62,7 +63,19 @@ export function Composer({
   }
   const message = value.trim()
   const canSend = !busy && !locked && message.length > 0
-  const { resolvedTheme } = useTheme()
+
+  // The empty box takes turns between "Message {name}" and things to ask, every 4 s, each line rising in (Ancung,
+  // 5 Dec 2026, after cult-ui's prompt composer, without its gradients and shader). Only while nothing is typed and
+  // nothing runs; reduced motion keeps "Message {name}".
+  const lines = [`Message ${name}`, ...hints.map((h) => `Try “${h}”`)]
+  const [hint, setHint] = useState(0)
+  const cycling = lines.length > 1 && !value && !busy && !locked
+  useEffect(() => {
+    if (!cycling || prefersReducedMotion()) return
+    const t = setInterval(() => setHint((i) => (i + 1) % lines.length), 4000)
+    return () => clearInterval(t)
+  }, [cycling, lines.length])
+  const shownHint = cycling ? lines[hint % lines.length] : null
 
   function send() {
     if (!canSend) return
@@ -85,13 +98,16 @@ export function Composer({
       }}
       className="flex w-full flex-col gap-2"
     >
-      {/* A beam travels along the box's bottom edge only while the Mind replies (Ancung, 11 Nov),
-          like "Thinking...": off otherwise, so nothing moves while the owner types. */}
-      <BorderBeam size="line" colorVariant="mono" staticColors active={busy} theme={resolvedTheme === "light" ? "light" : "dark"} strength={1} brightness={1.8} className="composer-beam">
-            <div className="flex w-full items-end gap-2 rounded-[24px] border border-input bg-surface py-2 pr-2 pl-[18px] transition-[border-color,box-shadow] duration-150 ease-out focus-within:ring-2 focus-within:ring-focus focus-within:ring-offset-2 focus-within:ring-offset-background">
+      {/* Idle, a brand light goes round the border; while the Mind replies, the inside lights up from right to left
+          (globals.css .composer-ring; Ancung, 5 Dec 2026). */}
+      <div className="composer-ring" data-busy={busy} data-locked={Boolean(locked)}>
+      <div className="relative flex w-full items-end gap-2 rounded-[24px] bg-surface py-2 pr-2 pl-[18px]">
+        <div aria-hidden className="composer-glow"><i /><i /></div>
+        <div aria-hidden className="composer-frost" />
         <label htmlFor="chat-message" className="sr-only">
           Message {name}
         </label>
+        <div className="relative z-10 min-w-0 flex-1">
         <textarea
           ref={input}
           id="chat-message"
@@ -100,21 +116,27 @@ export function Composer({
           onKeyDown={onKeyDown}
           rows={1}
           maxLength={4000}
-          placeholder={locked ?? (stopping ? "Stopping..." : busy ? `${name} is replying` : `Message ${name}`)}
+          placeholder={shownHint ? "" : (locked ?? (stopping ? "Stopping..." : busy ? `${name} is replying` : `Message ${name}`))}
           disabled={Boolean(locked)}
-          className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-base text-foreground outline-none placeholder:text-tertiary-foreground md:text-[15px]"
+          className="block field-sizing-content max-h-40 min-h-10 w-full resize-none bg-transparent py-2 text-base leading-6 text-foreground outline-none placeholder:text-tertiary-foreground md:text-[15px]"
         />
+        {shownHint ? (
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-2 overflow-hidden text-base leading-6 text-tertiary-foreground md:text-[15px]">
+            <span key={hint} className="block truncate animate-in fade-in-0 slide-in-from-bottom-2 duration-500 ease-out motion-reduce:animate-none">{shownHint}</span>
+          </span>
+        ) : null}
+        </div>
         {busy && onStop ? (
-          <Button type="button" size="icon" onClick={onStop} disabled={stopping} aria-label={stopping ? "Stopping" : `Stop ${name}'s reply`} title={stopping ? "Stopping" : "Stop"}>
+          <Button type="button" size="icon" className="relative z-10" onClick={onStop} disabled={stopping} aria-label={stopping ? "Stopping" : `Stop ${name}'s reply`} title={stopping ? "Stopping" : "Stop"}>
             {stopping ? <Spinner /> : <SquareIcon className="fill-current" />}
           </Button>
         ) : (
-          <Button type="submit" size="icon" disabled={!canSend} aria-label="Send">
+          <Button type="submit" size="icon" className="relative z-10" disabled={!canSend} aria-label="Send">
             <ArrowUpIcon />
           </Button>
         )}
       </div>
-      </BorderBeam>
+      </div>
       <p className="text-center text-xs text-muted-foreground">{note}</p>
     </form>
   )

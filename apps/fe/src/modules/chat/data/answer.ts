@@ -1,6 +1,7 @@
 // What happened to an approve or decline (design A1.3), as the toast shows it.
 
 import { isApiCode } from "@/lib/api"
+import { shortAddress } from "@/lib/format"
 import { isRefusal, paymentOf, paymentText, pendingStep, type RunView } from "@/modules/runs/data/events"
 import { stepText } from "@/modules/runs/data/steps"
 import { TOOLS } from "@/modules/runs/data/tools"
@@ -16,7 +17,8 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export function answerOutcome(answer: Answer, run: { view: RunView; streaming: boolean; failed: unknown }): Outcome {
   const step = run.view.tools.find((t) => t.toolCallId === answer.toolCallId)
   const payment = paymentOf(step ?? pendingStep(answer))
-  const what = payment ? `${paymentText(payment)} to ${payment.to}` : (TOOLS[answer.tool]?.thing ?? "the request")
+  // The address shortened: in full it ran over three lines of the toast (Ancung, 5 Dec 2026).
+  const what = payment ? `${paymentText(payment)} to ${shortAddress(payment.to)}` : (TOOLS[answer.tool]?.thing ?? "the request")
   const nothing = payment ? "No payment was sent." : "No changes were made."
 
   // The answered step's own result is final as soon as it comes, while the Mind still writes its

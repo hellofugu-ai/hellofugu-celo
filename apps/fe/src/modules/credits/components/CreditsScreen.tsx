@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { CoinsIcon, ExternalLinkIcon } from "lucide-react"
+import { CoinsIcon } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import { erc20Abi, type Address, type Hex } from "viem"
@@ -10,14 +10,16 @@ import { connect, waitForTransactionReceipt, writeContract } from "wagmi/actions
 import { injected } from "wagmi/connectors"
 import { cn } from "cn"
 import { ErrorRetry } from "@/components/elements/ErrorRetry"
+import { Spinner } from "@/components/elements/Spinner"
+import { RollingAmount } from "@/components/elements/RollingAmount"
 import { PageTitle } from "@/components/elements/PageTitle"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { fromUnits, toUnits } from "@/lib/amount"
 import { creditTokensOf } from "@/lib/chain"
-import { formatAmount, shortAddress, shortWhen, clockTime } from "@/lib/format"
+import { formatAmount, formatPaymentAmount, shortWhen, clockTime } from "@/lib/format"
 import { useChainInfo } from "@/providers/WalletProvider"
 import { useIsTryOut, useSession } from "@/modules/auth/hooks/useSession"
 import { creditsApi } from "@/modules/wallet/api"
@@ -49,32 +51,20 @@ export function CreditsScreen() {
       ) : (
         <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-6">
-            <Card>
-              <div className="flex flex-wrap items-end gap-8">
-                <div className="flex flex-col">
-                  <span className="text-[40px] font-medium tracking-tight">${formatAmount(credits.data.balanceUsd)}</span>
-                  <span className="text-xs text-muted-foreground">credits left{Number(credits.data.pendingUsd) > 0 ? `, $${credits.data.pendingUsd} being charged` : ""}</span>
-                </div>
-                {free ? (
-                  <div className="flex flex-col">
-                    <span className="text-xl font-medium">{free.freePromptsLeft} of {free.freePrompts}</span>
-                    <span className="text-xs text-muted-foreground">free prompts left</span>
-                  </div>
-                ) : null}
-                <div className="flex flex-col">
-                  <span className="text-xl font-medium">${formatAmount(credits.data.remainingTodayUsd)}</span>
-                  <span className="text-xs text-muted-foreground">left today of your ${formatAmount(credits.data.dailyCapUsd)} daily cap</span>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Prices follow NEAR AI Cloud&apos;s per-model rates (private TEE models), plus {credits.data.markupPercent}%. A reply needs at least ${credits.data.minRunUsd} left. Credits are held by the{" "}
-                <a className="underline" href={`${info.explorer}/address/${credits.data.contract}`} target="_blank" rel="noreferrer">Credits contract</a> on {info.name} for {shortAddress(credits.data.account)}; unused credits can be withdrawn.
-              </p>
-            </Card>
+            <Balance
+              balanceUsd={credits.data.balanceUsd}
+              pendingUsd={credits.data.pendingUsd}
+              remainingTodayUsd={credits.data.remainingTodayUsd}
+              dailyCapUsd={credits.data.dailyCapUsd}
+              markupPercent={credits.data.markupPercent}
+              free={free ? { left: free.freePromptsLeft, total: free.freePrompts } : null}
+              contractUrl={`${info.explorer}/address/${credits.data.contract}`}
+              network={info.name}
+            />
             <History loading={history.isPending} data={history.data} />
           </div>
           <aside className="flex flex-col gap-6 xl:w-[380px] xl:shrink-0">
-            <Card><TopUpPanel account={credits.data.account as Address} contract={credits.data.contract as Address} /></Card>
+            <Card id="top-up"><TopUpPanel account={credits.data.account as Address} contract={credits.data.contract as Address} /></Card>
             <DailyCap contract={credits.data.contract as Address} current={credits.data.dailyCapUsd} own={credits.data.ownDailyCap} />
           </aside>
         </div>
@@ -83,8 +73,78 @@ export function CreditsScreen() {
   )
 }
 
-function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("flex flex-col gap-4 rounded-lg border border-border bg-surface p-5", className)}>{children}</section>
+function Card({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={cn("flex scroll-mt-6 flex-col gap-4 rounded-lg border border-border bg-surface p-5", className)}>{children}</section>
+}
+
+const TICKS = 20
+
+/**
+ * The balance card (Ancung, 5 Dec 2026: the three numbers side by side, each a different size, read untidy). One
+ * number leads; free prompts and today's spending are label and value rows, today's spending also as 20 ticks, each a
+ * twentieth of the daily cap (any spending lights the first). Top up credits shows only below 1280 px, where the Top
+ * up card is not beside this one.
+ */
+function Balance({ balanceUsd, pendingUsd, remainingTodayUsd, dailyCapUsd, markupPercent, free, contractUrl, network }: {
+  balanceUsd: string
+  pendingUsd: string
+  remainingTodayUsd: string
+  dailyCapUsd: string
+  markupPercent: number | string
+  free: { left: number; total: number } | null
+  contractUrl: string
+  network: string
+}) {
+  const cap = toUnits(dailyCapUsd, 6) ?? BigInt(0)
+  const left = toUnits(remainingTodayUsd, 6) ?? BigInt(0)
+  const spent = cap > left ? cap - left : BigInt(0)
+  const capReached = cap > BigInt(0) && left <= BigInt(0)
+  const lit = spent > BigInt(0) && cap > BigInt(0) ? Math.max(1, Math.round((Number(spent) / Number(cap)) * TICKS)) : 0
+  // What can still be spent, as the backend counts it: the contract's balance less the charges not yet sent on chain
+  // (they go together at $0.05 or after an hour). Up to four decimals, so a reply's fraction of a cent shows (Ancung,
+  // 5 Dec 2026: $3.00 after a paid reply read as if nothing was taken).
+  const balance = toUnits(balanceUsd, 6) ?? BigInt(0)
+  const pending = toUnits(pendingUsd, 6) ?? BigInt(0)
+  const spendable = balance > pending ? balance - pending : BigInt(0)
+  const spentText = `$${formatAmount(fromUnits(spent, 6))} of $${formatAmount(dailyCapUsd)}`
+  return (
+    <Card>
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col">
+          <span className="text-sm text-muted-foreground">Credits left</span>
+          <RollingAmount className="text-[40px] leading-tight font-medium tracking-tight" text={`$${formatPaymentAmount(fromUnits(spendable, 6))}`} />
+          {pending > BigInt(0) ? <span className="mt-1 text-sm text-muted-foreground">${pendingUsd} waiting to be charged on chain</span> : null}
+        </div>
+        <Button className="w-full md:w-auto xl:hidden" nativeButton={false} render={<a href="#top-up" />}>Top up credits</Button>
+      </div>
+      <div className="flex flex-col">
+        {free ? (
+          <div className="flex min-h-[34px] items-center justify-between gap-4">
+            <span className="text-sm text-muted-foreground">Free prompts</span>
+            <span className="text-right text-sm font-medium tabular-nums">
+              {free.left > 0 ? <>{free.left} left <span className="font-normal text-muted-foreground">of {free.total}</span></> : <>Used up <span className="font-normal text-muted-foreground">({free.total} of {free.total})</span></>}
+            </span>
+          </div>
+        ) : null}
+        <div className="flex min-h-[34px] items-center justify-between gap-4">
+          <span className="text-sm text-muted-foreground">Spent today</span>
+          <span className={cn("text-right text-sm font-medium tabular-nums", capReached && "text-warning")}>
+            ${formatAmount(fromUnits(spent, 6))} <span className="font-normal text-muted-foreground">of ${formatAmount(dailyCapUsd)}</span>
+          </span>
+        </div>
+        <div className="mt-2 grid grid-cols-20 gap-[3px]" role="img" aria-label={`${spentText} daily cap spent`}>
+          {Array.from({ length: TICKS }, (_, i) => (
+            <span key={i} className={cn("h-2.5 rounded-[3px] transition-colors duration-300 motion-reduce:transition-none", i < lit ? (capReached ? "bg-warning" : "bg-primary") : "bg-muted")} />
+          ))}
+        </div>
+      </div>
+      {capReached ? <p className="text-sm text-warning">Today&apos;s cap is reached. Raise it in Daily cap, or replies continue tomorrow.</p> : null}
+      <p className="text-sm text-muted-foreground">
+        Each reply costs NEAR AI Cloud&apos;s rate for its model, plus {markupPercent}%. Your credits sit in the{" "}
+        <a className="underline" href={contractUrl} target="_blank" rel="noreferrer">Credits contract</a> on {network}, and you can withdraw what is left at any time.
+      </p>
+    </Card>
+  )
 }
 
 function DailyCap({ contract, current, own }: { contract: Address; current: string; own: boolean }) {
@@ -113,12 +173,36 @@ function DailyCap({ contract, current, own }: { contract: Address; current: stri
     <Card>
       <h2 className="text-[15px] font-semibold">Daily cap</h2>
       <p className="text-sm text-muted-foreground">The most your Minds may spend on replies in one UTC day. The contract refuses any charge past it.{own ? "" : " You are on the default cap."}</p>
-      <div className="flex items-center gap-2"><span>$</span><Input inputMode="decimal" className="w-32" value={cap} onChange={(e) => setCap(e.target.value)} aria-label="Daily cap in USD" /></div>
-      <div className="flex gap-2">
-        <Button size="sm" disabled={busy} onClick={() => void save(cap)}>Save</Button>
-        {own ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void save("")}>Use the default</Button> : null}
+      {/* Full width, the $ inside the field (Ancung, 5 Dec 2026: a short field and a small button looked lost in the card). */}
+      <div className="relative">
+        <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted-foreground">$</span>
+        <Input inputMode="decimal" className="w-full pl-8 tabular-nums" value={cap} onChange={(e) => setCap(e.target.value)} aria-label="Daily cap in USD" />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Button className="w-full" disabled={busy} onClick={() => void save(cap)}>{busy ? <Spinner /> : null} Save the cap</Button>
+        {own ? <Button className="w-full" variant="ghost" disabled={busy} onClick={() => void save("")}>Use the default</Button> : null}
       </div>
     </Card>
+  )
+}
+
+/**
+ * A history row's right side: the amount, and under it either a link to the transaction or what happens next. Plain
+ * words, no badges and no link icon (Ancung, 5 Dec 2026: "Free" over "free prompt" said it twice, "queued" said
+ * nothing, and the icon beside a top-up looked out of place).
+ */
+function RowEnd({ amount, href, note, warn = false }: { amount: string; href?: string; note?: string; warn?: boolean }) {
+  return (
+    <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+      <span className="font-semibold tabular-nums">{amount}</span>
+      {href ? (
+        <a className="rounded-sm text-xs text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-focus" href={href} target="_blank" rel="noreferrer">
+          View on explorer
+        </a>
+      ) : note ? (
+        <span className={cn("text-xs", warn ? "text-warning" : "text-muted-foreground")}>{note}</span>
+      ) : null}
+    </div>
   )
 }
 
@@ -128,37 +212,43 @@ function History({ loading, data }: { loading: boolean; data: Awaited<ReturnType
     <Card>
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-semibold">History</h2>
-        <div className="flex gap-1">
-          <Button size="sm" variant={tab === "charges" ? "secondary" : "ghost"} onClick={() => setTab("charges")}>Replies</Button>
-          <Button size="sm" variant={tab === "topups" ? "secondary" : "ghost"} onClick={() => setTab("topups")}>Top-ups</Button>
-        </div>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as "charges" | "topups")}>
+          <TabsList aria-label="History">
+            <TabsTrigger value="charges">Replies</TabsTrigger>
+            <TabsTrigger value="topups">Top-ups</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
       {loading ? <Skeleton className="h-32 w-full" /> : tab === "charges" ? (
         !data?.charges.length ? <p className="text-sm text-muted-foreground">No charges yet. Each reply shows here with its model, tokens and cost.</p> : (
-          <ul className="flex flex-col divide-y divide-border">
+          <ul className="flex flex-col gap-1">
             {data.charges.map((c) => (
               <li key={`${c.runId}${c.at}`} className="flex items-center gap-3 py-2.5 text-sm">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{c.model ?? "Reply"}</p>
                   <p className="text-xs text-muted-foreground">{shortWhen(c.at)}, {clockTime(c.at)}{c.usage?.totalTokens ? `, ${c.usage.inputTokens ?? 0} in / ${c.usage.outputTokens ?? 0} out tokens` : ""}</p>
                 </div>
-                <div className="flex flex-col items-end gap-1">
-                  <span className="font-semibold">{c.free ? "Free" : `−$${c.chargedUsd}`}</span>
-                  {c.explorer ? <a className="inline-flex items-center gap-1 text-xs underline" href={c.explorer} target="_blank" rel="noreferrer">charged <ExternalLinkIcon className="size-3" /></a> : <Badge variant={c.status === "failed" ? "warning" : "neutral"}>{c.status === "pending" ? "queued" : c.status === "failed" ? "retrying" : c.free ? "free prompt" : c.status}</Badge>}
-                </div>
+                <RowEnd
+                  amount={c.free ? "Free prompt" : `−$${c.chargedUsd}`}
+                  href={c.free ? undefined : c.explorer}
+                  // "pending": the backend sends small charges on chain together, once they add up to $0.05 or the
+                  // oldest is an hour old (apps/be settleMinCredits, settleMaxAgeMinutes).
+                  note={c.free || c.explorer ? undefined : c.status === "failed" ? "Retrying the charge" : c.status === "pending" ? "Charged within the hour" : undefined}
+                  warn={!c.free && c.status === "failed"}
+                />
               </li>
             ))}
           </ul>
         )
       ) : !data?.topups.length ? <p className="text-sm text-muted-foreground">No top-ups yet.</p> : (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="flex flex-col gap-1">
           {data.topups.map((t) => (
             <li key={t.txHash} className="flex items-center gap-3 py-2.5 text-sm">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{t.amount} {t.token}{t.source === "x402" ? " (x402)" : ""}</p>
                 <p className="text-xs text-muted-foreground">{shortWhen(t.at)}, {clockTime(t.at)}</p>
               </div>
-              <a className="inline-flex items-center gap-1 font-semibold" href={t.explorer} target="_blank" rel="noreferrer">+${t.creditsUsd} <ExternalLinkIcon className="size-3" /></a>
+              <RowEnd amount={`+$${formatAmount(t.creditsUsd)}`} href={t.explorer} />
             </li>
           ))}
         </ul>

@@ -1,12 +1,13 @@
 "use client"
 
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { BadgeCheckIcon, CheckIcon, CircleSlashIcon, ExternalLinkIcon, FileDownIcon, FileSpreadsheetIcon, FingerprintIcon, HourglassIcon, PlusIcon, ShieldCheckIcon, WalletIcon, XIcon } from "lucide-react"
+import { BadgeCheckIcon, CheckIcon, CircleSlashIcon, FileDownIcon, FileSpreadsheetIcon, FingerprintIcon, HourglassIcon, PlusIcon, ShieldCheckIcon, WalletIcon, XIcon } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import type { Address, Hex } from "viem"
 import { cn } from "cn"
 import { CopyButton } from "@/components/elements/CopyButton"
+import { RollingAmount } from "@/components/elements/RollingAmount"
 import { EmptyState } from "@/components/elements/EmptyState"
 import { ErrorRetry } from "@/components/elements/ErrorRetry"
 import { PageTitle } from "@/components/elements/PageTitle"
@@ -14,8 +15,10 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { apiUrl } from "@/lib/api"
+import { apiUrl, isApiCode } from "@/lib/api"
 import { formatAmount, shortAddress } from "@/lib/format"
+import { fromUnits, toUnits } from "@/lib/amount"
+import { Logo } from "@/modules/credits/components/LogoSelect"
 import { mindKeys } from "@/lib/queryKeys"
 import { useChainInfo } from "@/providers/WalletProvider"
 import { TryOutLockedDialog, useTryOutLock } from "@/modules/auth/components/TryOutLockedDialog"
@@ -65,7 +68,7 @@ export function WalletScreen({ mindId }: { mindId: string }) {
       ) : (
         <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-6">
-            <Balance wallet={wallet} />
+            <Balance wallet={wallet} name={name} />
             <Activity mindId={mindId} name={name} />
           </div>
           <aside className="flex flex-col gap-6 xl:sticky xl:top-8 xl:w-[380px] xl:shrink-0">
@@ -85,41 +88,67 @@ function Card({ children, className }: { children: ReactNode; className?: string
   return <section className={cn("flex flex-col gap-4 rounded-lg border border-border bg-surface p-5", className)}>{children}</section>
 }
 
-function Balance({ wallet }: { wallet: ApiWallet }) {
+const assetLogo = (symbol: string) => (symbol === "CELO" ? "/logos/chains/celo.svg" : `/logos/tokens/${symbol.toLowerCase().replace("₮", "t")}.svg`)
+
+/**
+ * The wallet card (Ancung, 5 Dec 2026, from a preview she picked; the three numbers side by side read untidy, like
+ * Credits did): the dollar stablecoins together lead, Add funds beside them (the main button while the wallet is
+ * empty), then a row per asset with its logo, the native coin named for what it pays, plain links without icons.
+ */
+function Balance({ wallet, name }: { wallet: ApiWallet; name: string }) {
+  const info = useChainInfo()
   const [adding, setAdding] = useState(false)
+  const usd = new Set((info?.stablecoins ?? []).filter((t) => t.currency === "USD").map((t) => t.symbol))
+  const dollars = (wallet.balances ?? []).filter((b) => usd.has(b.symbol)).reduce((n, b) => n + (toUnits(b.amount, 18) ?? BigInt(0)), BigInt(0))
+  const empty = wallet.balances !== null && dollars === BigInt(0) && (!wallet.native || (toUnits(wallet.native.amount, 18) ?? BigInt(0)) === BigInt(0))
   return (
     <Card>
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span className="font-mono">{shortAddress(wallet.address)}</span>
-        <CopyButton text={wallet.address} label="Copy address" />
-        <a className="inline-flex items-center gap-1 hover:underline" href={wallet.explorer} target="_blank" rel="noreferrer">Explorer <ExternalLinkIcon className="size-3" /></a>
-        {wallet.altanaExplorer ? <a className="inline-flex items-center gap-1 hover:underline" href={wallet.altanaExplorer} target="_blank" rel="noreferrer">Altana <ExternalLinkIcon className="size-3" /></a> : null}
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-muted-foreground">{name}&apos;s wallet</span>
+        <span className="flex items-center gap-1 text-sm text-muted-foreground">
+          <span className="font-mono">{shortAddress(wallet.address)}</span>
+          <CopyButton text={wallet.address} label="Copy address" />
+        </span>
       </div>
       {wallet.balances === null ? (
-        <p className="text-sm text-muted-foreground">The balances could not be read right now.</p>
+        <p className="text-sm text-muted-foreground">The balances could not be read right now. Please try again later.</p>
       ) : (
-        <div className="flex flex-wrap gap-6">
-          {wallet.balances.map((b) => (
-            <div key={b.symbol} className="flex flex-col">
-              <span className="text-[28px] font-medium tracking-tight">{formatAmount(b.amount)}</span>
-              <span className="text-xs text-muted-foreground">{b.symbol}</span>
-            </div>
-          ))}
-          {wallet.native ? (
+        <>
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="flex flex-col">
-              <span className="text-[28px] font-medium tracking-tight text-muted-foreground">{formatAmount(wallet.native.amount)}</span>
-              <span className="text-xs text-muted-foreground">{wallet.native.symbol} for fees</span>
+              <RollingAmount className="text-[40px] leading-tight font-medium tracking-tight" text={`$${formatAmount(fromUnits(dollars, 18))}`} />
+              <span className="mt-1 text-sm text-muted-foreground">in dollar stablecoins</span>
             </div>
-          ) : null}
-        </div>
+            {!adding ? (
+              <Button variant={empty ? "default" : "outline"} className="w-full md:w-auto" onClick={() => setAdding(true)}><PlusIcon /> Add funds</Button>
+            ) : null}
+          </div>
+          <div className="flex flex-col">
+            {wallet.balances.map((b) => (
+              <AssetRow key={b.symbol} symbol={b.symbol} label={b.symbol} amount={b.amount} />
+            ))}
+            {wallet.native ? <AssetRow symbol={wallet.native.symbol} label={`${wallet.native.symbol}, for network fees`} amount={wallet.native.amount} /> : null}
+          </div>
+          {empty ? <p className="text-sm text-muted-foreground">{name} can&apos;t pay for anything until the wallet holds some USDC or USDT.</p> : null}
+        </>
       )}
-      {adding ? (
-        <FundFromWallet to={wallet.address as Address} defaultSymbol="USDC" onSent={() => setAdding(false)} />
-      ) : (
-        <Button variant="outline" className="w-fit" onClick={() => setAdding(true)}><PlusIcon /> Add funds from your wallet</Button>
-      )}
-      <p className="text-xs text-muted-foreground">Or send stablecoins to this address from any wallet. The wallet is yours: deleting the Mind never locks it.</p>
+      {adding ? <FundFromWallet to={wallet.address as Address} defaultSymbol="USDC" onSent={() => setAdding(false)} /> : null}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <a className="rounded-sm text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-focus" href={wallet.explorer} target="_blank" rel="noreferrer">View on Explorer</a>
+        {wallet.altanaExplorer ? <a className="rounded-sm text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-focus" href={wallet.altanaExplorer} target="_blank" rel="noreferrer">View in Altana</a> : null}
+      </div>
+      <p className="text-sm text-muted-foreground">Or send stablecoins to this address from any wallet. The wallet is yours, and deleting {name} never locks it.</p>
     </Card>
+  )
+}
+
+function AssetRow({ symbol, label, amount }: { symbol: string; label: string; amount: string }) {
+  return (
+    <div className="flex min-h-[34px] items-center justify-between gap-4 text-sm">
+      <span className="flex items-center gap-2.5"><Logo src={assetLogo(symbol)} label={symbol} />{label}</span>
+      {/* The unit after the number, quieter, so a row never reads as a bare number (Ancung, 5 Dec 2026). */}
+      <span className="text-right font-medium tabular-nums">{formatAmount(amount)} <span className="font-normal text-muted-foreground">{symbol}</span></span>
+    </div>
   )
 }
 
@@ -137,8 +166,24 @@ function SessionCard({ mindId, name, wallet, readOnly, onRegrant }: { mindId: st
     setBusy(true)
     try {
       const owner = await ownerPasskeyFor(info, wallet.address)
-      await revokeMindSession(info, owner, s.publicKey as Hex)
-      await walletApi.revoked(mindId)
+      // revokeSession never throws for a failed leg: it answers status "failed" with the reason per leg. It went
+      // unread, so the backend's check then said 409 session_still_on_chain and the reason was lost (Ancung, 5 Dec).
+      const out = (await revokeMindSession(info, owner, s.publicKey as Hex)) as { status?: string; legs?: { kind: string; status: string; reason?: string }[] }
+      const stuck = out.legs?.find((l) => l.kind === "account" && l.status === "FAILED")
+      if (stuck) {
+        console.error("revoke leg failed", out)
+        throw new Error(`The wallet did not take the revoke: ${stuck.reason ?? "no reason given"}. The session is still active.`)
+      }
+      // The account refuses the key once its leg confirmed; the backend reads the chain, which can lag a block.
+      for (let i = 0; ; i++) {
+        try {
+          await walletApi.revoked(mindId)
+          break
+        } catch (err) {
+          if (!isApiCode(err, "session_still_on_chain") || i >= 4) throw err
+          await new Promise((r) => setTimeout(r, 2000))
+        }
+      }
       await queryClient.invalidateQueries({ queryKey: mindKeys.wallet(mindId) })
       toast.success("Session revoked", { description: `${name} can no longer spend from the wallet.` })
     } catch (err) {
@@ -149,7 +194,9 @@ function SessionCard({ mindId, name, wallet, readOnly, onRegrant }: { mindId: st
       const other = /NOT_ACTIVATED_ELSEWHERE/.test(m) ? m.match(/0x[0-9a-fA-F]{40}/)?.[0] : undefined
       const description = /NOT_ACTIVATED_ELSEWHERE/.test(m)
         ? `That passkey belongs to another wallet${other ? ` (${other.slice(0, 6)}…${other.slice(-4)})` : ""}. Try again and pick the passkey you made for ${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}. Nothing was changed.`
-        : /NotAllowedError|cancel|abort/i.test(m) ? "The passkey prompt was closed. Nothing was changed." : m.slice(0, 400) || undefined
+        : /NotAllowedError|cancel|abort/i.test(m) ? "The passkey prompt was closed. Nothing was changed."
+          : isApiCode(err, "session_still_on_chain") ? "The wallet still holds the session key on chain, so it is still active. Please try again in a minute."
+          : m.slice(0, 400) || undefined
       toast.error("Could not revoke the session", { description })
     } finally {
       setBusy(false)
