@@ -26,26 +26,46 @@ Hosted demo (#22): the engine, the backend, the web app and the landing page run
 
 ## Plain VPS (Celo build)
 
-Prepared on 1 Dec, nothing deployed yet and no domain names yet: Ubuntu 24.04 (KVM, 2 vCPU, 4 GB RAM, 60 GB disk, no swap), behind the provider's NAT. Only an SSH port is forwarded to it, so HTTPS goes through a Cloudflare Tunnel, not Caddy; the tunnel's port (TCP 7844) is open outbound. James has the address. Installed: Postgres 17 + pgvector 0.8 from the PostgreSQL apt repository (Ubuntu ships 16), loopback only; Node 24.22.1 and Bun 1.3.9, checksums verified; user, role and database `hellofugu`; `ufw` lets in SSH only (IPv4 and IPv6). After a reboot the firewall and Postgres came back by themselves.
+Prepared on 1 Dec, live since 4 Dec (API only, `d994f12`): Ubuntu 24.04 (KVM, 2 vCPU, 4 GB RAM, 60 GB disk, no swap), behind the provider's NAT. Only an SSH port is forwarded to it, so HTTPS goes through a Cloudflare Tunnel, not Caddy; the tunnel's port (TCP 7844) is open outbound. James has the address. Installed: Postgres 17 + pgvector 0.8 from the PostgreSQL apt repository (Ubuntu ships 16), loopback only; Node 24.22.1 and Bun 1.3.9, checksums verified; user, role and database `hellofugu`; `ufw` lets in SSH only (IPv4 and IPv6). After a reboot the firewall and Postgres came back by themselves.
+
+The API is public at `https://api-fugu.jameshub.fun` (a named tunnel, below). The web app and landing page are not on this server (Vercel, below).
 
 Steps 3, 4 and 7 above apply, except `AUTH_RECIPIENT`, which this build does not read. Other differences:
 
 - **Firewall before the first start.** The backend, engine, web app and landing page listen on every interface (4000, 4100, 3000, 3100). Drop all incoming traffic except SSH and, with Caddy, 80/443, on IPv4 **and** IPv6. Check from another machine that 3000, 3100, 4000, 4100 and 5432 are closed.
-- **SSH keys only** (`PasswordAuthentication no`, `PermitRootLogin prohibit-password`) and automatic security updates. Security updates are on; password login is still on until James's other keys are on the box.
+- **SSH keys only** (`PasswordAuthentication no`, `PermitRootLogin prohibit-password`) and automatic security updates. Both are on since 4 Dec. The provider's image turns passwords on in `/etc/ssh/sshd_config.d/00-vpsmurah.conf`; sshd keeps the first value it reads, so `00-hellofugu-keys-only.conf` turns them off by sorting first. Check with `sshd -T | grep -i passwordauthentication`, and from another machine that a password login gets `Permission denied (publickey)`.
 - **Write only the env values you set.** An empty `AUTH_DOMAIN=` or `COMPOSIO_URL=` copied from `.env.example` replaces the default with an empty string and breaks sign-in or Composio.
 - **Keys from people** are typed on the box with `fugu-set-key NAME` (`/usr/local/sbin`, hidden input): it saves the value to the env files that use it. Restart the engine and the backend afterwards if they are running.
 - **If the web app calls the API directly** (`NEXT_PUBLIC_API_URL` set, not the Vercel setup above), **both names must be on the same site** (e.g. `app.example.com` and `api.example.com`): the session cookie is `SameSite=Lax`.
-- **`cloudflared` on the same server:** requests proxied to `127.0.0.1` pass the backend's `/internal/*` loopback check (step 5). Start from `deploy/cloudflared.example.yml` and keep both of its layers: it refuses every API path that contains "internal", and it points at the server's own address, never loopback. A rule on `^/internal` alone is not enough: the backend normalises paths, so `/x/../internal/…` and `//x/internal/…` pass that rule and still reach `/internal/…`. Checked 1 Dec without a live tunnel: `cloudflared tunnel ingress rule` sends every variant tried to 404, and the real backend answers these two and the plain path with `404` on the server's address (`401` from the engine-key check on loopback). `cloudflared` is installed; no tunnel exists yet. Once it runs, check all three: `curl -s -o /dev/null --path-as-is -w '%{http_code}' https://<api>/internal/v1/wallet/balance`, and the same with `/x/../internal/…` and `//x/internal/…`. Each must print `404`. These checks cover the two layers together, so also check the second one on the server: `curl` the same paths on `http://<server-ip>:4000`. On any `401`, take the API offline until it is fixed. Any other proxy needs both layers too.
+- **`cloudflared` on the same server:** requests proxied to `127.0.0.1` pass the backend's `/internal/*` loopback check (step 5). Start from `deploy/cloudflared.example.yml` and keep both of its layers: it refuses every API path that contains "internal", and it points at the server's own address, never loopback. A rule on `^/internal` alone is not enough: the backend normalises paths, so `/x/../internal/…` and `//x/internal/…` pass that rule and still reach `/internal/…`. Checked 1 Dec without a live tunnel: `cloudflared tunnel ingress rule` sends every variant tried to 404, and the real backend answers these two and the plain path with `404` on the server's address (`401` from the engine-key check on loopback). Checked again 4 Dec with the tunnel and the backend live: `404` from the internet for the plain path, `/x/../internal/…`, `//x/internal/…`, `/x/%2e%2e/internal/…` and `/Internal/…`, and `404` on the server's address. After any change to the tunnel or the proxy, check all three: `curl -s -o /dev/null --path-as-is -w '%{http_code}' https://<api>/internal/v1/wallet/balance`, and the same with `/x/../internal/…` and `//x/internal/…`. Each must print `404`. These checks cover the two layers together, so also check the second one on the server: `curl` the same paths on `http://<server-ip>:4000`. On any `401`, take the API offline until it is fixed. Any other proxy needs both layers too.
 - **Web app and landing on Vercel for now** (Axel, 1 Dec). The server runs only the engine, the backend and Postgres: deploy with `DEPLOY_API_ONLY=1`. On Vercel:
   - `apps/fe`: set `HELLOFUGU_API_URL=https://<api>` and leave `NEXT_PUBLIC_API_URL` unset, so the browser calls `/api/v1` on the app's own origin and Vercel forwards it. The session cookie is then first-party, so the app and the API do not need to share a site. It is read at build time: redeploy when it changes.
   - `apps/landing`: set `NEXT_PUBLIC_APP_URL=<web app URL>`.
   - `be.env`: `FE_ORIGIN=<web app URL>` first, `COOKIE_SECURE=true`, `TELEGRAM_WEBHOOK_BASE=https://<api>`.
   - `FE_PROXY_SECRET`: one random value (`openssl rand -hex 32`) in both `be.env` and Vercel's `apps/fe` env (server-only, no `NEXT_PUBLIC_`). The web app's `proxy.ts` then sends each visitor's IP, so per-IP limits (60 sign-in challenges per hour, runs) count each visitor instead of Vercel's address.
   - In `cloudflared.example.yml`, leave out the `<app-host>` and `<landing-host>` rules.
-  - Not tested yet: a long chat stream through Vercel's proxy. Without `FE_PROXY_SECRET`, per-IP limits count every visitor as one (the proxy's address).
+  - Not tested yet: a long chat stream through Vercel's proxy (through the tunnel alone it streams, below). Without `FE_PROXY_SECRET`, per-IP limits count every visitor as one (the proxy's address). `be.env` has it since 5 Dec; Vercel needs the same value, passed one to one.
 - **Use a named tunnel, not a quick tunnel (`trycloudflare.com`).** Cloudflare's docs say quick tunnels do not support Server-Sent Events, which the chat uses. A named tunnel also keeps its address, which the Vercel build and the Telegram webhooks depend on.
+- **The tunnel on this server** (4 Dec): tunnel `hellofugu-celo`, name `api-fugu.jameshub.fun` (a CNAME in James's `jameshub.fun` zone). It runs as `cloudflared-hellofugu.service` under its own user `cloudflared`, with `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome` and `PrivateTmp`. Its config and credentials are in `/etc/cloudflared-hellofugu/` (credentials `640 root:cloudflared`); the config is `cloudflared.example.yml` without the app and landing rules. The credentials exist only on this server. Logs: `journalctl -u cloudflared-hellofugu`.
 - **`be.env` must set `CHAIN=celo-sepolia` or `CHAIN=celo`** (unquoted): `deploy.sh` refuses any other box.
 - **Keys are new for this server.** Never copy an env file or a key from another entry's box.
+- **Credits are charged on chain in batches.** One reply costs well under a cent, so the backend sends `Credits.charge` once an account's pending charges reach $0.05 or the oldest is 60 minutes old (`SETTLE_MIN_CREDITS`, `SETTLE_MAX_AGE_MINUTES`). After a test reply, wait up to an hour for the transaction. Pending: `sudo -u postgres psql hellofugu -c "select status, count(*) from credit_charges group by 1"`; sent: `select status, tx_hash from credit_settlements order by created_at desc limit 5`.
+
+### Checked on this server (4–5 Dec, Celo Sepolia, a throwaway test wallet)
+
+| What | Result |
+|---|---|
+| `/v1/health` through the tunnel | `ok`, engine up, revision `d994f12` |
+| Sign-in with Ethereum (script, not the web app) | 200 |
+| Chat; a long reply through the tunnel | streams; 988 words in 446 chunks, first byte after 2 s, 29 s in all |
+| Free prompts, then no credits | 5 free replies, the 6th gets `402 insufficient_credits` |
+| Top-up 1 USDC (`approve` + `Credits.deposit` from a script, so no attribution tag) | recorded, balance $1 |
+| One paid reply charged on chain | `charge` of 635 micro-USD from the new biller after 60 min, carries the attribution tag |
+| Mind email (AgentMail) | the Mind got an inbox; it sent mail after the owner approved and found it in its inbox |
+| Telegram | a bot linked to the owner's chat, replied, and its Approve button sent an email |
+| Composio (Gmail) | connected a test Google account, the Mind listed the inbox, disconnect left no account at Composio |
+
+Not tested yet: everything through the web app (sign-in, the Top up button and its attribution tag, chat through Vercel's proxy). Approval links in Telegram point at `localhost:3000` until `FE_ORIGIN` is set.
 
 ## Deploy
 
