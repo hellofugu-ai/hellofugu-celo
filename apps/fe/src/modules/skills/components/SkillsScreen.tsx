@@ -95,8 +95,13 @@ export function SkillsScreen({ mindId }: { mindId: string }) {
     return !demo && Boolean(app) && connectionStatus(connections, app!) !== "connected"
   }
 
+  const where = category === "all" ? "" : ` from ${CATEGORIES.find((c) => c.id === category)?.label ?? "this group"}`
+  const emptyTitle = filter === "added" ? `None added${where} yet` : filter === "not_added" ? `Every skill${where} is added` : "No skills here yet"
+  const emptyLine = filter === "added" ? `${name} has no skills${where} yet. See the ones you can add.` : filter === "not_added" ? `${name} already has them all.` : "Try another group."
+
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6 xl:p-8">
+    // At least the screen's height (under the phone's 56 px header), so an empty list fills the rest of it.
+    <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-6xl flex-col gap-6 p-4 md:min-h-dvh md:p-6 xl:p-8">
       <PageTitle
         title="Skills"
         description={`Teach ${name} new things. Every skill says what it can touch and spend.`}
@@ -165,11 +170,18 @@ export function SkillsScreen({ mindId }: { mindId: string }) {
           onRetry={() => void catalog.refetch()}
         />
       ) : shown.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-surface px-6 py-12 text-center">
-          <p className="text-[15px] font-semibold text-foreground">{query.trim() ? `No skills match "${query.trim()}"` : "No skills found"}</p>
-          <p className="text-sm text-muted-foreground">
-            {query.trim() ? `Try another word. ${name} can learn: ${skills.map((s) => skillCopy(s.skillId).title).join(", ")}.` : "Try another filter."}
+        // Fills the rest of the screen, and says which tab and filter left it empty with the way out (Ancung, 5 Dec 2026:
+        // "No skills found" under Apps & tools with Added on read as if there were no app skills at all).
+        <div className="flex min-h-80 flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-surface px-6 py-12 text-center">
+          <p className="text-[15px] font-semibold text-foreground">{query.trim() ? `No skills match "${query.trim()}"` : emptyTitle}</p>
+          <p className="max-w-md text-sm text-muted-foreground">
+            {query.trim() ? `Try another word. ${name} can learn: ${skills.map((s) => skillCopy(s.skillId).title).join(", ")}.` : emptyLine}
           </p>
+          {!query.trim() && filter !== "all" ? (
+            <Button variant="outline" className="mt-3" onClick={() => (setFilter(filter === "added" ? "not_added" : "added"), setPage(1))}>
+              {filter === "added" ? "Show skills to add" : "Show added skills"}
+            </Button>
+          ) : null}
         </div>
       ) : (
         <div ref={listTop} className="flex scroll-mt-6 flex-col gap-6">
