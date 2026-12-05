@@ -116,9 +116,9 @@ describe("answerOutcome (A1.3 toast)", () => {
   const step = (status: ToolStep["status"], result?: unknown): ToolStep => ({ toolCallId: "c1", tool: "send_payment", status, args, result })
 
   it("says sending, then sent with the transaction and its explorer link", () => {
-    expect(answerOutcome(answer, run({ streaming: true }))).toMatchObject({ kind: "sending", title: `Sending 0.10 USDT to ${SHOP}` })
+    expect(answerOutcome(answer, run({ streaming: true }))).toMatchObject({ kind: "sending", title: `Sending 0.10 USDT to 0x1111…1111` })
     const sent = answerOutcome(answer, run({ view: view([step("ok", { ...args, status: "sent", txHash: "0xtx9", explorer: "https://x/tx/0xtx9" })]) }))
-    expect(sent).toMatchObject({ kind: "sent", title: `Sent 0.10 USDT to ${SHOP}`, txHash: "0xtx9", explorer: "https://x/tx/0xtx9" })
+    expect(sent).toMatchObject({ kind: "sent", title: `Sent 0.10 USDT to 0x1111…1111`, txHash: "0xtx9", explorer: "https://x/tx/0xtx9" })
   })
   it("says when the session's limits stopped it, with no transaction", () => {
     const blocked = answerOutcome(answer, run({ view: view([step("limit_exceeded")]) }))
@@ -142,7 +142,7 @@ describe("the answer toast settles with the step, not the reply (11 Nov)", () =>
       { type: "tool.result", runId: "r", seq: 2, ts: "2026-11-11T00:00:05Z", toolCallId: "p", result: { ...args, status: "sent", txHash: "0xabc" } },
       { type: "tool.called", runId: "r", seq: 3, ts: "2026-11-11T00:00:06Z", toolCallId: "b", tool: "get_balance", args: {} },
     ] as never)
-    expect(answerOutcome(answer, { view, streaming: true, failed: null })).toMatchObject({ kind: "sent", title: `Sent 0.001 USDC to ${SHOP}` })
+    expect(answerOutcome(answer, { view, streaming: true, failed: null })).toMatchObject({ kind: "sent", title: `Sent 0.001 USDC to 0x1111…1111` })
     expect(answerOutcome(answer, { view: foldRun([]), streaming: true, failed: null }).kind).toBe("sending")
   })
 })
