@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { fromUnits, toUnits } from "@/lib/amount"
 import { formatPaymentAmount, shortAddress } from "@/lib/format"
 import { useChainInfo } from "@/providers/WalletProvider"
+import { ownerWalletError } from "@/modules/wallet/data/ownerWalletError"
 import { useSession } from "@/modules/auth/hooks/useSession"
 import { LogoSelect } from "@/modules/credits/components/LogoSelect"
 import { useOwnerWrite } from "@/modules/credits/components/TopUpPanel"
@@ -82,8 +83,7 @@ export function FundFromWallet({
       toast.success("Funds sent", { description: `${formatPaymentAmount(amount)} ${asset.symbol} to ${shortAddress(to)}.` })
       onSent?.()
     } catch (err) {
-      const m = err instanceof Error ? err.message.split("\n")[0] : ""
-      toast.error("Could not send the funds", { description: /rejected|denied/i.test(m) ? "You declined it in the wallet. Nothing was sent." : m.slice(0, 160) })
+      toast.error("Could not send the funds", { description: ownerWalletError(err, info.name) })
     } finally {
       setBusy(false)
     }

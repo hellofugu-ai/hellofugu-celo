@@ -21,11 +21,16 @@ import { mindKeys } from "@/lib/queryKeys"
 import { useChainInfo } from "@/providers/WalletProvider"
 import { createPasskeyWallet, forgetWalletMadeHere, walletsMadeHere, grantMindSession, quoteGrant, recoverPasskeyWallet, rememberOwnerPasskey, type GrantInput, type PasskeyWallet } from "@/modules/wallet/altana"
 import { RegisterIdentity } from "@/modules/wallet/components/RegisterIdentity"
+import { SetupStepper, type SetupStep } from "@/modules/wallet/components/SetupStepper"
+import { Spinner } from "@/components/elements/Spinner"
 import { identityApi, walletApi } from "@/modules/wallet/api"
 
 type Step = "start" | "fund" | "limits" | "working" | "identity" | "done"
 
 const ZERO = "0x0000000000000000000000000000000000000000"
+
+// The dialog's inner steps on the four-step stepper ("working" is the grant itself, still Limits).
+const STEPPER: Record<Step, SetupStep> = { start: "wallet", fund: "funds", limits: "limits", working: "limits", identity: "identity", done: "done" }
 
 type Limit = { token: Address; symbol: string; decimals: number; on: boolean; amount: string; added?: boolean }
 const assetLogo = (symbol: string) => (symbol === "CELO" ? "/logos/chains/celo.svg" : `/logos/tokens/${symbol.toLowerCase().replace("₮", "t")}.svg`)
@@ -34,6 +39,8 @@ const assetLogo = (symbol: string) => (symbol === "CELO" ? "/logos/chains/celo.s
 function why(err: unknown): string {
   const m = err instanceof Error ? err.message : String(err)
   if (/NotAllowedError|cancel|abort/i.test(m)) return "The passkey prompt was closed. Nothing was changed."
+  // 5 Dec 2026: the first try in Chrome showed the browser's raw "Failed to create credential." (the second worked).
+  if (/Failed to create credential|NotSupportedError|InvalidStateError/i.test(m)) return "The passkey could not be made on this device. Check that your browser or password manager can save passkeys, then try again. No wallet was made."
   if (/relay fee/i.test(m)) return "The wallet needs a little USDC or USDT for Altana's relay fee. Go Back and send some from your wallet."
   // The SDK's own words name what is short and by how much ("needs about 0.37 S-CELO, you have 0.20"): keep them.
   if (/^Not enough/i.test(m)) return `${m.split("\n")[0].slice(0, 220)} Go Back to add it.`
@@ -203,9 +210,9 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
     setStep("working")
     setError(null)
     try {
-      setStatus("Waiting for your passkey to grant the session…")
+      setStatus("Waiting for your passkey")
       const granted = await grantMindSession(info, wallet, input)
-      setStatus("Saving the session…")
+      setStatus("Saving the session")
       await walletApi.connect(mindId, { address: granted.address, sessionPrivateKey: granted.sessionPrivateKey, session: granted.session, grantTx: granted.grantTx })
       rememberOwnerPasskey(wallet)
       forgetWalletMadeHere(granted.address)
@@ -240,31 +247,37 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
     <ResponsiveDialog
       open={open}
       onOpenChange={close}
-      title={step === "done" ? "Wallet connected" : step === "identity" ? `Session granted. Now ${mindName}'s identity` : `Connect a wallet for ${mindName}`}
+      top={<SetupStepper current={STEPPER[step]} />}
+      title={step === "done" ? "Wallet connected" : step === "identity" ? `Register ${mindName}'s identity` : `Connect a wallet for ${mindName}`}
       description={
         step === "start" ? `${mindName} gets its own Altana smart wallet on ${info.name}. You hold it with a passkey on this device; ${mindName} only gets a session with the limits you set, which you can revoke at any time.`
           : step === "fund" ? `Add a little ${native} for the network fees, and the stablecoins ${mindName} will pay with.`
             : step === "limits" ? `What ${mindName} may do. The wallet refuses anything outside these limits on chain, even if ${mindName} is fooled.`
-              : step === "working" ? status
-                : step === "identity" ? `${mindName} can now pay inside the limits you set. One more step: register its ERC-8004 agent identity, required to list it as an agent.`
+              : step === "working" ? `What ${mindName} may do. The wallet refuses anything outside these limits on chain, even if ${mindName} is fooled.`
+                : step === "identity" ? `${mindName} can now pay inside the limits you set. This last step is optional: it lists ${mindName} in the public ERC-8004 registry as an agent held by its wallet, so services can look it up.`
                 : `${mindName} can pay, convert and top up your credits inside these limits. Revoke the session from Wallet at any time.`
       }
       footer={
         step === "start" ? (
-          <>
+          // Stacked full width, the main one on top: side by side the two labels broke onto two lines (Ancung, 5 Dec).
+          <div className="flex w-full flex-col gap-3">
+            <Button disabled={busy} onClick={() => void pick(true)}>{busy ? <Spinner /> : <FingerprintIcon />} {busy ? "Waiting for your passkey" : "Create with a passkey"}</Button>
             <Button variant="outline" disabled={busy} onClick={() => void pick(false)}><KeyRoundIcon /> Use a passkey I made</Button>
-            <Button disabled={busy} onClick={() => void pick(true)}><FingerprintIcon /> Create with a passkey</Button>
-          </>
+          </div>
         ) : step === "fund" ? (
           // No waiting button while the fee coin is short: "Send from your wallet" above is the action then (Axel, 29 Nov).
           ready ? <Button onClick={() => setStep("limits")}>Continue</Button> : null
         ) : step === "limits" ? (
           <>
             <Button variant="outline" onClick={() => setStep("fund")}>Back</Button>
-            <Button disabled={!input || input.spend.length === 0 || !ready} onClick={() => void grant()}>{short ? "Add funds first" : !priced ? "Checking the price…" : "Grant with passkey"}</Button>
+            <Button disabled={!input || input.spend.length === 0 || !ready} onClick={() => void grant()}>{short ? "Add funds first" : !priced ? <>{quote.isError ? <FingerprintIcon /> : <Spinner />} Checking the price</> : <><FingerprintIcon /> Grant with passkey</>}</Button>
           </>
+        ) : step === "working" ? (
+          // The grant in progress: the spinner sits in the button that started it, with what it waits for.
+          <Button disabled className="w-full"><Spinner /> {status}</Button>
         ) : step === "identity" ? (
-          <Button variant="outline" onClick={() => setStep("done")}>Skip for now</Button>
+          // Full width like the dialog's Register button above it, so the two choices read as equals (Ancung, 5 Dec).
+          <Button variant="outline" className="w-full" onClick={() => setStep("done")}>Skip for now</Button>
         ) : step === "done" ? (
           <Button onClick={() => close(false)}><CheckIcon /> Done</Button>
         ) : null
@@ -312,13 +325,13 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
               <FundFromWallet key="fee-first" to={wallet.address as Address} defaultSymbol={feeSymbol} defaultAmount="1.2" />
             </>
           ) : !priced ? (
-            <p className="text-muted-foreground">Working out the exact price…</p>
+            <p className="flex items-center gap-2 text-muted-foreground"><Spinner /> Working out the exact price</p>
           ) : !enough ? (
             <FundFromWallet key={`native-${shortfall}`} to={wallet.address as Address} defaultSymbol={native} defaultAmount={shortfall} />
           ) : feeShort ? (
             <FundFromWallet key={`fee-${feeShort.amount}`} to={wallet.address as Address} defaultSymbol={feeShort.symbol} defaultAmount={feeAmount} />
           ) : !ready ? (
-            <p className="text-muted-foreground">Checking the full price again…</p>
+            <p className="flex items-center gap-2 text-muted-foreground"><Spinner /> Checking the full price again</p>
           ) : (
             <p className="text-success">Ready. Continue to set what {mindName} may do.</p>
           )}
