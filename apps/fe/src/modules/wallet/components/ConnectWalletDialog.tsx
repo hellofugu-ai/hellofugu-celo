@@ -209,6 +209,8 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
     if (!wallet || !input) return
     setStep("working")
     setError(null)
+    // The wallet the Mind had before this grant: granting again on the same wallet keeps its ERC-8004 identity.
+    const before = queryClient.getQueryData<{ address?: string } | null>(mindKeys.wallet(mindId))?.address?.toLowerCase()
     try {
       setStatus("Waiting for your passkey")
       const granted = await grantMindSession(info, wallet, input)
@@ -225,7 +227,10 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
         await queryClient.invalidateQueries({ queryKey: ["minds", mindId, "identity"] })
         setStep("done")
       } else {
-        setStep("identity")
+        // A new grant on a wallet that already holds this Mind's identity skips the step (Ancung, 5 Dec 2026: after a
+        // revoke and a new grant it offered Register again for agent #1234, which the registry would refuse).
+        const known = before === granted.address.toLowerCase() ? await identityApi.get(mindId).catch(() => null) : null
+        setStep(known?.erc8004 ? "done" : "identity")
       }
     } catch (err) {
       setError(why(err))

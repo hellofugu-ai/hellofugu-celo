@@ -32,9 +32,10 @@ export function SetupStepper({ current }: { current: SetupStep }) {
                 )}
               />
             </span>
-            <span className={cn("hidden truncate text-xs md:block", i === at ? "font-medium text-foreground" : "text-muted-foreground")}>
-              {s.name}
-              {s.optional ? <span className="font-normal text-tertiary-foreground"> (optional)</span> : null}
+            {/* "(optional)" on a second line under the name (Ancung, 5 Dec 2026). */}
+            <span className={cn("hidden flex-col text-xs md:flex", i === at ? "font-medium text-foreground" : "text-muted-foreground")}>
+              <span className="truncate">{s.name}</span>
+              {s.optional ? <span className="truncate text-[11px] font-normal text-tertiary-foreground">(optional)</span> : null}
             </span>
           </li>
         ))}
