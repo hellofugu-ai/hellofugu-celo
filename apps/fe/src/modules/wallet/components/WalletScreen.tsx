@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { apiUrl } from "@/lib/api"
+import { apiUrl, isApiCode } from "@/lib/api"
 import { formatAmount, shortAddress } from "@/lib/format"
 import { fromUnits, toUnits } from "@/lib/amount"
 import { Logo } from "@/modules/credits/components/LogoSelect"
@@ -146,7 +146,8 @@ function AssetRow({ symbol, label, amount }: { symbol: string; label: string; am
   return (
     <div className="flex min-h-[34px] items-center justify-between gap-4 text-sm">
       <span className="flex items-center gap-2.5"><Logo src={assetLogo(symbol)} label={symbol} />{label}</span>
-      <span className="text-right font-medium tabular-nums">{formatAmount(amount)}</span>
+      {/* The unit after the number, quieter, so a row never reads as a bare number (Ancung, 5 Dec 2026). */}
+      <span className="text-right font-medium tabular-nums">{formatAmount(amount)} <span className="font-normal text-muted-foreground">{symbol}</span></span>
     </div>
   )
 }
@@ -165,8 +166,24 @@ function SessionCard({ mindId, name, wallet, readOnly, onRegrant }: { mindId: st
     setBusy(true)
     try {
       const owner = await ownerPasskeyFor(info, wallet.address)
-      await revokeMindSession(info, owner, s.publicKey as Hex)
-      await walletApi.revoked(mindId)
+      // revokeSession never throws for a failed leg: it answers status "failed" with the reason per leg. It went
+      // unread, so the backend's check then said 409 session_still_on_chain and the reason was lost (Ancung, 5 Dec).
+      const out = (await revokeMindSession(info, owner, s.publicKey as Hex)) as { status?: string; legs?: { kind: string; status: string; reason?: string }[] }
+      const stuck = out.legs?.find((l) => l.kind === "account" && l.status === "FAILED")
+      if (stuck) {
+        console.error("revoke leg failed", out)
+        throw new Error(`The wallet did not take the revoke: ${stuck.reason ?? "no reason given"}. The session is still active.`)
+      }
+      // The account refuses the key once its leg confirmed; the backend reads the chain, which can lag a block.
+      for (let i = 0; ; i++) {
+        try {
+          await walletApi.revoked(mindId)
+          break
+        } catch (err) {
+          if (!isApiCode(err, "session_still_on_chain") || i >= 4) throw err
+          await new Promise((r) => setTimeout(r, 2000))
+        }
+      }
       await queryClient.invalidateQueries({ queryKey: mindKeys.wallet(mindId) })
       toast.success("Session revoked", { description: `${name} can no longer spend from the wallet.` })
     } catch (err) {
@@ -177,7 +194,9 @@ function SessionCard({ mindId, name, wallet, readOnly, onRegrant }: { mindId: st
       const other = /NOT_ACTIVATED_ELSEWHERE/.test(m) ? m.match(/0x[0-9a-fA-F]{40}/)?.[0] : undefined
       const description = /NOT_ACTIVATED_ELSEWHERE/.test(m)
         ? `That passkey belongs to another wallet${other ? ` (${other.slice(0, 6)}…${other.slice(-4)})` : ""}. Try again and pick the passkey you made for ${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}. Nothing was changed.`
-        : /NotAllowedError|cancel|abort/i.test(m) ? "The passkey prompt was closed. Nothing was changed." : m.slice(0, 400) || undefined
+        : /NotAllowedError|cancel|abort/i.test(m) ? "The passkey prompt was closed. Nothing was changed."
+          : isApiCode(err, "session_still_on_chain") ? "The wallet still holds the session key on chain, so it is still active. Please try again in a minute."
+          : m.slice(0, 400) || undefined
       toast.error("Could not revoke the session", { description })
     } finally {
       setBusy(false)
