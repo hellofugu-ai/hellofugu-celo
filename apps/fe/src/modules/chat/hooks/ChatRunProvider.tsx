@@ -30,6 +30,9 @@ export type ActiveRun = {
   pinned: boolean
   /** Started from a new chat (`/chat`), before the thread had an id. */
   newThread: boolean
+  /** Free prompts left when the message was sent (null for a resumed run or when unknown), so the banner can count
+   * this one at once: the backend only uses it once the reply ends (Ancung, 5 Dec 2026). */
+  freeBefore: number | null
   events: RunEvent[]
   view: RunView
   streaming: boolean
@@ -157,6 +160,9 @@ export function ChatRunProvider({ mindId, children }: { mindId: string; children
         queryClient.invalidateQueries({ queryKey: mindKeys.recentChats(mindId) }),
         queryClient.invalidateQueries({ queryKey: mindKeys.approvals(mindId) }),
         queryClient.invalidateQueries({ queryKey: mindKeys.all }),
+        // The reply used a free prompt or credits: read them again now, not at the next 15 s poll (Ancung, 5 Dec:
+        // the banner still read "5 of 5 free prompts left" after the first reply).
+        queryClient.invalidateQueries({ queryKey: ["credits"] }),
       ])
       return { view: foldRun(events), failed }
     },
@@ -166,10 +172,12 @@ export function ChatRunProvider({ mindId, children }: { mindId: string; children
   const value = useMemo<Omit<ChatRun, "stop" | "stopping">>(
     () => ({
       active,
-      send: (message, threadId) =>
-        void run({ threadId, message, resumeOf: null, answer: null, pinned: true, newThread: threadId === null }, (onEvent) =>
+      send: (message, threadId) => {
+        const freeBefore = queryClient.getQueryData<{ freePromptsLeft?: number }>(["credits", "status"])?.freePromptsLeft ?? null
+        void run({ threadId, message, resumeOf: null, answer: null, pinned: true, newThread: threadId === null, freeBefore }, (onEvent) =>
           chatApi.send(mindId, threadId ? { message, threadId } : { message }, onEvent)
-        ),
+        )
+      },
       resume: ({ threadId, ...answer }) => {
         const { runId, toolCallId, action } = answer
         const toastId = `answer-${toolCallId}`
@@ -191,7 +199,7 @@ export function ChatRunProvider({ mindId, children }: { mindId: string; children
           void queryClient.invalidateQueries({ queryKey: mindKeys.approvals(mindId) })
         }
         void run(
-          { threadId, message: null, resumeOf: runId, answer, pinned, newThread: false },
+          { threadId, message: null, resumeOf: runId, answer, pinned, newThread: false, freeBefore: null },
           async (onEvent) => {
             if (known.length === 0)
               (await queryClient.fetchQuery({ queryKey: chatKeys.run(runId), queryFn: () => chatApi.runEvents(runId) })).forEach((e) => {

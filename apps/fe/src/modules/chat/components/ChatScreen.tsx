@@ -58,7 +58,13 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
   const [topUpOpen, setTopUpOpen] = useState(false)
   // Free prompts left before pay as you go starts (wallet users only).
   const creditStatus = useCredits()
-  const freeLeft = tryOut ? null : creditStatus.data?.freePromptsLeft ?? null
+  const freeServer = tryOut ? null : creditStatus.data?.freePromptsLeft ?? null
+  // A message sent counts at once (Ancung, 5 Dec 2026: the banner said "4 of 5" until the reply ended). The backend's
+  // number wins once it is lower, and the guess is dropped for a send refused before it ran or a reply stopped, which
+  // may not use a prompt.
+  const freeBefore = active?.freeBefore ?? null
+  const notCounted = (Boolean(active?.failed) && !active?.view.runId) || active?.view.status === "canceled"
+  const freeLeft = freeServer !== null && freeBefore !== null && freeBefore > 0 && freeServer >= freeBefore && !notCounted ? freeBefore - 1 : freeServer
   const lowCredits = !tryOut && freeLeft === 0 && creditStatus.data?.credits != null && Number(creditStatus.data.credits.balanceUsd) < Number(creditStatus.data.credits.minRunUsd)
 
   // The live view (C2, #17): beside the chat from 1280 px, remembered per device; a sheet below that.
