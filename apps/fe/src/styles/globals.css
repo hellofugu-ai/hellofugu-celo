@@ -110,7 +110,7 @@
     --destructive: #BF3220;
     --border: #E0DED6;
     --input: #CFCCC3;
-    --ring: #5E6B00;
+    --ring: #5C7446;
     --sidebar: #FFFFFF;
     --sidebar-foreground: #161614;
     --sidebar-primary: #161614;
@@ -118,24 +118,24 @@
     --sidebar-accent: #EAE8E2;
     --sidebar-accent-foreground: #161614;
     --sidebar-border: #E0DED6;
-    --sidebar-ring: #5E6B00;
-    --chart-1: #D8F04A;
+    --sidebar-ring: #5C7446;
+    --chart-1: #B4E38A;
     --chart-2: #4C7DF0;
     --chart-3: #9B6CF0;
     --chart-4: #F0A93C;
     --chart-5: #2FB5A3;
-    /* design tokens shadcn has no name for; design `accent` (lime) is `brand` here */
+    /* design tokens shadcn has no name for; design `accent` (pistachio since 6 Dec 2026, lime before) is `brand` here */
     --surface: #FFFFFF;
     --surface-muted: #EAE8E2;
     --surface-hover: #F7F6F2;
     --border-strong: #CFCCC3;
     --tertiary-foreground: #696660;
     --primary-hover: #33332F;
-    --brand: #D8F04A;
+    --brand: #B4E38A;
     --on-brand: #161614;
-    --brand-soft: #F1F8C9;
-    --brand-strong: #5E6B00;
-    --brand-hover: #C8E033;
+    --brand-soft: #F2FAEA;
+    --brand-strong: #5C7446;
+    --brand-hover: #A2CC7C;
     --success: #1A7340;
     --success-soft: #E3F2E8;
     --warning: #945800;
@@ -147,14 +147,14 @@
     --on-danger: #FFFFFF;
     --info: #2A5BC7;
     --info-soft: #E3ECFB;
-    --focus: #5E6B00;
+    --focus: #5C7446;
     --toast-bg: #161614;
     --toast-fg: #FFFFFF;
     --scrim: #16161466;
     --scrim-soft: #16161440;
     --shadow: #16161410;
     --node-mind: #161614;
-    --node-skill: #D8F04A;
+    --node-skill: #B4E38A;
     --node-tool: #4C7DF0;
     --node-app: #9B6CF0;
     --node-wallet: #F0A93C;
@@ -182,7 +182,7 @@
     --destructive: #FF6A55;
     --border: #2C2C29;
     --input: #3A3A36;
-    --ring: #D8F04A;
+    --ring: #B4E38A;
     --sidebar: #1A1A18;
     --sidebar-foreground: #F2F1EC;
     --sidebar-primary: #F2F1EC;
@@ -190,24 +190,24 @@
     --sidebar-accent: #242421;
     --sidebar-accent-foreground: #F2F1EC;
     --sidebar-border: #2C2C29;
-    --sidebar-ring: #D8F04A;
-    --chart-1: #D8F04A;
+    --sidebar-ring: #B4E38A;
+    --chart-1: #B4E38A;
     --chart-2: #4C7DF0;
     --chart-3: #9B6CF0;
     --chart-4: #F0A93C;
     --chart-5: #2FB5A3;
-    /* design tokens shadcn has no name for; design `accent` (lime) is `brand` here */
+    /* design tokens shadcn has no name for; design `accent` (pistachio since 6 Dec 2026, lime before) is `brand` here */
     --surface: #1A1A18;
     --surface-muted: #242421;
     --surface-hover: #20201E;
     --border-strong: #3A3A36;
     --tertiary-foreground: #8E8B83;
     --primary-hover: #DAD8D1;
-    --brand: #D8F04A;
+    --brand: #B4E38A;
     --on-brand: #161614;
-    --brand-soft: #2A3009;
-    --brand-strong: #D8F04A;
-    --brand-hover: #E3F57A;
+    --brand-soft: #333A2A;
+    --brand-strong: #B4E38A;
+    --brand-hover: #C3E9A1;
     --success: #46C27A;
     --success-soft: #12261A;
     --warning: #F0B43C;
@@ -219,7 +219,7 @@
     --on-danger: #FFFFFF;
     --info: #6E9BFF;
     --info-soft: #121D33;
-    --focus: #D8F04A;
+    --focus: #B4E38A;
     --toast-bg: #2C2C29;
     --toast-fg: #F2F1EC;
     --scrim: #000000B3;
