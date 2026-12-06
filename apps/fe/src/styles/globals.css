@@ -402,15 +402,17 @@
 }
 
 /* The composer's light (Composer.tsx; Ancung, 5 Dec 2026, from a preview she picked, in place of the border-beam
-   library). Idle: one light in the brand colour goes round the 1 px border (a conic gradient turned through the
-   registered --composer-turn, masked to the frame). Replying: the border light fades and the inside lights up, two
+   library). Idle: a light in the accent goes round the 1 px border (Aceternity's Hover Border Gradient, below). Replying: the border light fades and the inside lights up, two
    brand-coloured blobs under a frosted fill that come in past the right edge, run left and leave past the left edge,
    no fade, again while the Mind replies. Reduced motion: the border light stands still and the inside glows evenly. */
-@property --composer-turn {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
+/* The border light follows Aceternity UI's Hover Border Gradient (Ancung, 6 Dec 2026), in CSS instead of Motion so
+   no package is added: a soft radial spot moves round the border, top, right, bottom, left, one second a side,
+   linear, blurred 2 px; on hover it stops and a wide glow lights the whole border. The spot's shape and place are
+   registered properties so the gradient itself animates. */
+@property --composer-x { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --composer-y { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@property --composer-w { syntax: "<percentage>"; inherits: false; initial-value: 20.7%; }
+@property --composer-h { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
 .composer-ring {
   position: relative;
   border-radius: 25px;
@@ -418,35 +420,53 @@
   background: var(--color-input);
   transition: background-color 0.2s var(--ease-out);
 }
+/* The box sits over the lights, so they show only in the 1 px gap of the border. */
+.composer-ring > div {
+  position: relative;
+  z-index: 1;
+}
 /* Focus: the whole border turns the focus colour (lime in dark, dark olive in light, where lime on the page is
    1.1:1) and the running light stops, instead of a 2 px focus ring round a lit border, which read as two thick lime
    lines (Ancung, 5 Dec 2026). */
 .composer-ring:focus-within {
   background: var(--color-focus);
 }
-.composer-ring::before {
+.composer-ring::before,
+.composer-ring::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1px;
-  background: conic-gradient(from var(--composer-turn), transparent 0deg, color-mix(in srgb, var(--color-brand) 60%, transparent) 40deg, var(--color-brand) 80deg, color-mix(in srgb, var(--color-brand) 60%, transparent) 120deg, transparent 170deg, transparent 360deg);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: composer-turn 6s linear infinite;
-  transition: opacity 0.5s var(--ease-out);
+  filter: blur(2px);
   pointer-events: none;
+}
+.composer-ring::before {
+  background: radial-gradient(var(--composer-w) var(--composer-h) at var(--composer-x) var(--composer-y), var(--color-focus) 0%, transparent 100%);
+  animation: composer-round 4s linear infinite;
+  transition: opacity 0.5s var(--ease-out);
+}
+.composer-ring::after {
+  background: radial-gradient(75% 181% at 50% 50%, var(--color-focus) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.5s linear;
+}
+@media (hover: hover) {
+  .composer-ring:hover::before { animation-play-state: paused; }
+  .composer-ring:hover::after { opacity: 1; }
 }
 .composer-ring[data-busy="true"]::before,
 .composer-ring[data-locked="true"]::before,
-.composer-ring:focus-within::before {
+.composer-ring:focus-within::before,
+.composer-ring[data-busy="true"]::after,
+.composer-ring[data-locked="true"]::after,
+.composer-ring:focus-within::after {
   opacity: 0;
 }
-@keyframes composer-turn {
-  to {
-    --composer-turn: 360deg;
-  }
+@keyframes composer-round {
+  0%, 100% { --composer-x: 50%; --composer-y: 0%; --composer-w: 20.7%; --composer-h: 50%; }
+  25% { --composer-x: 100%; --composer-y: 50%; --composer-w: 16.2%; --composer-h: 41.2%; }
+  50% { --composer-x: 50%; --composer-y: 100%; --composer-w: 20.7%; --composer-h: 50%; }
+  75% { --composer-x: 0%; --composer-y: 50%; --composer-w: 16.6%; --composer-h: 43.1%; }
 }
 .composer-glow,
 .composer-frost {
