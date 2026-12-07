@@ -237,7 +237,7 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
       )}
 
       <div className="relative min-h-0 flex-1">
-        {/* A faint lime glow behind a new chat (Ancung, 11 Nov, like Gemini's), the one accent. */}
+        {/* A faint aqua glow behind a new chat (Ancung, 11 Nov, like Gemini's), the one accent. */}
         <div
           aria-hidden
           className={cn(

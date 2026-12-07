@@ -13,7 +13,7 @@ const VAR: Record<keyof Colors, string> = {
   muted: "--muted-foreground",
   faint: "--tertiary-foreground",
   line: "--border-strong",
-  // The one accent (lime in dark mode, its deep olive in light), for the hover glow.
+  // The one accent (aqua in dark mode, its deep teal in light), for the hover glow.
   glow: "--focus",
   surface: "--surface",
   bg: "--background",

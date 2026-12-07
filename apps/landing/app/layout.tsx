@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Geist, Outfit } from "next/font/google";
 import "./globals.css";
 import { OverlayScrollbar } from "@/components/OverlayScrollbar";
 import { PageLoader } from "@/components/PageLoader";
 import { SmoothScroll } from "@/components/SmoothScroll";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
+const outfit = Outfit({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-outfit" });
 
 // The link preview (Ancung, 12 Nov): app/opengraph-image.png and twitter-image.png, the hero at
 // 1200 x 630, picked up by Next.js; metadataBase makes their URLs absolute.
@@ -26,7 +27,7 @@ const TO_TOP = `history.scrollRestoration="manual";if(location.hash)history.repl
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={geist.variable}>
+    <html lang="en" className={`${geist.variable} ${outfit.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: TO_TOP }} />
       </head>
