@@ -11,3 +11,5 @@ public/demo/*
 !public/demo/demo-720.webm
 !public/demo/demo-720.mp4
 !public/demo/demo-poster.webp
+.vercel
+.env*

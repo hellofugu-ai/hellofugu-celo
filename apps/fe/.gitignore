@@ -2,3 +2,5 @@
 
 # editor tool caches
 .impeccable/
+.vercel
+.env*

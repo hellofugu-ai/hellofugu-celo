@@ -4,6 +4,18 @@ AI agents ("Minds") that do real jobs with money on **Celo**: they pay in stable
 
 Built for Loops House **Agents Open for Business** (Celo). Tracks: Stablecoin Corridors (Textile FX), Altana Smart Agentic Wallets, Self Agent ID.
 
+## Live (Celo Sepolia, testnet, no real money)
+
+| What | Where |
+|---|---|
+| Web app | https://hellofugu-app.vercel.app |
+| Landing page | https://hellofugu-landing.vercel.app |
+| Status | https://hellofugu-status.vercel.app |
+| Trust Center (each safety claim linked to its proof) | https://hellofugu-trust.vercel.app |
+| API (engine, backend, Postgres on a VPS, named Cloudflare Tunnel) | https://api-fugu.jameshub.fun/v1/health |
+
+The web app calls the API through its own origin (`/api/v1`, forwarded by Vercel), so the session cookie stays first-party. Deployed 7 Dec 2026 from `main`.
+
 ## The problem
 
 An agent that works for someone has to pay for things: data, compute, a supplier, a bill. Today that means either giving an AI a card or a hot wallet (it can spend everything, and a prompt injection can make it), or approving every cent by hand (it is no longer an agent). And whoever runs the agent pays for its model on a subscription, whether it is used or not.
@@ -66,7 +78,7 @@ cp apps/be/.env.example apps/be/.env      # ENGINE_API_KEY (same), SECRETS_MASTE
 (cd apps/fe && bun install && bun run dev)    # :3000
 ```
 
-1. Open http://localhost:3000, **Connect wallet** (MetaMask, Rabby, MiniPay) and sign the Sign-In with Ethereum message → pick **Payments Mind**, name it, ask *"How do you pay for things on Celo?"* → a reply with the **Verified via NEAR AI TEE gateway** badge, and "4 of 5 free prompts left" above the chat.
+1. Open http://localhost:3000 (or the live web app above), **Connect wallet** (MetaMask, Rabby, MiniPay) and sign the Sign-In with Ethereum message → pick **Payments Mind**, name it, ask *"How do you pay for things on Celo?"* → a reply with the **Verified via NEAR AI TEE gateway** badge, and "4 of 5 free prompts left" above the chat.
 2. After 5 prompts the next one is refused: *"You have insufficient credits"* with **Top up here** → pick the network (Celo Sepolia; others marked Coming soon), USDC or USDT, an amount → two signatures (approve, deposit) → credits added; each later reply shows under **Credits** as a charge with its model, tokens and Celoscan link.
 3. **Wallet** → **Connect a wallet**: create an Altana wallet with a passkey; **Send from your wallet** funds it from the wallet you signed in with, a stablecoin first (the relay fee is paid in one), then the CELO the quote names (a first grant with the KeyStore record: about 0.38 CELO + 1 USDC quoted, less spent); set the daily caps per asset, **Grant with passkey** → the session and its caps show.
 4. **Register its identity** (next in the dialog, or **Register now** on Wallet): the ERC-8004 record is stored on chain, so it costs a relay fee (about 0.4–0.8 USDC on Sepolia); the app asks for what is missing, then one passkey approval → "ERC-8004 agent #…". **Verify with Self** → scan the QR with the Self app (on testnet a mock passport: Settings, Manage ID documents, Generate Mock Document, aged 18+ and not on the OFAC list) → "Self Agent ID #…".
