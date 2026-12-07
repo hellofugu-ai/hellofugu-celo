@@ -31,7 +31,7 @@ In progress on mainnet (this table is filled in as each lands):
 | Verified agent payment: the Mind, signing as Self agent #302, bought a live Textile FX price from `POST /v1/x402/fx-quote` for 0.01 USDC over x402, settled by Celo's facilitator to the x402 PayTo `0x6C96…337d` | [`0xb22680e0…ab23`](https://celoscan.io/tx/0xb22680e054bd6e2d0a007c4e33f3197f0f7c53882b08d23251c13d640cc0ab23) |
 | The Mind sent 1.08 USDC back to its owner after approval, tagged | [`0x41bf30d1…1aca`](https://celoscan.io/tx/0x41bf30d1b4b632d52efadf9cd8f9b9ec105de0fa87e6c057fd3ac0b685361aca) |
 
-Why mainnet came late: the agent wallet was first made on Celo Sepolia, and an Altana passkey wallet is only provisioned on the chains it is created on, so funds sent to it on mainnet were stranded. We recovered them without the SDK's discarded key, brought the wallet onto Altana's mainnet relay, and reported the issue to Altana privately.
+Why mainnet came late: the agent wallet was first made on Celo Sepolia, and an Altana passkey wallet is only provisioned on the chains it is created on, so funds sent to it on mainnet were stranded. We recovered them without the SDK's discarded key, brought the wallet onto Altana's mainnet relay, and are reporting the issue to Altana privately.
 
 The proofs below and the demo video are from Celo Sepolia (agent #1219 there).
 
