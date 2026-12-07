@@ -1,20 +1,24 @@
 ---
 title: "Hackathon phase and roadmap"
-description: "What runs on Celo Sepolia during the hackathon, what changes on Celo mainnet, and the roadmap."
+description: "What runs on Celo mainnet, what the Celo Sepolia test network is for, what is not working yet, and the roadmap."
 ---
 
-During the hackathon HelloFugu runs on **Celo Sepolia**, so judges can try everything with a wallet and test tokens. **Celo mainnet is not deployed yet.** Some features therefore stop one step short of real money on purpose.
+HelloFugu is **live on Celo mainnet** (chain 42220) since 7 Dec 2026, with real stablecoins; the contracts and receipts are on [Receipts and smart contracts](/contracts). It was built and proven first on **Celo Sepolia** (from 29 Nov 2026), which stays the test network and the default for a local run (`CHAIN=celo-sepolia`). Every transaction the product sends carries the ERC-8021 attribution tag `celo_3c136e002892`.
 
-| Feature | During the hackathon (Celo Sepolia) | On Celo mainnet |
+| Feature | On Celo mainnet (live) | On Celo Sepolia (test network) |
 |---|---|---|
-| **Payments** | Test USD₮ and USDC from the owner's Altana wallet through the Mind's session, within its on-chain caps and allowlist | The same, with real stablecoins |
-| **Pay as you go** | Live: replies are charged on the Credits contract from test-token credits, in batches ([`0x4c466596…a96d`](https://sepolia.celoscan.io/tx/0x4c46659671edeb4b4c2158e05563228ef0aa7ae48377af3d2b54a548bddca96d) settled three replies) ([first charge](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c)) | The same contracts, deployed on mainnet, with real stablecoins |
-| **Textile FX** (USD₮ and local stablecoins) | Quotes read from Celo mainnet; nothing is swapped, because Textile FX settles on mainnet only | The Mind swaps from the wallet after the owner approves |
-| **LI.FI bridge** | Routes quoted from Celo mainnet; nothing is sent, because Celo Sepolia has no bridge contract | Sends from the wallet, only to the LI.FI contract on the session's allowlist |
-| **buy marketplace** | buy's sandbox catalog: test services, paid over x402 in test tokens | The live catalog |
-| **Self Agent ID** | Self's testnet, which accepts a mock passport | A real passport proof |
+| **Payments** | Real USD₮ and USDC from the owner's Altana wallet through the Mind's session, within its on-chain caps and allowlist ([session granted](https://celoscan.io/tx/0x17a57f4f5832e1a6b47b788d3dabe4b789a6a7b4e6293bd8c411985abe7e3c9a)) | The same, with test tokens |
+| **Pay as you go** | The Credits contract on mainnet, topped up with real stablecoins ([owner top-up](https://celoscan.io/tx/0x4e03b1cb148ec8934994f10c412acc06ff348974d1489beb80269afb57b16193), [the Mind's top-up for its owner](https://celoscan.io/tx/0x1398f84d47d0cf51ab8b0345c9ce4295133d1f54f201df8014e26297bc540a6e)); the hosted backend's biller holds `BILLER_ROLE` | Replies charged from test-token credits, in batches ([`0x4c466596…a96d`](https://sepolia.celoscan.io/tx/0x4c46659671edeb4b4c2158e05563228ef0aa7ae48377af3d2b54a548bddca96d) settled three replies) ([first charge](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c)) |
+| **Textile FX** (USD₮ and local stablecoins) | Live quotes. There is a USDC to USD₮ corridor, and the local stablecoins are reached from USD₮. **A mainnet swap has not succeeded yet:** Textile refuses the Altana session key's EIP-1271 TakerControl proof | Quotes read from Celo mainnet; nothing is swapped, because Textile FX settles on mainnet only |
+| **LI.FI bridge** | Routes quoted; a send goes only to the LI.FI contract on the session's allowlist. A mainnet send is not proven yet | Routes quoted from Celo mainnet; nothing is sent, because Celo Sepolia has no bridge contract |
+| **Paid requests (x402)** | The Mind, signing as Self agent #302, bought a Textile FX price for 0.01 USDC ([`0xb22680e0…ab23`](https://celoscan.io/tx/0xb22680e054bd6e2d0a007c4e33f3197f0f7c53882b08d23251c13d640cc0ab23)) | The same flow with test USDC |
+| **buy marketplace** | The live catalog | buy's sandbox catalog: test services, paid over x402 in test tokens |
+| **Self Agent ID** | A real passport proof (Self Agent ID #302) | Self's testnet, which accepts a mock passport |
+| **ERC-8004 identity** | Agent #10338, held by the Mind's Altana wallet `0xf9EFfc6322bc7b973bB38CCEdE6B7EAC94Fac67D` | Agent #1219 |
 | **Sign-in** | Wallet only (Sign-In with Ethereum). Every account gets 5 free prompts, then pays as it goes from credits. No guest mode | The same |
-| **Usage limits** | Every account gets 60 runs an hour and 300 a day, all users together share a daily total, and an Autopilot job runs at most every 15 minutes (5 jobs on per Mind, 100 scheduled runs a day). Over a limit the API answers `429` | Credits and each owner's daily cap bound usage |
+| **Usage limits** | Every account gets 60 runs an hour and 300 a day, all users together share a daily total, and an Autopilot job runs at most every 15 minutes (5 jobs on per Mind, 100 scheduled runs a day). Over a limit the API answers `429` | The same |
+
+**An Altana passkey wallet works only on the chains it was created on.** A wallet made on Celo Sepolia is not usable on mainnet; create (or bring) the wallet on Celo mainnet before sending it real funds.
 
 Also stated plainly:
 - **App accounts:** Gmail, Google Calendar and Meet, Sheets, Drive, Docs and Notion were used by the team with real accounts. Some write tools were tested only against a stand-in for Composio. Zoom, Outlook and Slack are wired but not yet tried with a real account.
@@ -22,8 +26,8 @@ Also stated plainly:
 
 ## After the hackathon
 
-- **Celo mainnet.** Deploy `Credits` and `MindRegistry` on mainnet; every backend transaction there must carry the ERC-8021 attribution tag (the backend refuses to send untagged ones).
+- **Textile FX swaps on mainnet.** Quotes work; the swap waits until Textile accepts the Altana session key's EIP-1271 TakerControl proof.
 - **More chains.** `chains/chains.json` already drives the backend, the engine and the web app; another EVM chain needs an entry and a deploy.
-- **MindRegistry in the app.** The contract is deployed and verified; the app does not call it yet.
+- **MindRegistry in the app.** The contract is deployed on both networks; the app does not call it yet.
 - **More Mind templates** beyond the three today, each starting with the skills for its job.
 - **Images and voice.** Owners send their Mind a photo or a voice message, and the Mind acts on it with the same approvals and limits.

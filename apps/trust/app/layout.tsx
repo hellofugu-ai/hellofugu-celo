@@ -54,7 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <TrustTabs />
           <main className="trust-main">{children}</main>
           <footer className="trust-foot muted small">
-            Everything here runs on Celo Sepolia (testnet) during the Celo "Agents Open for Business" hackathon; Celo mainnet is not deployed yet. Every page is also Markdown: add{" "}
+            HelloFugu runs on Celo mainnet (since 7 December 2026), built for the Celo "Agents Open for Business" hackathon; it was first tested on Celo Sepolia. Every page is also Markdown: add{" "}
             <code>.md</code> to its path, or read <a href="/llms.txt">llms.txt</a>.
           </footer>
         </div>

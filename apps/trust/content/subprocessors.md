@@ -17,12 +17,12 @@ Services outside HelloFugu that receive data when you use it. Each entry says wh
 
 ### Celo RPC (Forno)
 - **Function:** Celo network access
-- **Runs in:** Celo's public RPC (`forno.celo-sepolia.celo-testnet.org` on testnet)
+- **Runs in:** Celo's public RPC (`forno.celo.org` on Celo mainnet, `forno.celo-sepolia.celo-testnet.org` on testnet)
 - **Used for:** sign-in signature checks for smart wallets, credit balances, top-ups, charges, payment checks and the status checks. Receives public addresses and transaction hashes.
 
 ### x402 facilitator (Celo)
 - **Function:** settles pay-per-request payments
-- **Runs in:** `api.x402.sepolia.celo.org` on testnet
+- **Runs in:** `api.x402.celo.org` on Celo mainnet, `api.x402.sepolia.celo.org` on testnet
 - **Used for:** only when the owner approves an x402 purchase. Receives the signed payment (amount, token, payer and payee).
 
 ### buy agent marketplace

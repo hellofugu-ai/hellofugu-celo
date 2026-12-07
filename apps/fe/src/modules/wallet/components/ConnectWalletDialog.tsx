@@ -384,7 +384,7 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="font-medium">Record it in Altana&apos;s KeyStore</p>
-              <p className="text-muted-foreground">Anyone can then check what {mindName} may do. It costs a registration fee in {native}{info.testnet ? "" : " (about 17 CELO on mainnet)"}.</p>
+              <p className="text-muted-foreground">Anyone can then check what {mindName} may do. It costs a registration fee in {native}{info.testnet ? "" : " (about 10 to 11 CELO on mainnet)"}.</p>
             </div>
             <Switch checked={register} onCheckedChange={setRegister} aria-label="Record in KeyStore" />
           </div>

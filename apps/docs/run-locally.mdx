@@ -17,7 +17,7 @@ bun install && bun run migrate && bun run dev       # http://localhost:4000/v1/h
 cd ../fe && NEXT_PUBLIC_API_URL=http://localhost:4000 bun run dev   # http://localhost:3000
 ```
 
-`CHAIN` picks the network from `chains/chains.json` (default `celo-sepolia`). Pay as you go needs `BILLER_PRIVATE_KEY` (a key with `BILLER_ROLE` on the Credits contract); without it no reply is charged, and `CREDITS_REQUIRED=false` skips the balance check. Payments need a Mind whose owner granted it a session on their Altana wallet in the web app. `docker compose stop` when done.
+`CHAIN` picks the network from `chains/chains.json`. The code's default is `celo-sepolia` (the test network), so a local run uses test tokens; the hosted app runs with `CHAIN=celo` (Celo mainnet, contracts from `sc/deployments/42220.json`), where every transaction must carry the ERC-8021 attribution tag and the backend refuses to start without it. Pay as you go needs `BILLER_PRIVATE_KEY` (a key with `BILLER_ROLE` on the Credits contract); without it no reply is charged, and `CREDITS_REQUIRED=false` skips the balance check. Payments need a Mind whose owner granted it a session on their Altana wallet in the web app. `docker compose stop` when done.
 
 **Tests:** `bun run test` in `engine/` and `apps/be/` (integration: real NEAR AI Cloud + local Postgres), `bun run test` in `apps/fe/`, `forge test` in `sc/` (unit + fuzz). Load: `k6 run engine/load/chat.js`, `k6 run engine/load/workflow.js`, `bun run load` in `apps/be/`. Each package has a GitHub Actions workflow.
 

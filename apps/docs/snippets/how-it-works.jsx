@@ -103,7 +103,7 @@ export const Architecture = () => {
     market: { x: 670, y: 82, w: 150, h: 54, title: "buy marketplace", sub: ["x402 services"] },
     composio: { x: 670, y: 148, w: 150, h: 54, title: "Composio", sub: ["Gmail, Calendar, more"] },
     rpc: { x: 670, y: 214, w: 150, h: 54, title: "Celo RPC", sub: ["address, tx checks"] },
-    celo: { x: 0, y: 344, w: 132, h: 54, title: "Celo Sepolia", sub: ["transactions"] },
+    celo: { x: 0, y: 344, w: 132, h: 54, title: "Celo mainnet", sub: ["transactions"] },
     altana: { x: 200, y: 336, w: 150, h: 70, title: "Altana wallet", sub: ["session caps,", "allowlist on chain"] },
     phala: { x: 445, y: 336, w: 150, h: 70, title: "Phala TEE", sub: ["Explorer"] },
     credits: { x: 670, y: 336, w: 150, h: 70, title: "Credits contract", sub: ["pay as you go"] },
@@ -141,7 +141,7 @@ export const Architecture = () => {
     composio: { x: 0, y: 498, w: 172, h: 54, title: "Composio", sub: ["Gmail, Calendar"] },
     rpc: { x: 188, y: 498, w: 172, h: 54, title: "Celo RPC", sub: ["address, tx checks"] },
     altana: { x: 0, y: 610, w: 172, h: 54, title: "Altana wallet", sub: ["session granted by passkey"] },
-    celo: { x: 188, y: 610, w: 172, h: 54, title: "Celo Sepolia" },
+    celo: { x: 188, y: 610, w: 172, h: 54, title: "Celo mainnet" },
     phala: { x: 0, y: 676, w: 172, h: 54, title: "Phala TEE", sub: ["Explorer"] },
     credits: { x: 188, y: 676, w: 172, h: 54, title: "Credits contract", sub: ["pay as you go"] },
   };

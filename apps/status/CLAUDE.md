@@ -14,6 +14,7 @@ The public status page, **status.hellofugu.xyz**: whether HelloFugu and the serv
 - **Phones:** a tap on a bar opens its half hour in a sheet from the bottom (`app/BarSheet.tsx`), with the tooltip's own lines under the service's name (read from the tooltip already in the bar, so the two never disagree); the tapped bar gets an outline; the scrim, Close, Esc or a swipe down closes it. Desktop clicks don't open it.
 - **Hover a bar** for its half hour: time range, state, about how long it was bad (`bad` checks × 5 min), the last problem's detail and how many checks ran (optional bucket fields `checks`, `bad`, `detail`). CSS only; hidden on touch screens. Times are UTC everywhere, said so on the page, since it is rendered on the server.
 - **Past incidents:** the backend's `incidents` (runs of failed checks of one service, last 7 days) listed by UTC day like status.claude.com, Ongoing or Resolved with the duration; a quiet day reads "No incidents reported."
+- The footer says HelloFugu runs on Celo mainnet (since 7 Dec 2026; the hosted backend runs `CHAIN=celo`, so `celo-rpc` and `x402-facilitator` probe the mainnet endpoints from `chains/chains.json`).
 - Styles: plain CSS (`app/globals.css`) with the web app's Stone & Lime tokens, light and dark by `prefers-color-scheme`. Icons are the landing's.
 
 ## Commands

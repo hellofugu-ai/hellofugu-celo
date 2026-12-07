@@ -9,11 +9,13 @@ A Mind has no wallet of its own. It acts from its **owner's Altana smart agentic
 
 The app proposes a session built from the chain's config (`GET /v1/minds/{id}/wallet/permissions`), and the owner can lower the caps before signing with their passkey:
 
-| Rule | On Celo Sepolia | Enforced by |
+| Rule | Default (Celo mainnet and Celo Sepolia) | Enforced by |
 |---|---|---|
-| **Daily spend cap per stablecoin** | $10 a day each for USD₮ and USDC by default | The wallet, on chain |
+| **Daily spend cap per stablecoin** | $10 a day by default for each dollar stablecoin of the chain: USD₮ and USDC, plus USAT on Celo mainnet | The wallet, on chain |
 | **Contract allowlist** | Only the chain's stablecoins and HelloFugu's Credits contract (plus Textile FX and the LI.FI bridge on chains that have them) | The wallet, on chain |
 | **Expiry** | 30 days by default; the backend refuses a session that expires in more than 90 days | The wallet, on chain |
+
+An Altana passkey wallet works only on the chains it was created on: a wallet made on Celo Sepolia is not usable on Celo mainnet, so create it on the network you will use. On mainnet, the first session was granted from the web app on 7 Dec 2026 ([`0x17a57f4f…3c9a`](https://celoscan.io/tx/0x17a57f4f5832e1a6b47b788d3dabe4b789a6a7b4e6293bd8c411985abe7e3c9a)).
 
 The backend stores a session only after checking that it belongs to that wallet, that the key matches, that it has an allowlist, and that the wallet really holds the key on chain.
 

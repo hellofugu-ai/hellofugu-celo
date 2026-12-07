@@ -45,7 +45,7 @@ No. HelloFugu does not train or fine-tune any model. Replies come from models on
 ## Wallet & funds
 
 ### Is real money involved?
-No. During the hackathon everything runs on Celo Sepolia (testnet), whose tokens have no value, and HelloFugu's contracts are deployed there only; Celo mainnet is not deployed yet. Textile FX swaps and LI.FI bridge sends need Celo mainnet, so on testnet they are only quoted. See [Hackathon phase](https://docs.hellofugu.xyz/hackathon-phase).
+Yes. Since 7 December 2026 HelloFugu runs on Celo mainnet: credits, the Mind's payments and x402 purchases use real USD₮ and USDC. Every money move waits for the owner's approval unless the owner set a payment rule, the session's on-chain caps bound what the Mind can spend, and the Credits contract caps each charge at $2 and each account at $20 a day by default. HelloFugu was first tested on Celo Sepolia (testnet), whose tokens have no value. See [Hackathon phase](https://docs.hellofugu.xyz/hackathon-phase).
 
 ### Who holds the Mind's wallet?
 The owner. A Mind spends from its owner's Altana smart agentic wallet, whose admin is the owner's passkey. HelloFugu stores only the session key the owner granted, encrypted, so it cannot raise a cap, add a contract or move funds outside the session. The owner can revoke the session in one transaction. See [`apps/be/src/wallets.ts`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/apps/be/src/wallets.ts).
@@ -54,7 +54,7 @@ The owner. A Mind spends from its owner's Altana smart agentic wallet, whose adm
 Nothing: the wallet and its funds stay the owner's. The session HelloFugu kept for that Mind is deleted with it.
 
 ### How is a reply paid for?
-The owner tops up prepaid credits with USD₮ or USDC into the Credits contract. After each reply, the backend charges what the engine measured (tokens times NEAR AI's price for that model) plus a markup, with a ref that works once, so a retry never charges twice. Each charge is capped at $2, each account at its daily cap ($20 by default, set by the owner), and unused credits can be withdrawn at any time, even while the contract is paused. See [`sc/src/Credits.sol`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/sc/src/Credits.sol) and a [live charge](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c).
+The owner tops up prepaid credits with USD₮ or USDC into the Credits contract. After each reply, the backend charges what the engine measured (tokens times NEAR AI's price for that model) plus a markup, with a ref that works once, so a retry never charges twice. Each charge is capped at $2, each account at its daily cap ($20 by default, set by the owner), and unused credits can be withdrawn at any time, even while the contract is paused. See [`sc/src/Credits.sol`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/sc/src/Credits.sol) and a [live charge on Celo Sepolia](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c).
 
 ### Is a refused payment on chain?
 A payment HelloFugu refuses before sending (no approval, over the most the owner agreed to pay for an x402 request, a contract the session does not allow) has no transaction. HelloFugu never shows a transaction link for one.

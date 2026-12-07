@@ -14,7 +14,9 @@ The Mind's agent identity NFT on the chain's ERC-8004 identity registry, held by
 A soulbound NFT that binds a fresh agent key to the owner's passport proof, held by the owner's wallet (Self's linked mode).
 
 1. The owner starts it from the Mind (`POST /v1/minds/{id}/identity/self`). The backend asks Self for a registration requiring age 18 or over and an OFAC check.
-2. The owner scans the QR code in the **Self app** with their passport. On a testnet Self accepts a mock passport.
+2. The owner scans the QR code in the **Self app** with their passport. On Celo mainnet it takes a real passport; on a testnet Self accepts a mock passport.
 3. The backend waits up to 30 minutes, then stores the agent key encrypted (AAD `self:{mindId}`). The app polls `GET /v1/minds/{id}/identity` until it reads `verified` or `failed`.
 
 Guests cannot register either identity.
+
+**On Celo mainnet:** the Mind's Altana wallet `0xf9EFfc6322bc7b973bB38CCEdE6B7EAC94Fac67D` holds ERC-8004 **agent #10338** ([registration](https://celoscan.io/tx/0xcd5a6f01debafe72124de19416952bff52a828b5007c93c320e32db2dee50129)), and its Self Agent ID is **#302**, linked to the owner's real passport proof. On Celo Sepolia the same Mind was agent #1219.

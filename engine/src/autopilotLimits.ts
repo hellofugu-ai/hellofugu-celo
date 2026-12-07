@@ -1,7 +1,6 @@
 // Limits on Autopilot (#21), so one owner cannot spend the shared NEAR AI credit with nobody watching:
 // how often a schedule may fire, how many schedules may be on, and how many scheduled runs start per UTC day.
-// Hackathon phase only: on testnet the team's credit pays for every run. On mainnet owners pay for their own runs from
-// their own credits (pay as you go), and these limits are replaced by the owner's balance.
+// They apply the same on every chain (testnet and Celo mainnet); nothing here reads CHAIN.
 // Pure functions, no network or database (the scheduler hook takes the store it guards).
 
 const int = (name: string, fallback: number) => {

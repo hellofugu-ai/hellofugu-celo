@@ -41,7 +41,7 @@ This is the core of HelloFugu, and the part a judge can read end to end in `engi
 | `market_hire` | yes | Hire one marketplace service for one request, paid over x402 up to the owner's most-they-will-pay amount | Backend `x402_fetch` route |
 | `pay_x402` | yes | Fetch one HTTPS URL that answers 402 and pay its price, up to the owner's amount | Backend `x402_fetch` route |
 | `fx_quote` | | Quote USD₮ to or from a local stablecoin (cNGN, IDRX, wARS, wBRL, wMXN, wCOP); on a testnet the price is Celo mainnet's | Backend → Textile FX |
-| `fx_swap` | yes | Convert on Textile FX from the wallet in one transaction; Celo mainnet only | Backend → Textile FX, Altana session |
+| `fx_swap` | yes | Convert on Textile FX from the wallet in one transaction; Celo mainnet only, and not working yet (Textile refuses the Altana session key's EIP-1271 TakerControl proof) | Backend → Textile FX, Altana session |
 | `bridge_quote` | | Quote moving a stablecoin to another chain | Backend → LI.FI |
 | `bridge_send` | yes | Move it through LI.FI, only where the bridge is on the session's allowlist (Celo mainnet) | Backend → LI.FI, Altana session |
 | `topup_credits` | yes | Top up the owner's pay-as-you-go credits from the wallet in USD₮ or USDC | Backend → Credits contract |
