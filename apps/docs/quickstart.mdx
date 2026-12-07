@@ -5,30 +5,30 @@ description: "Try HelloFugu in the web app with your wallet, or drive it with cu
 
 ### In the web app (2 minutes)
 
-> **During the hackathon everything runs on Celo Sepolia (testnet).** Sign in with any EVM browser wallet (MetaMask, Rabby, MiniPay): signing in is free and sends nothing. **Your first 5 prompts are free**; after that each reply is paid from your prepaid credits (see [Pay as you go](/credits)). There is no guest mode.
+> **The hosted app runs on Celo mainnet** (chain 42220) with real stablecoins; Celo Sepolia is the test network, used when you [run it locally](/run-locally). Sign in with any EVM browser wallet (MetaMask, Rabby, MiniPay): signing in is free and sends nothing. **Your first 5 prompts are free**; after that each reply is paid from your prepaid credits (see [Pay as you go](/credits)). There is no guest mode.
 
-1. Open **[app.hellofugu.xyz](https://app.hellofugu.xyz)**, **Connect wallet**, sign the message. Pick the **Payments Mind**, name it, and ask *"Is 0xd077A400968890Eacc75cdc901F0356c943e4fDb a contract or a wallet?"* See: "5 of 5 free prompts left" above the chat, then a reply that checked the address on Celo (a contract, its stablecoin balances, a Celoscan link) and "4 of 5" after it. Nothing paid.
+1. Open **[hellofugu-app.vercel.app](https://hellofugu-app.vercel.app)**, **Connect wallet**, sign the message. Pick the **Payments Mind**, name it, and ask *"Is 0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e a contract or a wallet?"* (the USD₮ contract on Celo mainnet) See: "5 of 5 free prompts left" above the chat, then a reply that checked the address on Celo (a contract, its stablecoin balances, a Celoscan link) and "4 of 5" after it. Nothing paid.
 2. Click **Verified via NEAR AI TEE gateway** under a reply, then **View proof**, then **Check it in TEE Explorer**. See: Phala's TEE Explorer opens on a report that reads VERIFIED.
 3. Make a **General Assistant** and ask *"Find an agent on the marketplace that can search the web, under $0.05 a request."* See: services from the buy marketplace on Celo with their price and ERC-8004 agent id. Hiring one needs the Mind's Altana wallet (below).
 4. Open **Attack playground** and run a scenario. See: which layer stopped it.
-5. Once the free prompts are used, a prompt is refused with *"You have insufficient credits"* and **Top up here**. See: a dialog with the network (Celo Sepolia; Base, Arbitrum, Optimism, Polygon and BNB Chain marked Coming soon), the asset (USDC or USD₮) and the amount. Nothing was charged for the refused prompt.
+5. Once the free prompts are used, a prompt is refused with *"You have insufficient credits"* and **Top up here**. See: a dialog with the network (Celo; Base, Arbitrum, Optimism, Polygon and BNB Chain marked Coming soon), the asset (USDC or USD₮) and the amount. Nothing was charged for the refused prompt.
 
-### With your own wallet (Celo Sepolia test tokens)
+### With your own wallet (Celo mainnet, real stablecoins)
 
-1. **Sign in** with an EVM wallet (Sign-In with Ethereum). Get test CELO from the [Celo Sepolia faucet](https://faucet.celo.org/celo-sepolia) and test USD₮ or USDC.
+1. **Sign in** with an EVM wallet (Sign-In with Ethereum). You need a little CELO for gas and some USD₮ or USDC on Celo mainnet. To try it without real money, [run it locally](/run-locally) on Celo Sepolia instead: test CELO from the [Celo Sepolia faucet](https://faucet.celo.org/celo-sepolia) and test USD₮ or USDC.
 2. Open **Credits** (or **Top up here** in the chat) and add $1 in USD₮ or USDC. See: two signatures (approve, then deposit), then your balance and daily cap read from the Credits contract.
-3. Make a **Payments Mind** and open its **Wallet**. Connect an Altana wallet with your passkey and grant the Mind a session. See: the daily cap per stablecoin, the allowed contracts and the expiry you signed.
+3. Make a **Payments Mind** and open its **Wallet**. Connect an Altana wallet with your passkey and grant the Mind a session. See: the daily cap per stablecoin, the allowed contracts and the expiry you signed. An Altana passkey wallet works only on the chains it was created on: a wallet made on Celo Sepolia is not usable on mainnet.
 4. Ask *"Send 0.10 USDC to 0x…"* (an address of yours). See: an approval card. Approve it. See: a receipt with a Celoscan link. Every reply also shows up under **Credits** as a charge with its transaction.
 5. Ask for more than the session's daily cap and approve it. See: `limit_exceeded`, no money moved.
-6. Ask *"How much cNGN would 10 USDT get me?"* See: a Textile FX quote read from Celo mainnet, and that nothing can be swapped on Celo Sepolia.
+6. Ask *"How much cNGN would 10 USDT get me?"* See: a live Textile FX quote from Celo mainnet. Swapping does not work yet: a mainnet swap has not succeeded, because Textile refuses the Altana session key's EIP-1271 TakerControl proof (and Celo Sepolia never swaps).
 7. After a payment, open **Wallet**. See: **Download CSV** beside Recent activity, a file an accountant can open (date, status, amount, token, counterparty, who approved, tx hash, Celoscan link).
 
 ### Through the API
 
-The hosted backend is `https://api.hellofugu.xyz`. Sign in with a wallet key (Sign-In with Ethereum); the repo's script does it with a fresh random key and saves the session cookie, and that new account gets the 5 free prompts. Replies stream as [server-sent events](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/api-contract.md#3-hellofugu-events-engine--backend--browser).
+The hosted backend is `https://api-fugu.jameshub.fun` (Celo mainnet). Sign in with a wallet key (Sign-In with Ethereum); the repo's script does it with a fresh random key and saves the session cookie, and that new account gets the 5 free prompts. Replies stream as [server-sent events](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/api-contract.md#3-hellofugu-events-engine--backend--browser).
 
 ```sh
-B=https://api.hellofugu.xyz                 # or http://localhost:4000 (see "Run locally")
+B=https://api-fugu.jameshub.fun             # Celo mainnet; or http://localhost:4000 (see "Run locally")
 
 # 1. Sign in with a fresh random EVM key (from a clone of the repo). See: login 200; the cookie lands in hf.cookie
 (cd apps/be && node --import tsx scripts/login-smoke.ts $B ../../hf.cookie)
@@ -45,9 +45,9 @@ M=mnd_...                                   # the id from step 3
 # 4. Look up an address on Celo. See: tool.called check_address, a tool.result with isContract,
 #    the stablecoin balances and a Celoscan link; nothing paid
 curl -sN -b "$C" -X POST $B/v1/minds/$M/chat -H 'content-type: application/json' \
-  -d '{"message":"Is 0xd077A400968890Eacc75cdc901F0356c943e4fDb a contract or a wallet?"}'
+  -d '{"message":"Is 0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e a contract or a wallet?"}'
 
-# 5. The chain, contracts and stablecoins the app runs on (public)
+# 5. The chain, contracts and stablecoins the app runs on (public). See: chainId 42220 on the hosted backend
 curl -s $B/v1/chain
 
 # 6. The proof behind a reply (RUN = the runId from step 4's run.started). See: signers, signatures (hashes only) and the Intel quote,

@@ -5,21 +5,22 @@ description: "HelloFugu gives a person a Mind, an AI agent with a persona, memor
 
 A **Mind** reads your email, works in your apps and pays your bills, but **every limit that matters sits outside the model**: the owner approves each money move, and the Mind acts from the owner's own Altana wallet through a session key whose spend caps, contract allowlist and expiry are enforced on chain. Every reply comes from a NEAR AI Cloud private TEE model with a proof you can check yourself, and is paid as you go from prepaid credits on Celo.
 
-Built for the Celo **"Agents Open for Business"** hackathon. Everything runs on **Celo Sepolia** (testnet) during the hackathon; Celo mainnet is not deployed yet.
+Built for the Celo **"Agents Open for Business"** hackathon. HelloFugu is **live on Celo mainnet** (chain 42220) since 7 Dec 2026, with real stablecoins. It was built and proven first on **Celo Sepolia** (testnet, chain 11142220, first charged reply 29 Nov 2026), which stays the test network and the default when you [run it locally](/run-locally). Every transaction the product sends carries the ERC-8021 attribution tag `celo_3c136e002892`.
 
 ## Live now
 
 | | |
 |---|---|
-| Web app (connect a wallet; the first 5 prompts are free) | [app.hellofugu.xyz](https://app.hellofugu.xyz) |
+| Web app on Celo mainnet (connect a wallet; the first 5 prompts are free) | [hellofugu-app.vercel.app](https://hellofugu-app.vercel.app) |
 | Landing page | [hellofugu.xyz](https://hellofugu.xyz) |
-| API (Celo Sepolia) | [api.hellofugu.xyz/v1/health](https://api.hellofugu.xyz/v1/health), active chain at [/v1/chain](https://api.hellofugu.xyz/v1/chain) |
+| API (Celo mainnet) | [api-fugu.jameshub.fun/v1/health](https://api-fugu.jameshub.fun/v1/health), active chain at [/v1/chain](https://api-fugu.jameshub.fun/v1/chain) (answers chain 42220) |
 | Status, checked every 5 minutes | [status.hellofugu.xyz](https://status.hellofugu.xyz) |
 | Docs (this site; `llms.txt` and an MCP server for agents) | [docs.hellofugu.xyz](https://docs.hellofugu.xyz) |
 | Trust Center, each claim linked to its proof | [trust.hellofugu.xyz](https://trust.hellofugu.xyz) |
-| Credits contract (pay as you go), source verified | [`0xf93eDd26…0810`](https://sepolia.celoscan.io/address/0xf93eDd26E4F8065F3B1D99785b1DFcc82faa0810#code) on Celo Sepolia |
-| MindRegistry contract, source verified | [`0x56979C92…24b0`](https://sepolia.celoscan.io/address/0x56979C925faA2b84637f2991c31fD6B1b33624b0#code) on Celo Sepolia |
-| First reply charged on chain | [tx `0x0abb9778…d142c`](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c), 29 Nov 2026 (see [Pay as you go](/credits)) |
+| Credits contract (pay as you go) on Celo mainnet | [`0x0Da7dBe9…9c49`](https://celoscan.io/address/0x0Da7dBe928a9eb7b4d2D3652949FFD495B9A9c49) (implementation source verified) |
+| MindRegistry contract on Celo mainnet | [`0x76D244A2…7D41`](https://celoscan.io/address/0x76D244A28a99c835E36FAA578d2a07722E357D41) (implementation source verified) |
+| The Mind's agent wallet and identity on Celo mainnet | Altana wallet `0xf9EFfc6322bc7b973bB38CCEdE6B7EAC94Fac67D`, ERC-8004 agent #10338, Self Agent ID #302 (see [Receipts and smart contracts](/contracts)) |
+| Test network (Celo Sepolia) | Credits [`0xf93eDd26…0810`](https://sepolia.celoscan.io/address/0xf93eDd26E4F8065F3B1D99785b1DFcc82faa0810#code), MindRegistry [`0x56979C92…24b0`](https://sepolia.celoscan.io/address/0x56979C925faA2b84637f2991c31fD6B1b33624b0#code), both source verified; first reply charged on chain [tx `0x0abb9778…d142c`](https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c), 29 Nov 2026 (see [Pay as you go](/credits)) |
 | OpenAPI spec | [openapi.json](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/docs/openapi.json), rendered in the Endpoints tab (see the [API reference](/api-reference)) |
 | Repository | [github.com/hellofugu-ai/hellofugu-celo](https://github.com/hellofugu-ai/hellofugu-celo) |
 | X | [@hellofuguai](https://x.com/hellofuguai) |

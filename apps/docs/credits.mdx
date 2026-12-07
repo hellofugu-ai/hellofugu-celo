@@ -30,7 +30,7 @@ Before a run, the backend checks on chain that the owner's balance, minus charge
 - **From the owner's wallet:** the Credits screen asks the wallet to `approve` and `deposit` USD₮ or USDC, then sends the transaction hash to `POST /v1/credits/topups`. The backend records it only from the receipt: a successful transaction whose `Deposited` event credits the signed-in address.
 - **From the Mind's wallet:** ask the Mind (skill `credits`, tool `topup_credits`). It waits for the owner's approval, then sends `approve` plus `Credits.deposit` from the Altana wallet, within the session's daily cap.
 
-Only dollar stablecoins are accepted. Local stablecoins (cNGN, IDRX, wBRL and others) can be converted to USD₮ on Textile FX first, on Celo mainnet.
+Only dollar stablecoins are accepted. Local stablecoins (cNGN, IDRX, wBRL and others) can be converted to USD₮ on Textile FX first, on Celo mainnet, once swaps work there (quotes are live; a mainnet swap has not succeeded yet).
 
 ## API
 

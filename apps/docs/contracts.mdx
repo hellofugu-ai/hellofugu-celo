@@ -1,13 +1,29 @@
 ---
 title: "Receipts and smart contracts"
-description: "HelloFugu's contracts on Celo Sepolia, verified on Celoscan, and the on-chain receipts behind each claim."
+description: "HelloFugu's contracts on Celo mainnet and on the Celo Sepolia test network, and the on-chain receipts behind each claim."
 ---
 
-Every link opens a public explorer. Nothing here needs an account. Everything below is on **Celo Sepolia** (chain id 11142220); **Celo mainnet is not deployed yet**.
+Every link opens a public explorer. Nothing here needs an account. HelloFugu is **live on Celo mainnet** (chain id 42220) since 7 Dec 2026. It was deployed and proven first on **Celo Sepolia** (chain id 11142220) on 29 Nov 2026; Sepolia stays the test network. Every transaction the product sends carries the ERC-8021 attribution tag `celo_3c136e002892`.
 
 ## Contracts
 
-Solidity 0.8.28, Foundry, OpenZeppelin 5.7 upgradeable. Both are UUPS proxies with ERC-7201 namespaced storage; every deploy and upgrade goes through `openzeppelin-foundry-upgrades`, which checks upgrade safety and storage layout first. Source: [`sc/`](https://github.com/hellofugu-ai/hellofugu-celo/tree/main/sc), full record in [`sc/deployments/11142220.json`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/sc/deployments/11142220.json). v0.1.0, deployed 29 Nov 2026, all four contracts source verified.
+Solidity 0.8.28, Foundry, OpenZeppelin 5.7 upgradeable. Both are UUPS proxies with ERC-7201 namespaced storage; every deploy and upgrade goes through `openzeppelin-foundry-upgrades`, which checks upgrade safety and storage layout first. Source: [`sc/`](https://github.com/hellofugu-ai/hellofugu-celo/tree/main/sc). The same scripts deployed v0.1.0 on both networks.
+
+### Celo mainnet (chain 42220)
+
+Deployed 7 Dec 2026. Full record in [`sc/deployments/42220.json`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/sc/deployments/42220.json).
+
+| Contract | Proxy | Implementation |
+|---|---|---|
+| `Credits` | [`0x0Da7dBe928a9eb7b4d2D3652949FFD495B9A9c49`](https://celoscan.io/address/0x0Da7dBe928a9eb7b4d2D3652949FFD495B9A9c49) | [`0xE9aFfC39B9FDc19aDA63C7D85Ed549500dA3568E`](https://celoscan.io/address/0xE9aFfC39B9FDc19aDA63C7D85Ed549500dA3568E#code) (source verified) |
+| `MindRegistry` | [`0x76D244A28a99c835E36FAA578d2a07722E357D41`](https://celoscan.io/address/0x76D244A28a99c835E36FAA578d2a07722E357D41) | [`0xbe4dd1f7B26CD1c42cCE5D19E66250b662Aa5d29`](https://celoscan.io/address/0xbe4dd1f7B26CD1c42cCE5D19E66250b662Aa5d29#code) (source verified) |
+
+- Admin and treasury: `0x56A2950ddE6B1040d1DCC4b4C4Fc314Bd56eFB0E` (the deployer, the same as on Sepolia). Biller (`BILLER_ROLE`, the backend's key that charges replies): `0x71Ba1dDae739e26655C667CAB034aaa71448fD25` (the hosted backend).
+- Accepted top-up tokens: USD₮ `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e` and USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` (6 decimals each).
+
+### Celo Sepolia (chain 11142220, test network)
+
+Deployed 29 Nov 2026, all four contracts source verified. Full record in [`sc/deployments/11142220.json`](https://github.com/hellofugu-ai/hellofugu-celo/blob/main/sc/deployments/11142220.json). This is the network a local run uses by default (`CHAIN=celo-sepolia`).
 
 | Contract | Proxy | Implementation |
 |---|---|---|
@@ -33,9 +49,23 @@ Invariant, fuzz-tested in `sc/test/Credits.t.sol`: for each token, the reserve e
 
 ### MindRegistry
 
-Mind, owner, wallet and skills, plus the Mind's ERC-8004 agent id and Self Agent ID; a priced skill is paid in an allowlisted stablecoin from the owner to the publisher on `equipSkill`. It holds no funds. It is deployed and verified, and `GET /v1/chain` gives its address, but the app does not call it yet: Minds, wallets and identities are kept by the backend today.
+Mind, owner, wallet and skills, plus the Mind's ERC-8004 agent id and Self Agent ID; a priced skill is paid in an allowlisted stablecoin from the owner to the publisher on `equipSkill`. It holds no funds. It is deployed on both networks (source verified on both networks), and `GET /v1/chain` gives its address, but the app does not call it yet: Minds, wallets and identities are kept by the backend today.
 
 ## Receipts
+
+### Celo mainnet
+
+The Mind's agent wallet is the owner's Altana wallet `0xf9EFfc6322bc7b973bB38CCEdE6B7EAC94Fac67D` (the owner's passkey is the admin). Its Self Agent ID is **#302**, linked to the owner's real passport proof, in Self's registry `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`.
+
+| What happened | Transaction | What it proves |
+|---|---|---|
+| The Mind's ERC-8004 identity registered from its Altana wallet: **agent #10338** | [`0xcd5a6f01…0129`](https://celoscan.io/tx/0xcd5a6f01debafe72124de19416952bff52a828b5007c93c320e32db2dee50129) | The agent id is held by the Mind's wallet; the calldata ends with the attribution tag |
+| The owner granted the Mind a session from the web app with their passkey (10 USD₮ / USDC / USAT a day, contract allowlist, 30 days) | [`0x17a57f4f…3c9a`](https://celoscan.io/tx/0x17a57f4f5832e1a6b47b788d3dabe4b789a6a7b4e6293bd8c411985abe7e3c9a) | The Mind acts only through a session with on-chain caps, an allowlist and an expiry |
+| The owner topped up their own credits | [`0x4e03b1cb…6193`](https://celoscan.io/tx/0x4e03b1cb148ec8934994f10c412acc06ff348974d1489beb80269afb57b16193) | Pay as you go takes real stablecoins on the mainnet Credits contract |
+| From a chat, the Mind topped up its owner's credits (0.01 USDC) through its session after the owner approved | [`0x1398f84d…0a6e`](https://celoscan.io/tx/0x1398f84d47d0cf51ab8b0345c9ce4295133d1f54f201df8014e26297bc540a6e) | A money move by the agent, approved by the owner, sent through the session and tagged |
+| The Mind, signing as Self agent #302, bought a live Textile FX price from `POST /v1/x402/fx-quote` for 0.01 USDC over x402, settled by Celo's facilitator | [`0xb22680e0…ab23`](https://celoscan.io/tx/0xb22680e054bd6e2d0a007c4e33f3197f0f7c53882b08d23251c13d640cc0ab23) | A paid request between agents, served only to a Self-verified agent |
+
+### Celo Sepolia (first proofs, 29 Nov 2026)
 
 | What happened | Transaction | What it proves |
 |---|---|---|
