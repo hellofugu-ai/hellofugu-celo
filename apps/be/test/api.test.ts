@@ -805,7 +805,7 @@ describe('Mind wallets (Altana sessions)', () => {
       address: g.address,
       chainId: 11142220,
       explorer: `https://sepolia.celoscan.io/address/${g.address}`,
-      altanaExplorer: `https://testnet.altana.network/wallet/${g.address}`,
+      altanaExplorer: `https://testnet.altana.network/account/${g.address.toLowerCase()}`,
       native: { symbol: 'CELO', amount: '0' },
       balances: [
         { symbol: 'USDT', address: TOKENS.USDT.address, decimals: 6, amount: '3.25' },

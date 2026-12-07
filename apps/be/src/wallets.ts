@@ -131,7 +131,8 @@ export async function getWallet(mindId: string) {
     address,
     chainId: r.chain_id,
     explorer: `${chain.explorer}/address/${address}`,
-    altanaExplorer: chain.altana ? `${chain.altana.explorer}/wallet/${address}` : null,
+    // Altana's explorer answers /account/<lowercase address>; /wallet/ and a checksummed address are "Not found" (7 Dec 2026).
+    altanaExplorer: chain.altana ? `${chain.altana.explorer}/account/${address.toLowerCase()}` : null,
     native: b ? { symbol: chain.nativeSymbol, amount: fromUnits(b.native, 18) } : null,
     balances: b ? b.tokens.map((t) => ({ symbol: t.symbol, address: t.address, decimals: t.decimals, amount: fromUnits(t.raw, t.decimals) })) : null,
     session: {
