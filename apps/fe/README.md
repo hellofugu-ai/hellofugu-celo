@@ -1,6 +1,6 @@
 # @hellofugu/fe
 
-HelloFugu web app (Next.js App Router, Tailwind + shadcn/ui, NEAR Connect on testnet).
+HelloFugu web app (Next.js App Router, Tailwind + shadcn/ui, wagmi + viem on Celo). The network comes from the backend (`GET /v1/chain`): Celo mainnet in production, Celo Sepolia for testing.
 
 **Owner:** Ancung · Issue: #9 · Design from Nabil (#10) · Plan and decisions: #3, #4.
 
@@ -28,4 +28,4 @@ tests/
 
 Details and conventions: [`CLAUDE.md`](./CLAUDE.md).
 
-Scaffolded with `create-near-app` 10.0.0, then moved to Tailwind + shadcn/ui and `near-connect-hooks`.
+Scaffolded with `create-near-app` 10.0.0, then moved to Tailwind + shadcn/ui, and in Nov 2026 off NEAR to wagmi, viem and the Altana SDK.
