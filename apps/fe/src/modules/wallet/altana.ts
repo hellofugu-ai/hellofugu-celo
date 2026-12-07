@@ -23,7 +23,17 @@ export function altanaClient(info: ChainInfo) {
 // So the public half (wallet address, passkey id, public key; nothing secret) is kept on this device from creation,
 // and "Use a passkey I made" falls back to it for a wallet that was made here but never granted (Axel, 29 Nov 2026).
 const PENDING_KEY = "hellofugu.altana.passkeys"
-type SavedPasskey = { address: string; credential: { id: string; publicKey: string; rpId?: string } }
+type SavedPasskey = { address: string; credential: { id: string; publicKey: string; rpId?: string }; chainId?: number }
+
+/**
+ * The saved wallets that work on this chain. A passkey wallet is provisioned only on the chains its client was made
+ * for: one made on Celo Sepolia has the same address on Celo mainnet but no account there, so funds sent to it on
+ * mainnet were stranded (7 Dec 2026, altana-sdk #191). Entries saved before chain ids were kept were all made on a
+ * testnet, so they are offered on testnets only.
+ */
+export function onChain<T extends { chainId?: number }>(saved: T[], chainId: number, testnet: boolean): T[] {
+  return saved.filter((p) => (p.chainId === undefined ? testnet : p.chainId === chainId))
+}
 
 function savedPasskeys(): SavedPasskey[] {
   try {
@@ -33,12 +43,12 @@ function savedPasskeys(): SavedPasskey[] {
   }
 }
 
-function savePasskey(address: string, credential: unknown) {
+function savePasskey(address: string, credential: unknown, chainId: number) {
   try {
     const c = credential as { id?: string; publicKey?: unknown; rpId?: string }
     if (!c?.id || typeof c.publicKey !== "string") return
     const rest = savedPasskeys().filter((p) => p.address.toLowerCase() !== address.toLowerCase())
-    localStorage.setItem(PENDING_KEY, JSON.stringify([...rest, { address, credential: { id: c.id, publicKey: c.publicKey, ...(c.rpId ? { rpId: c.rpId } : {}) } }].slice(-20)))
+    localStorage.setItem(PENDING_KEY, JSON.stringify([...rest, { address, chainId, credential: { id: c.id, publicKey: c.publicKey, ...(c.rpId ? { rpId: c.rpId } : {}) } }].slice(-20)))
   } catch {
     // Storage blocked: recovery then needs the wallet to have made its first transaction.
   }
@@ -58,11 +68,11 @@ export function forgetWalletMadeHere(address: string) {
  * asked for at the grant). The owner's passkey list shows every one by the same name, so picking the right one there
  * is easy to get wrong (seen 29 Nov).
  */
-export function walletsMadeHere(): PasskeyWallet[] {
+export function walletsMadeHere(info: ChainInfo): PasskeyWallet[] {
   // Wallets made here, and granted wallets whose passkey this browser knows (after a revoke, "Grant a new session"
   // continues with the same wallet without the picker).
   const seen = new Set<string>()
-  return [...knownOwners(), ...savedPasskeys()]
+  return onChain([...knownOwners(), ...savedPasskeys()], info.chainId, info.testnet)
     .filter((p) => !seen.has(p.address.toLowerCase()) && seen.add(p.address.toLowerCase()))
     .reverse()
     .map((p) => ({ address: p.address as Address, signer: signerFromPasskey({ kind: "webauthn", ...p.credential } as Parameters<typeof signerFromPasskey>[0]) }) as PasskeyWallet)
@@ -73,7 +83,7 @@ export async function createPasskeyWallet(info: ChainInfo, mindName: string) {
   // A name the passkey picker can tell apart: four passkeys all named "HelloFugu rusdi" made the right one a guess (3 Dec).
   const made = new Date().toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
   const wallet = await altanaClient(info).createPasskeyWallet({ name: `HelloFugu ${mindName} · ${made}`.slice(0, 60) })
-  savePasskey(wallet.address, (wallet.signer as { credential?: unknown }).credential)
+  savePasskey(wallet.address, (wallet.signer as { credential?: unknown }).credential, info.chainId)
   return wallet
 }
 
@@ -81,13 +91,13 @@ export async function createPasskeyWallet(info: ChainInfo, mindName: string) {
 export async function recoverPasskeyWallet(info: ChainInfo): Promise<PasskeyWallet> {
   try {
     const w = await altanaClient(info).recoverFromPasskey({ chainId: info.chainId })
-    rememberOwner(w.address, (w.signer as { credential?: unknown }).credential)
+    rememberOwner(w.address, (w.signer as { credential?: unknown }).credential, info.chainId)
     return w
   } catch (err) {
     const m = err instanceof Error ? err.message : String(err)
     const address = /no keys registered/i.test(m) ? m.match(/wallet (0x[0-9a-fA-F]{40})/)?.[1] : undefined
     if (!address) throw err
-    const saved = savedPasskeys().find((p) => p.address.toLowerCase() === address.toLowerCase())
+    const saved = onChain(savedPasskeys(), info.chainId, info.testnet).find((p) => p.address.toLowerCase() === address.toLowerCase())
     if (!saved) throw new Error(`NOT_ACTIVATED_ELSEWHERE ${address}`)
     return { address: saved.address as Address, signer: signerFromPasskey({ kind: "webauthn", ...saved.credential } as Parameters<typeof signerFromPasskey>[0]) } as PasskeyWallet
   }
@@ -106,12 +116,12 @@ function knownOwners(): SavedPasskey[] {
   }
 }
 
-function rememberOwner(address: string, credential: unknown) {
+function rememberOwner(address: string, credential: unknown, chainId: number) {
   try {
     const c = credential as { id?: string; publicKey?: unknown; rpId?: string }
     if (!c?.id || typeof c.publicKey !== "string") return
     const rest = knownOwners().filter((p) => p.address.toLowerCase() !== address.toLowerCase())
-    localStorage.setItem(OWNER_KEY, JSON.stringify([...rest, { address, credential: { id: c.id, publicKey: c.publicKey, ...(c.rpId ? { rpId: c.rpId } : {}) } }].slice(-50)))
+    localStorage.setItem(OWNER_KEY, JSON.stringify([...rest, { address, chainId, credential: { id: c.id, publicKey: c.publicKey, ...(c.rpId ? { rpId: c.rpId } : {}) } }].slice(-50)))
   } catch {
     // Storage blocked: the picker is asked each time.
   }
@@ -123,17 +133,17 @@ function rememberOwner(address: string, credential: unknown) {
  * `NOT_ACTIVATED_ELSEWHERE <address>` when the picked passkey belongs to another wallet.
  */
 export async function ownerPasskeyFor(info: ChainInfo, address: string): Promise<PasskeyWallet> {
-  const known = [...knownOwners(), ...savedPasskeys()].find((p) => p.address.toLowerCase() === address.toLowerCase())
+  const known = onChain([...knownOwners(), ...savedPasskeys()], info.chainId, info.testnet).find((p) => p.address.toLowerCase() === address.toLowerCase())
   if (known) return { address: known.address as Address, signer: signerFromPasskey({ kind: "webauthn", ...known.credential } as Parameters<typeof signerFromPasskey>[0]) } as PasskeyWallet
   const w = await recoverPasskeyWallet(info)
   if (w.address.toLowerCase() !== address.toLowerCase()) throw new Error(`NOT_ACTIVATED_ELSEWHERE ${w.address}`)
-  rememberOwner(w.address, (w.signer as { credential?: unknown }).credential)
+  rememberOwner(w.address, (w.signer as { credential?: unknown }).credential, info.chainId)
   return w
 }
 
 /** After a grant, keep the admin passkey known for this wallet (its next revoke or registration needs no picker). */
-export function rememberOwnerPasskey(wallet: PasskeyWallet) {
-  rememberOwner(wallet.address, (wallet.signer as { credential?: unknown }).credential)
+export function rememberOwnerPasskey(info: ChainInfo, wallet: PasskeyWallet) {
+  rememberOwner(wallet.address, (wallet.signer as { credential?: unknown }).credential, info.chainId)
 }
 
 export type GrantInput = {

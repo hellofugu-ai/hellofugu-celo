@@ -75,8 +75,8 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
   const [madeHere, setMadeHere] = useState<PasskeyWallet[]>([])
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read localStorage when the dialog opens
-    if (open) setMadeHere(walletsMadeHere().slice(0, 3))
-  }, [open])
+    if (open && info) setMadeHere(walletsMadeHere(info).slice(0, 3))
+  }, [open, info])
 
   const recommended = useQuery({ queryKey: [...mindKeys.wallet(mindId), "permissions"], queryFn: () => walletApi.permissions(mindId), enabled: open })
   const balance = useBalance({ address: wallet?.address as Address | undefined, query: { enabled: Boolean(wallet), refetchInterval: 4000 } })
@@ -216,7 +216,7 @@ export function ConnectWalletDialog({ mindId, mindName, open, onOpenChange }: { 
       const granted = await grantMindSession(info, wallet, input)
       setStatus("Saving the session")
       await walletApi.connect(mindId, { address: granted.address, sessionPrivateKey: granted.sessionPrivateKey, session: granted.session, grantTx: granted.grantTx })
-      rememberOwnerPasskey(wallet)
+      rememberOwnerPasskey(info, wallet)
       forgetWalletMadeHere(granted.address)
       await queryClient.invalidateQueries({ queryKey: mindKeys.wallet(mindId) })
       // The wallet's ERC-8004 agent identity, held by the wallet the owner controls. A passkey wallet is never
