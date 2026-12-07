@@ -43,7 +43,16 @@ Tracks targeted: Stablecoin Corridors (Textile FX), Altana Smart Agentic Wallets
 | MindRegistry v0.1.0 | `0x56979C925faA2b84637f2991c31fD6B1b33624b0` | |
 | Credits v0.1.0 | `0xf93eDd26E4F8065F3B1D99785b1DFcc82faa0810` | billers `0x5fe6Bac0232EC3307F0EE5876840e81334039bd2` (local dev) and `0x71Ba1dDae739e26655C667CAB034aaa71448fD25` (James's VPS, granted 4 Dec), tokens USD₮ + USDC, $20/day default cap, $2 max per charge |
 
-Admin/deployer `0x56A2950ddE6B1040d1DCC4b4C4Fc314Bd56eFB0E` (key only in `sc/.env`). **Celo mainnet: not deployed.** Details in `sc/README.md` and `sc/deployments/11142220.json`.
+Admin/deployer `0x56A2950ddE6B1040d1DCC4b4C4Fc314Bd56eFB0E` (key only in `sc/.env`).
+
+## Deployed (Celo mainnet, 42220, 7 Dec 2026)
+
+| Contract | Proxy | Notes |
+|---|---|---|
+| MindRegistry v0.1.0 | `0x76D244A28a99c835E36FAA578d2a07722E357D41` | impl `0xbe4dd1f7B26CD1c42cCE5D19E66250b662Aa5d29` |
+| Credits v0.1.0 | `0x0Da7dBe928a9eb7b4d2D3652949FFD495B9A9c49` | impl `0xE9aFfC39B9FDc19aDA63C7D85Ed549500dA3568E` (source verified); biller `0x71Ba1dDae739e26655C667CAB034aaa71448fD25` (the hosted backend), tokens USD₮ + USDC, $20/day default cap, $2 max per charge |
+
+Same admin. `CHAIN=celo` reads `sc/deployments/42220.json`. The MindRegistry implementation's source verification is still to do. Details in `sc/README.md` and `sc/deployments/11142220.json`.
 
 Proven live on Celo Sepolia (29 Nov 2026): a reply from `z-ai/glm-5.3-flash` (TEE verified) charged on chain (tx `0x0abb9778…142c`, tagged); an Altana session granted, a credits top-up sent by the agent through it (tx `0x62db89ce…b75b`, tagged `altana,hellofugu,celo_3c136e002892`), a transfer over its cap refused; an x402 purchase from the buy marketplace paid from the Altana wallet (settlement `0xd3cd6dc3…a7e6`). Scripts: `apps/be/scripts/e2e-credits.ts`, `apps/be/spikes/02-altana/`.
 

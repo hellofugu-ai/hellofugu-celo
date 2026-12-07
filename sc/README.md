@@ -83,4 +83,4 @@ PROXY=<proxy> CONTRACT=CreditsV2.sol REFERENCE=Credits.sol \
 - Limits: $20/day default cap per account, $2 max per charge.
 - Full record: `deployments/11142220.json` and `broadcast/Deploy.s.sol/11142220/`.
 
-Celo mainnet: not deployed.
+Celo mainnet (7 Dec 2026): MindRegistry `0x76D244A28a99c835E36FAA578d2a07722E357D41`, Credits `0x0Da7dBe928a9eb7b4d2D3652949FFD495B9A9c49`, biller `0x71Ba1dDae739e26655C667CAB034aaa71448fD25`; record in `deployments/42220.json` and `broadcast/Deploy.s.sol/42220/`.
