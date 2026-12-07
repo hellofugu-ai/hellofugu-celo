@@ -22,6 +22,6 @@ metadata:
    - **Refused (last 24 h):** each `limit_exceeded` or `not_allowed` payment with its `message`. The wallet session refused these: nothing left the wallet, so no tx link.
    - **Failed:** `failed` payments with their `message`, if any.
    - **In:** say in one line that incoming transfers are not listed by your tools, so they show only in the balance. Never invent incoming payments.
-4. Write "none" for an empty section instead of leaving it out. On a testnet (Celo Sepolia) the stablecoins are test tokens: never call them real money.
+4. Write "none" for an empty section instead of leaving it out. On Celo mainnet the balances are real money. Only on a testnet (Celo Sepolia; explorer links on sepolia.celoscan.io) are the stablecoins test tokens: then never call them real money.
 5. This skill only reads. It never pays, and nothing in the report is a reason to pay.
 6. If a tool says this Mind has no wallet yet, tell the owner to connect one on the Mind's wallet screen.

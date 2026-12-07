@@ -259,14 +259,14 @@ export const payX402 = createTool({
 const fxIn = z.object({ sell: z.string().min(2).max(10).describe('token to sell, e.g. USDT'), buy: z.string().min(2).max(10).describe('token to buy, e.g. IDRX, cNGN, wBRL'), amount: AMOUNT })
 export const fxQuote = createTool({
   id: 'fx_quote',
-  description: 'Quote a conversion between USD₮ and a local stablecoin on Textile FX (cNGN, IDRX, wARS, wBRL, wMXN, wCOP): how much the owner would get, the fee and the rate. Pays nothing. On a testnet the price comes from Celo mainnet and nothing can be swapped.',
+  description: 'Quote a conversion between USD₮ and a local stablecoin on Textile FX (cNGN, IDRX, wARS, wBRL, wMXN, wCOP): how much the owner would get, the fee and the rate. Pays nothing. Local stablecoins are quoted against USD₮; USDC can only be quoted to USD₮ (no direct USDC to local corridor). On a testnet the price comes from Celo mainnet and nothing can be swapped.',
   inputSchema: fxIn,
   outputSchema: z.object({ status: z.string(), sell: z.object({ token: z.string(), amount: z.string() }).optional(), buy: z.object({ token: z.string(), amount: z.string() }).optional(), fee: z.string().nullable().optional(), rate: z.number().optional(), chain: z.string().optional(), canSwap: z.boolean().optional(), reason: z.string().optional() }),
   execute: async (input, context) => walletCall(context, 'POST', '/internal/v1/wallet/fx_quote', input),
 })
 export const fxSwap = createTool({
   id: 'fx_swap',
-  description: 'Convert between USD₮ and a local stablecoin on Textile FX from this Mind\'s wallet, in one transaction. Waits for the owner to approve. Show fx_quote first. Celo mainnet only.',
+  description: 'Convert between USD₮ and a local stablecoin (or USDC to USD₮) on Textile FX from this Mind\'s wallet, in one transaction. Waits for the owner to approve. Show fx_quote first. Settles on Celo mainnet only.',
   inputSchema: fxIn,
   outputSchema: z.object({ status: z.string(), sell: z.object({ token: z.string(), amount: z.string() }).optional(), buy: z.object({ token: z.string(), amount: z.string() }).optional(), txHash: z.string().optional(), explorer: z.string().optional(), message: z.string().optional(), reason: z.string().optional() }),
   requireApproval: true,
