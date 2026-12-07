@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { erc20Abi, type Address } from "viem"
 import { useBalance, useReadContracts } from "wagmi"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/elements/Spinner"
 import { fromUnits } from "@/lib/amount"
 import { useChainInfo } from "@/providers/WalletProvider"
 import { quoteIdentity, registerIdentity, type PasskeyWallet } from "@/modules/wallet/altana"
@@ -85,7 +86,7 @@ export function RegisterIdentity({ mindId, mindName, wallet, onDone }: { mindId:
       <p className="text-muted-foreground">
         The ERC-8004 registry lists {mindName} as an agent held by this wallet, so services can look it up. The record is stored on chain, which costs a relay fee.
       </p>
-      {!quote.data && !quote.isError ? <p className="text-muted-foreground">Working out the price…</p> : null}
+      {!quote.data && !quote.isError ? <p className="flex items-center gap-2 text-muted-foreground"><Spinner /> Working out the price</p> : null}
       {quote.isError ? <p className="text-muted-foreground">The price could not be checked: {(quote.error as Error).message.split("\n")[0].slice(0, 160)}</p> : null}
       {rows.length ? (
         <ul className="flex flex-col gap-1.5">
@@ -103,7 +104,7 @@ export function RegisterIdentity({ mindId, mindName, wallet, onDone }: { mindId:
       {ready && !busy ? <p className="text-success">The wallet holds enough. Approve the registration with your passkey: this is the transaction itself, separate from opening the wallet.</p> : null}
       {error ? <p className="text-danger">{error}</p> : null}
       <Button disabled={!ready || busy} onClick={() => void register()}>
-        <FingerprintIcon /> {busy ? "Confirm with your passkey…" : short ? "Add funds first" : !priced ? "Checking the price…" : "Register with passkey"}
+        {busy || (!priced && !short && !quote.isError) ? <Spinner /> : <FingerprintIcon />} {busy ? "Confirm with your passkey" : short ? "Add funds first" : !priced ? "Checking the price" : "Register with passkey"}
       </Button>
     </div>
   )

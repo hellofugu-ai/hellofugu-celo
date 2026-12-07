@@ -7,7 +7,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { mindHref } from "@/components/layout/nav"
 import { isApiCode } from "@/lib/api"
-import { composerNote } from "@/modules/chat/data/intro"
+import { composerNote, introFor } from "@/modules/chat/data/intro"
 import { TopUpDialog, useCredits } from "@/modules/credits/components/TopUpDialog"
 import { creditsBlock } from "@/modules/chat/data/thread"
 import { capsText, sessionActive } from "@/modules/wallet/data/checks"
@@ -54,12 +54,21 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
     tryOut && (tryOutLeft === 0 || isApiCode(active?.failed, "demo_run_limit"))
   const caps = capsText(wallet)
   // The last run was refused for credits (402 insufficient_credits or daily_cap_reached): say so above the composer.
-  const credits = creditsBlock(active?.failed)
+  const refusedFor = creditsBlock(active?.failed)
   const [topUpOpen, setTopUpOpen] = useState(false)
   // Free prompts left before pay as you go starts (wallet users only).
   const creditStatus = useCredits()
-  const freeLeft = tryOut ? null : creditStatus.data?.freePromptsLeft ?? null
+  const freeServer = tryOut ? null : creditStatus.data?.freePromptsLeft ?? null
+  // A message sent counts at once (Ancung, 5 Dec 2026: the banner said "4 of 5" until the reply ended). The backend's
+  // number wins once it is lower, and the guess is dropped for a send refused before it ran or a reply stopped, which
+  // may not use a prompt.
+  const freeBefore = active?.freeBefore ?? null
+  const notCounted = (Boolean(active?.failed) && !active?.view.runId) || active?.view.status === "canceled"
+  const freeLeft = freeServer !== null && freeBefore !== null && freeBefore > 0 && freeServer >= freeBefore && !notCounted ? freeBefore - 1 : freeServer
   const lowCredits = !tryOut && freeLeft === 0 && creditStatus.data?.credits != null && Number(creditStatus.data.credits.balanceUsd) < Number(creditStatus.data.credits.minRunUsd)
+  // A refusal for credits stays on the last run, but once a top-up covers a reply the line goes (Ancung, 5 Dec 2026: it
+  // still said "insufficient credits" after topping up, until the next message).
+  const credits = refusedFor?.topUp && creditStatus.data?.credits != null && !lowCredits ? null : refusedFor
 
   // The live view (C2, #17): beside the chat from 1280 px, remembered per device; a sheet below that.
   const liveOpen = useLiveOpen()
@@ -391,6 +400,8 @@ export function ChatScreen({ mindId, threadId }: { mindId: string; threadId: str
               onStop={stop}
               stopping={stopping}
               draftKey={`hellofugu.draft.${mindId}.${threadId ?? "new"}`}
+              // A new chat shows them as chips under the box already.
+              hints={isNew ? [] : introFor(templateId, null, null).suggestions}
             />
           </div>
         </div>

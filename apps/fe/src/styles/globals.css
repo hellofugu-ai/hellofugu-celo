@@ -401,13 +401,114 @@
     }
 }
 
-/* The composer's beam (border-beam, Composer.tsx) has no colour of its own to set: its "mono" light
-   is tinted to the brand aqua here (sepia is about 38deg, + 135deg lands near the aqua accent's 173deg), on the beam's own layers only so the text keeps its colour.
-   The bloom keeps the 6 px blur the library gives it (Ancung, 11 Nov). */
-.composer-beam::before,
-.composer-beam::after {
-  filter: sepia(1) saturate(6) hue-rotate(135deg) brightness(1.08);
+/* The composer's light (Composer.tsx; Ancung, 5 Dec 2026, from a preview she picked, in place of the border-beam
+   library). Idle: one light in the brand colour goes round the 1 px border (a conic gradient turned through the
+   registered --composer-turn, masked to the frame). Replying: the border light fades and the inside lights up, two
+   brand-coloured blobs under a frosted fill that come in past the right edge, run left and leave past the left edge,
+   no fade, again while the Mind replies. Reduced motion: the border light stands still and the inside glows evenly. */
+@property --composer-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
 }
-.composer-beam [data-beam-bloom] {
-  filter: blur(6px) sepia(1) saturate(6) hue-rotate(135deg) brightness(1.08);
+.composer-ring {
+  position: relative;
+  border-radius: 25px;
+  padding: 1px;
+  background: var(--color-input);
+  transition: background-color 0.2s var(--ease-out);
+}
+/* Focus: the whole border turns the focus colour (aqua in dark, deep teal in light, where aqua on the page is
+   too faint) and the running light stops, instead of a 2 px focus ring round a lit border, which read as two thick aqua
+   lines (Ancung, 5 Dec 2026). */
+.composer-ring:focus-within {
+  background: var(--color-focus);
+}
+.composer-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--composer-turn), transparent 0deg, color-mix(in srgb, var(--color-brand) 60%, transparent) 40deg, var(--color-brand) 80deg, color-mix(in srgb, var(--color-brand) 60%, transparent) 120deg, transparent 170deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: composer-turn 6s linear infinite;
+  transition: opacity 0.5s var(--ease-out);
+  pointer-events: none;
+}
+.composer-ring[data-busy="true"]::before,
+.composer-ring[data-locked="true"]::before,
+.composer-ring:focus-within::before {
+  opacity: 0;
+}
+@keyframes composer-turn {
+  to {
+    --composer-turn: 360deg;
+  }
+}
+.composer-glow,
+.composer-frost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+}
+.composer-glow {
+  overflow: hidden;
+}
+.composer-frost {
+  background: color-mix(in srgb, var(--color-surface) 50%, transparent);
+  backdrop-filter: blur(6px);
+}
+.composer-ring[data-busy="true"] .composer-glow,
+.composer-ring[data-busy="true"] .composer-frost {
+  opacity: 1;
+}
+.composer-glow > i {
+  position: absolute;
+  left: 0;
+  bottom: -38px;
+  width: 40%;
+  height: 84px;
+  border-radius: 999px;
+  background: var(--color-brand);
+  filter: blur(26px);
+}
+.composer-glow > i + i {
+  width: 26%;
+  height: 64px;
+  bottom: -30px;
+  background: color-mix(in srgb, var(--color-brand) 65%, var(--color-surface));
+}
+/* translateX is in the blob's own width: 250% is just past the right edge for a 40% blob, -100% past the left. */
+.composer-ring[data-busy="true"] .composer-glow > i {
+  animation: composer-sweep-a 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.composer-ring[data-busy="true"] .composer-glow > i + i {
+  animation: composer-sweep-b 2.4s cubic-bezier(0.45, 0, 0.55, 1) 0.15s infinite;
+}
+@keyframes composer-sweep-a {
+  from { transform: translateX(250%); }
+  to { transform: translateX(-100%); }
+}
+@keyframes composer-sweep-b {
+  from { transform: translateX(385%); }
+  to { transform: translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer-ring::before,
+  .composer-ring[data-busy="true"] .composer-glow > i {
+    animation: none;
+  }
+  .composer-ring[data-busy="true"] .composer-glow > i:first-child {
+    width: 100%;
+    opacity: 0.7;
+  }
+  .composer-glow > i + i {
+    display: none;
+  }
 }

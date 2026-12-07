@@ -41,7 +41,7 @@ Tracks targeted: Stablecoin Corridors (Textile FX), Altana Smart Agentic Wallets
 | Contract | Proxy | Notes |
 |---|---|---|
 | MindRegistry v0.1.0 | `0x56979C925faA2b84637f2991c31fD6B1b33624b0` | |
-| Credits v0.1.0 | `0xf93eDd26E4F8065F3B1D99785b1DFcc82faa0810` | biller `0x5fe6Bac0232EC3307F0EE5876840e81334039bd2`, tokens USD₮ + USDC, $20/day default cap, $2 max per charge |
+| Credits v0.1.0 | `0xf93eDd26E4F8065F3B1D99785b1DFcc82faa0810` | billers `0x5fe6Bac0232EC3307F0EE5876840e81334039bd2` (local dev) and `0x71Ba1dDae739e26655C667CAB034aaa71448fD25` (James's VPS, granted 4 Dec), tokens USD₮ + USDC, $20/day default cap, $2 max per charge |
 
 Admin/deployer `0x56A2950ddE6B1040d1DCC4b4C4Fc314Bd56eFB0E` (key only in `sc/.env`). **Celo mainnet: not deployed.** Details in `sc/README.md` and `sc/deployments/11142220.json`.
 
