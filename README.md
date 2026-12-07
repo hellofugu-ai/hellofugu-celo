@@ -4,6 +4,21 @@ AI agents ("Minds") that do real jobs with money on **Celo**: they pay in stable
 
 Built for Loops House **Agents Open for Business** (Celo). Tracks: Stablecoin Corridors (Textile FX), Altana Smart Agentic Wallets, Self Agent ID.
 
+## Celo mainnet (deployed 7 Dec 2026)
+
+The contracts are live on Celo mainnet (chain 42220), deployed with the same scripts as on Sepolia (UUPS proxies, OpenZeppelin Upgrades checks):
+
+| Contract | Address |
+|---|---|
+| Credits (proxy) | [`0x0Da7dBe928a9eb7b4d2D3652949FFD495B9A9c49`](https://celoscan.io/address/0x0Da7dBe928a9eb7b4d2D3652949FFD495B9A9c49) |
+| Credits implementation (source verified) | [`0xE9aFfC39B9FDc19aDA63C7D85Ed549500dA3568E`](https://celoscan.io/address/0xE9aFfC39B9FDc19aDA63C7D85Ed549500dA3568E#code) |
+| MindRegistry (proxy) | [`0x76D244A28a99c835E36FAA578d2a07722E357D41`](https://celoscan.io/address/0x76D244A28a99c835E36FAA578d2a07722E357D41) |
+| MindRegistry implementation | [`0xbe4dd1f7B26CD1c42cCE5D19E66250b662Aa5d29`](https://celoscan.io/address/0xbe4dd1f7B26CD1c42cCE5D19E66250b662Aa5d29) |
+
+Read back on chain after the deploy: the hosted backend's biller `0x71Ba1dDae739e26655C667CAB034aaa71448fD25` holds `BILLER_ROLE`, the credit tokens are USD₮ and USDC, version 0.1.0. Record: `sc/deployments/42220.json`, `sc/broadcast/Deploy.s.sol/42220/`. Every transaction the product sends on mainnet carries the ERC-8021 tag `celo_3c136e002892` (the backend refuses to start on mainnet without it).
+
+Next on mainnet: the hosted backend switches to `CHAIN=celo`, then a Mind's Altana wallet, its ERC-8004 identity and its first tagged transactions. The proofs below and the demo video are from Celo Sepolia.
+
 ## Live (Celo Sepolia, testnet, no real money)
 
 | What | Where |
