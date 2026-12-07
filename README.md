@@ -21,12 +21,12 @@ In progress on mainnet (this table is filled in as each lands):
 
 | What | Status |
 |---|---|
-| Hosted backend on `CHAIN=celo` | switching now |
-| Mind agent wallet (Altana) on mainnet | pending the backend switch |
-| ERC-8004 agent id on mainnet (registered from that wallet) | pending |
-| First tagged transactions (`celo_3c136e002892`) | pending |
+| Hosted backend on `CHAIN=celo` | live (`https://api-fugu.jameshub.fun/v1/chain` answers chain 42220 with the contracts above) |
+| Mind agent wallet (Altana) on mainnet | `0xf9EFfc6322bc7b973bB38CCEdE6B7EAC94Fac67D`, active on Celo mainnet with the owner's passkey as super admin, on Altana's mainnet account implementation (the relay quotes it) |
+| ERC-8004 agent id on mainnet (registered from that wallet) | **agent #10338**, held by `0xf9EF…C67d`: [`0xcd5a6f01…0129`](https://celoscan.io/tx/0xcd5a6f01debafe72124de19416952bff52a828b5007c93c320e32db2dee50129) |
+| First tagged transactions (`celo_3c136e002892`) | the registration above carries the tag at the end of its calldata |
 
-Until then the submission lists the Celo Sepolia agent wallet `0xf9EFfc6322bc7b973bB38CCEdE6B7EAC94Fac67D` and ERC-8004 agent #1219. The proofs below and the demo video are from Celo Sepolia.
+The proofs below and the demo video are from Celo Sepolia (agent #1219 there).
 
 ## Live (Celo Sepolia, testnet, no real money)
 
