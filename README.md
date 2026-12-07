@@ -25,6 +25,13 @@ In progress on mainnet (this table is filled in as each lands):
 | Mind agent wallet (Altana) on mainnet | `0xf9EFfc6322bc7b973bB38CCEdE6B7EAC94Fac67D`, active on Celo mainnet with the owner's passkey as super admin, on Altana's mainnet account implementation (the relay quotes it) |
 | ERC-8004 agent id on mainnet (registered from that wallet) | **agent #10338**, held by `0xf9EF…C67d`: [`0xcd5a6f01…0129`](https://celoscan.io/tx/0xcd5a6f01debafe72124de19416952bff52a828b5007c93c320e32db2dee50129) |
 | First tagged transactions (`celo_3c136e002892`) | the registration above carries the tag at the end of its calldata |
+| Mind session granted from the web app (passkey; 10 USD₮ / USDC / USAT a day, contract allowlist, 30 days) | [`0x17a57f4f…3c9a`](https://celoscan.io/tx/0x17a57f4f5832e1a6b47b788d3dabe4b789a6a7b4e6293bd8c411985abe7e3c9a) |
+| Self Agent ID **#302** (linked to the owner's real passport proof, `hasHumanProof` true) | Self registry `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944` |
+| From a chat, the Mind topped up its owner's credits (0.01 USDC) through its session after the owner approved; tagged `altana,celo_3c136e002892` | [`0x1398f84d…0a6e`](https://celoscan.io/tx/0x1398f84d47d0cf51ab8b0345c9ce4295133d1f54f201df8014e26297bc540a6e) |
+| Verified agent payment: the Mind, signing as Self agent #302, bought a live Textile FX price from `POST /v1/x402/fx-quote` for 0.01 USDC over x402, settled by Celo's facilitator to the x402 PayTo `0x6C96…337d` | [`0xb22680e0…ab23`](https://celoscan.io/tx/0xb22680e054bd6e2d0a007c4e33f3197f0f7c53882b08d23251c13d640cc0ab23) |
+| The Mind sent 1.08 USDC back to its owner after approval, tagged | [`0x41bf30d1…1aca`](https://celoscan.io/tx/0x41bf30d1b4b632d52efadf9cd8f9b9ec105de0fa87e6c057fd3ac0b685361aca) |
+
+Why mainnet came late: the agent wallet was first made on Celo Sepolia, and an Altana passkey wallet is only provisioned on the chains it is created on, so funds sent to it on mainnet were stranded. We recovered them without the SDK's discarded key, brought the wallet onto Altana's mainnet relay, and reported the issue to Altana privately.
 
 The proofs below and the demo video are from Celo Sepolia (agent #1219 there).
 
