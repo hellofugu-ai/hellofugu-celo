@@ -7,21 +7,23 @@ import { I, Icon } from "./Sections";
 // do with money on Celo. Every number here is in the code or on chain: the price is the engine's token count
 // times NEAR AI Cloud's live price per model plus CREDIT_MARKUP_PERCENT (10 by default, apps/be/src/config.ts),
 // rounded up to a micro-USD (apps/be/src/credits.ts); $2 per charge and a $20 default daily cap are the Credits
-// contract's limits on Celo Sepolia (sc/README.md); the example is the live charge of 29 Nov 2026. Same reveal
+// contract's limits (sc/README.md); the example is the live charge of 29 Nov 2026 on Celo Sepolia, before the
+// mainnet launch, and MAINNET_TX is an owner's 0.1 USDC credit top-up on Celo mainnet (7 Dec 2026). Same reveal
 // as the demo: the heading slides up word by word, the rest rises in. Reduced motion: no motion (globals.css).
 
 const TITLE = "Pay for what your Mind uses";
 const TX = "https://sepolia.celoscan.io/tx/0x0abb9778f2d21a75a5cec6d714b363eca2892810142ec7b96854278aaabd142c";
+const MAINNET_TX = "https://celoscan.io/tx/0x4e03b1cb148ec8934994f10c412acc06ff348974d1489beb80269afb57b16193";
 
 const STEPS: [string, string][] = [
   ["Top up credits", "Send USD₮ or USDC to the Credits contract on Celo, from your wallet or your Mind's. Withdraw what you don't use at any time."],
-  ["Each reply is metered", "Tokens in and out, times NEAR AI Cloud's price for that model, plus a 10% markup. The charge is made on chain, once per reply."],
+  ["Each reply is metered", "Tokens in and out, times NEAR AI Cloud's price for that model, plus a 10% markup. Charges settle on chain in batches, one per account for many replies."],
   ["Capped on chain", "No charge can be over $2, and your account never spends more than its daily cap: $20 unless you set your own."],
 ];
 
 const TOOLS: [string, string][] = [
   ["Pay in stablecoins", "Bills and people, in USD₮ or USDC, from your Altana wallet."],
-  ["Convert to local money", "USD₮ to and from cNGN, IDRX, wARS, wBRL, wMXN and wCOP on Textile FX (Celo mainnet)."],
+  ["Convert to local money", "Live Textile FX quotes for USD₮ to and from cNGN, IDRX, wARS, wBRL, wMXN and wCOP."],
   ["Move to other chains", "Bridge stablecoins with LI.FI routes."],
   ["Buy from other agents", "Services on the buy marketplace on Celo, each tied to an ERC-8004 agent, paid per request over x402."],
   ["Top up your credits", "From its wallet, in USD₮ or USDC, when you approve."],
@@ -64,7 +66,7 @@ export function PayAsYouGo() {
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium uppercase tracking-[0.14em] text-[var(--color-text-3)]">A real reply, 29 Nov 2026</span>
           <p className="max-w-[640px] text-[16px] leading-[1.5]">
-            <b className="font-medium">z-ai/glm-5.3-flash</b>, 6,768 tokens in and 44 out. NEAR AI Cloud&apos;s price: $0.00056344. Charged on Celo Sepolia: <b className="font-medium">$0.00062</b>.
+            <b className="font-medium">z-ai/glm-5.3-flash</b>, 6,768 tokens in and 44 out. NEAR AI Cloud&apos;s price: $0.00056344. Charged on Celo Sepolia, our test run before mainnet: <b className="font-medium">$0.00062</b>.
           </p>
         </div>
         <a href={TX} target="_blank" rel="noopener noreferrer" className="hero-btn hero-btn-ghost hero-btn-lg shrink-0 justify-center">
@@ -85,7 +87,11 @@ export function PayAsYouGo() {
           ))}
         </ul>
         <p className="text-center text-[14px] text-[var(--color-text-2)]">
-          Every money move asks you first, unless you set a payment rule. Running on Celo Sepolia, a testnet; Celo mainnet is not deployed yet.
+          Every money move asks you first, unless you set a payment rule. Live on Celo mainnet since 7 Dec 2026:{" "}
+          <a href={MAINNET_TX} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-[var(--color-text)]">
+            see a credit top-up
+          </a>
+          .
         </p>
       </div>
     </section>

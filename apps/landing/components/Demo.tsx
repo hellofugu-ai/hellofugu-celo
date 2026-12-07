@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 // "Two minutes with a Mind": the heading slides up word by word and the steps rise in when the
 // section comes into view (like the Minds heading). The video plays on its own, muted and looping,
 // like a moving picture; a click opens it full screen from the start with sound, and leaving full
-// screen mutes it and lets it loop again. The film (48 s) is in `public/demo/` (#334): WebM (VP9)
+// screen mutes it and lets it loop again. The film (the Celo mainnet demo, 3:49) is in `public/demo/`: WebM (VP9)
 // at 1080p from 768 px up and 720p on phones, an H.264 MP4 for browsers without WebM (older
 // iPhones), and a poster frame. NEXT_PUBLIC_DEMO_VIDEO_URL, when set, replaces all of them. If no
 // source plays, a placeholder shows instead. Reduced motion: no autoplay, no slide-ups.
@@ -43,9 +43,9 @@ export function useInView<T extends Element>(threshold = 0.3) {
 export function Demo() {
   const [headRef, seen] = useInView<HTMLDivElement>(0.4);
   const video = useRef<HTMLVideoElement>(null);
-  // The committed film (public/demo/) showed the product before the Celo port and was removed on 29 Nov, so
-  // without NEXT_PUBLIC_DEMO_VIDEO_URL there is nothing to play and the still with "coming soon" shows.
-  const [missing, setMissing] = useState(!DEMO_URL);
+  // public/demo/ holds the Celo mainnet demo (7 Dec 2026, 3:49). The "coming soon" still shows only if no
+  // source can play.
+  const [missing, setMissing] = useState(false);
   const words = TITLE.split(" ");
 
   // Back to the muted loop when full screen ends.
