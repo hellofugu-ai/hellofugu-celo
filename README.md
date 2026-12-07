@@ -17,7 +17,16 @@ The contracts are live on Celo mainnet (chain 42220), deployed with the same scr
 
 Read back on chain after the deploy: the hosted backend's biller `0x71Ba1dDae739e26655C667CAB034aaa71448fD25` holds `BILLER_ROLE`, the credit tokens are USD₮ and USDC, version 0.1.0. Record: `sc/deployments/42220.json`, `sc/broadcast/Deploy.s.sol/42220/`. Every transaction the product sends on mainnet carries the ERC-8021 tag `celo_3c136e002892` (the backend refuses to start on mainnet without it).
 
-Next on mainnet: the hosted backend switches to `CHAIN=celo`, then a Mind's Altana wallet, its ERC-8004 identity and its first tagged transactions. The proofs below and the demo video are from Celo Sepolia.
+In progress on mainnet (this table is filled in as each lands):
+
+| What | Status |
+|---|---|
+| Hosted backend on `CHAIN=celo` | switching now |
+| Mind agent wallet (Altana) on mainnet | pending the backend switch |
+| ERC-8004 agent id on mainnet (registered from that wallet) | pending |
+| First tagged transactions (`celo_3c136e002892`) | pending |
+
+Until then the submission lists the Celo Sepolia agent wallet `0xf9EFfc6322bc7b973bB38CCEdE6B7EAC94Fac67D` and ERC-8004 agent #1219. The proofs below and the demo video are from Celo Sepolia.
 
 ## Live (Celo Sepolia, testnet, no real money)
 
