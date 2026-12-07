@@ -36,7 +36,7 @@ export function llmsTxt(base = SITE_URL): string {
   const list = TABS.map((t) => bySlug.get(t.slug)!)
     .map((p) => `- [${p.title}](${base}${markdownUrl(p.slug)}): ${p.description}`)
     .join('\n')
-  return `# HelloFugu Trust Center\n\n> ${bySlug.get('')!.description}\n\nEverything runs on Celo Sepolia (testnet) during the Celo "Agents Open for Business" hackathon; Celo mainnet is not deployed yet. Every page below is Markdown; the HTML version is the same path without \`.md\`. The product docs are at https://docs.hellofugu.xyz.\n\n## Pages\n\n${list}\n`
+  return `# HelloFugu Trust Center\n\n> ${bySlug.get('')!.description}\n\nHelloFugu runs on Celo mainnet (since 7 December 2026), built for the Celo "Agents Open for Business" hackathon; it was first tested on Celo Sepolia. Every page below is Markdown; the HTML version is the same path without \`.md\`. The product docs are at https://docs.hellofugu.xyz.\n\n## Pages\n\n${list}\n`
 }
 
 /** Splits Markdown at headings of one level: the text before the first one, then each section. */
